@@ -7,7 +7,11 @@ const path = require("node:path");
 
 const dir = path.join(__dirname, "..", "next");
 const read = (f) => fs.readFileSync(path.join(dir, f), "utf8");
-const files = fs.readdirSync(dir).filter((f) => /\.(html|css|js|md)$/.test(f));
+const { execFileSync } = require("node:child_process");
+// every source under next/, including board/, context/ and the tools/ that generate the Day 1 page
+const files = fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => /\.(html|css|js|cjs|json|md)$/.test(f));
+// pages are the top-level HTML files; tools/ holds templates and parts that only the builder reads
+const pages = files.filter((f) => f.endsWith(".html") && !f.includes(path.sep));
 const css = read("shell.css");
 
 function block(src, startRe) {
@@ -61,14 +65,14 @@ test("no private names in the staged shell", () => {
 });
 
 test("every page has lang, title, skip link, one h1 and the shell", () => {
-  const pages = files.filter((f) => f.endsWith(".html"));
-  assert.ok(pages.length >= 1);
+  assert.ok(pages.length >= 2);
   for (const f of pages) {
     const s = read(f);
     assert.match(s, /<html lang="en">/, f);
     assert.match(s, /<title>[^<]+<\/title>/, f);
-    assert.match(s, /class="skip" href="#main"/, f);
-    assert.match(s, /<main id="main"/, f);
+    const skip = /class="skip" href="#([\w-]+)"/.exec(s);
+    assert.ok(skip, f + " needs a skip link");
+    assert.match(s, new RegExp('<main\\b[^>]*\\bid="' + skip[1] + '"'), f + " skip link must land on <main>");
     assert.equal((s.match(/<h1[\s>]/g) || []).length, 1, f + " needs one h1");
     assert.match(s, /href="shell\.css"/, f);
     assert.match(s, /src="shell\.js"/, f);
@@ -80,4 +84,19 @@ test("search lists only pages that exist in next/", () => {
   const listed = [...src.matchAll(/file:\s*"([^"]+)"/g)].map((m) => m[1]);
   assert.ok(listed.length >= 1);
   for (const f of listed) assert.ok(fs.existsSync(path.join(dir, f)), f + " is listed but missing");
+});
+
+test("the Day 1 page and its data match the current lesson (run node next/tools/build-w01d1.cjs)", () => {
+  // --check exits 1 when weeks/w01/d1.html changed and the generated files were not rebuilt
+  execFileSync(process.execPath, [path.join(dir, "tools", "build-w01d1.cjs"), "--check"], { cwd: path.join(dir, ".."), stdio: "pipe" });
+});
+
+test("the Day 1 page keeps its demos native and its live call honest", () => {
+  const s = read("w01d1.html");
+  assert.match(s, /src="demos\.js"/);
+  assert.match(s, /href="demos\.css"/);
+  assert.doesNotMatch(s, /interactive\.js|class="ix-run"/, "the live call needs the signed-in backend");
+  assert.match(read("w01d1-data.js"), /class=\\"slot-note\\"/);
+  const media = JSON.parse(read(path.join("tools", "media.json")));
+  if (!media.base) assert.doesNotMatch(s, /dayvideo\.js|<dialog class="dv"/, "no video player until media.json names where the videos are");
 });
