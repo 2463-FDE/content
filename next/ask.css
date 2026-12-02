@@ -1,0 +1,95 @@
+/* Ask: the study-assistant launcher shared by every page (see ask.js). Uses shell.css tokens only.
+   It stays an overlay: the page never reflows when it opens. Hooks a page can use (pass 4):
+     body[data-ask-inline]  the page has its own [data-ask-open] button, so from 1024px the floating one hides
+     [data-ask-anchor]      from 1024px the panel lines up with this element's right edge and is no wider than it
+                            (the lesson's workbench), so it covers that tool and never the reading column
+   While open: Esc anywhere closes it, focus that lands under it closes it (WCAG 2.4.11), and below 1024px
+   html gets --ask-cover (the sheet's height) and a spacer so the page's last lines can scroll clear of it. */
+.ask-fab {
+  position: fixed; z-index: 60;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px) + var(--ask-lift, 0px));
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: 48px; padding: 0 18px 0 14px;
+  border: 0; border-radius: 999px;
+  background: var(--text); color: var(--bg);
+  font: 600 var(--t-small)/1 var(--font-body);
+  box-shadow: var(--shadow-float);
+  transition: transform var(--dur-press) var(--ease-out), opacity var(--dur-ui) var(--ease-out);
+}
+.ask-fab svg { width: 20px; height: 20px; }
+.ask-fab:active { transform: scale(0.96); }
+.ask-fab:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+/* Hidden while the panel is open: invisible and out of the tab order, after the fade. */
+.ask-open .ask-fab { opacity: 0; pointer-events: none; transform: scale(0.9); visibility: hidden; transition: transform var(--dur-press) var(--ease-out), opacity var(--dur-ui) var(--ease-out), visibility 0s linear var(--dur-ui); }
+@media (min-width: 1024px) { body[data-ask-inline] .ask-fab { display: none; } }
+
+.ask-panel {
+  position: fixed; z-index: 61;
+  right: var(--ask-right, max(12px, env(safe-area-inset-right, 0px)));
+  top: calc(var(--header-h, 56px) + 10px + env(safe-area-inset-top, 0px));
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  width: var(--ask-w, min(420px, 34vw));
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 14px 14px 12px;
+  background: var(--surface-1); color: var(--text);
+  border: 1px solid var(--hairline); border-radius: var(--r-panel);
+  box-shadow: var(--shadow-sheet);
+  opacity: 0; transform: translateX(16px);
+  transition: transform var(--dur-ui) var(--ease-out), opacity var(--dur-ui) var(--ease-out);
+}
+.ask-panel.is-in { opacity: 1; transform: none; }
+.ask-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.ask-head h2 { margin: 0; font-size: var(--t-title); letter-spacing: -0.015em; line-height: 1.1; }
+.ask-on { margin: 4px 0 0; font-size: var(--t-label); color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
+.ask-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--healthy); flex: none; }
+.ask-close { flex: none; width: 44px; height: 44px; }
+.ask-close svg { width: 18px; height: 18px; }
+.ask-spacer { display: block; height: var(--ask-cover, 0px); }
+
+.ask-ctx { border: 1px solid var(--hairline); border-radius: var(--r-ctl); background: var(--bg); }
+.ask-ctx summary { min-height: 44px; display: flex; align-items: center; padding: 0 12px; font-size: var(--t-small); font-weight: 600; cursor: pointer; }
+.ask-ctx-body { max-height: 34vh; overflow: auto; padding: 0 12px 12px; font-size: var(--t-small); }
+.ask-ctx-body ul { margin: 4px 0 8px; padding-left: 18px; }
+.ask-ctx-k { margin: 8px 0 0; font-size: var(--t-label); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+.ask-file { margin: 6px 0 0; white-space: pre-wrap; font: 12px/1.5 var(--font-mono); color: var(--text); }
+
+.ask-log { flex: 1 1 auto; min-height: 0; overflow: auto; display: grid; align-content: start; gap: 8px; padding-right: 2px; }
+.ask-msg { max-width: 92%; padding: 9px 12px; border-radius: 14px; font-size: var(--t-small); line-height: 1.5; }
+.ask-msg p { margin: 0; }
+.ask-msg p + p, .ask-msg ul + p { margin-top: 6px; }
+.ask-msg ul { margin: 4px 0 0; padding-left: 18px; }
+.ask-msg a { color: var(--accent-ink); font-weight: 600; }
+.ask-bot { background: var(--surface-2); justify-self: start; }
+.ask-me { background: var(--text); color: var(--bg); justify-self: end; }
+.ask-mock { color: var(--text-muted); font-size: var(--t-label); }
+
+.ask-form { display: flex; gap: 8px; align-items: flex-end; }
+.ask-form textarea {
+  flex: 1; min-width: 0; min-height: 44px; max-height: 120px; resize: none;
+  padding: 11px 12px; border: 1px solid var(--control-line); border-radius: var(--r-ctl);
+  background: var(--bg); color: var(--text); font: inherit; font-size: var(--t-small);
+}
+.ask-form textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ask-send { min-height: 44px; }
+.ask-foot { margin: 0; font-size: var(--t-label); color: var(--text-muted); line-height: 1.4; }
+
+/* Lesson pages on phones and tablets: sit above the workbench peek bar. */
+@media (max-width: 1023px) {
+  body[data-ask-context^="w"] .ask-fab { bottom: calc(var(--ask-safe-bottom, calc(60px + env(safe-area-inset-bottom, 0px))) + 12px); }
+  body[data-sheet-open] .ask-fab { opacity: 0; pointer-events: none; }
+  .ask-panel {
+    left: 0; right: 0; bottom: 0; top: auto; width: auto; height: min(86vh, 640px);
+    padding: 14px max(16px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+    border-radius: var(--r-panel) var(--r-panel) 0 0; border-bottom: 0;
+    transform: translateY(24px);
+  }
+  .ask-panel.is-in { transform: none; }
+  .ask-fab span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .ask-fab { padding: 0; width: 52px; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ask-fab, .ask-panel { transition: opacity var(--dur-ui) linear; }
+  .ask-panel, .ask-fab:active, .ask-open .ask-fab { transform: none; }
+}
+@media print { .ask-fab, .ask-panel, .ask-spacer { display: none; } }

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17191d" media="(prefers-color-scheme: dark)">
+<script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("fde-d:theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="stylesheet" href="shell.css">
+<title>New Site Shell</title>
+<meta name="description" content="The shared shell for the FDE program's new site: tokens, controls, search and Ask, staged ahead of the page rollout.">
+<style>
+  .sp { padding-bottom: 72px; }
+  .sp section { margin-top: 48px; }
+  .sp h2 { font-size: var(--t-title); letter-spacing: -0.015em; }
+  .sp-note { max-width: var(--measure); color: var(--text-muted); }
+  .sp-sw { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); }
+  .sp-sw li { border: 1px solid var(--hairline); border-radius: var(--r-card); overflow: hidden; background: var(--surface-1); font-size: var(--t-small); }
+  .sp-sw i { display: block; height: 56px; border-bottom: 1px solid var(--hairline); }
+  .sp-sw code { display: block; padding: 8px 10px; font-family: var(--font-mono); font-size: var(--t-label); }
+  .sp-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; }
+  .sp-type > * { margin: 10px 0 0; }
+  .sp-panel { margin-top: 16px; padding: 20px; border-radius: var(--r-panel); background: var(--surface-1); border: 1px solid var(--hairline); max-width: 40rem; }
+</style>
+</head>
+<body data-page="shell" data-ask-context="shell">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar material">
+  <div class="wrap topbar-in">
+    <a class="brand" href="../index.html" aria-label="FDE program, current site">
+      <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false"><rect x="1" y="1" width="20" height="20" rx="6"/><path d="M7 15.5V6.5h7M7 11h5.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="brand-text">FDE program</span>
+    </a>
+    <nav class="topnav" aria-label="Primary">
+      <a href="../index.html">Current site</a>
+      <a href="index.html" aria-current="page">New shell</a>
+    </nav>
+    <button type="button" class="search-btn" data-palette-open aria-keyshortcuts="Control+K Meta+K /"><span data-icon="search"></span><span class="lbl">Search</span><kbd>/</kbd></button>
+    <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch theme"></button>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+<div class="wrap sp">
+  <div class="page-head">
+    <h1>The new site&rsquo;s shell</h1>
+    <p class="page-sub">Tokens, controls, search and Ask that every redesigned page shares. Pages arrive in later pull requests; until then this page is the only one here.</p>
+  </div>
+
+  <section aria-labelledby="h-tok">
+    <h2 id="h-tok">Colour tokens</h2>
+    <p class="sp-note">Each token is defined for light, then again for dark under the system setting and the theme switch. Switch the theme at the top right to check both.</p>
+    <ul class="sp-sw" id="sp-sw"></ul>
+  </section>
+
+  <section aria-labelledby="h-type">
+    <h2 id="h-type">Type</h2>
+    <div class="sp-type">
+      <p style="font-size:var(--t-headline);font-weight:700;letter-spacing:-0.03em;line-height:1.05">Headline</p>
+      <p style="font-size:var(--t-title);font-weight:650">Title</p>
+      <p style="font-size:var(--t-body)">Body text sits near 65 characters wide so a lesson reads comfortably on a laptop and a phone.</p>
+      <p style="font-size:var(--t-small);color:var(--text-muted)">Small, for meta lines and captions.</p>
+      <p style="font-size:var(--t-label);font-weight:650;letter-spacing:0.05em;text-transform:uppercase;color:var(--accent-ink)">Label</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-ctl">
+    <h2 id="h-ctl">Controls</h2>
+    <div class="sp-row">
+      <button type="button" class="btn btn-primary">Primary action</button>
+      <button type="button" class="btn btn-quiet">Quiet</button>
+      <button type="button" class="btn btn-outline">Outline</button>
+      <button type="button" class="linkish">Text link</button>
+    </div>
+    <div class="sp-row" role="group" aria-label="Example chips">
+      <button type="button" class="chip" aria-pressed="true">All</button>
+      <button type="button" class="chip" aria-pressed="false">Dev tools</button>
+      <button type="button" class="chip" aria-pressed="false">Practice</button>
+    </div>
+    <div class="sp-row">
+      <span class="state" data-state="not-started">Not started</span>
+      <span class="state" data-state="in-progress">In progress</span>
+      <span class="state" data-state="done">Done</span>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-ask">
+    <h2 id="h-ask">Search and Ask</h2>
+    <div class="sp-panel">
+      <p>Press <kbd>/</kbd> or <kbd>Ctrl</kbd> <kbd>K</kbd> to search days and pages. Ask opens a side chat that answers from the page it&rsquo;s on. In this staged copy it gives drafted replies and makes no network calls.</p>
+      <div class="sp-row"><button type="button" class="btn btn-primary" data-ask-open>Open Ask</button></div>
+    </div>
+  </section>
+</div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap"><p>FDE program. New site shell, staged. Not linked from the current site yet.</p><p><a class="linkish" href="../index.html">Back to the current site</a></p></div>
+</footer>
+
+<script>window.ASK_EXTRA={shell:{kind:"page",page:"New site shell",delivers:["The shared tokens, controls, search and Ask for the redesigned pages."],questions:["What is this page for?","Which pages come next?"]}};</script>
+<script src="data.js"></script>
+<script src="pages.js"></script>
+<script src="shell.js"></script>
+<script>
+// Until the new lesson pages land, a day picked in search opens the current site's lesson page.
+window.FDE.onJump = function (it) {
+  var m = /^w(\d{2})d([1-5])$/.exec(it.id || "");
+  if (m) location.href = "../weeks/w" + m[1] + "/" + (m[1] === "01" ? "d" + m[2] : "w" + m[1] + "d" + m[2]) + ".html";
+};
+(function () {
+  var names = ["--bg", "--surface-1", "--surface-2", "--surface-3", "--hairline", "--control-line", "--text", "--text-muted",
+    "--accent", "--accent-fill", "--accent-ink", "--accent-wash", "--healthy", "--degraded", "--fault", "--advisor"];
+  document.getElementById("sp-sw").innerHTML = names.map(function (n) {
+    return '<li><i style="background:var(' + n + ')"></i><code>' + n + "</code></li>";
+  }).join("");
+})();
+</script>
+</body>
+</html>
