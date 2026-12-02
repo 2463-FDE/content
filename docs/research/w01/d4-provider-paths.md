@@ -45,3 +45,10 @@ Source: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/ca
 ## Not claimed
 
 Prices, quotas, regional availability, and per-unit costs for either service are not stated on this page.
+
+## Refresh 2026-12-02 UTC (Gemini structured-output tab)
+
+Accessed 2026-12-02 UTC; no account or API call was made.
+
+- Model ID: see `d2-provider-paths.md` (same date). `gemini-3.5-flash` is routed to `gemini-3.6-flash` on the Gemini API (https://ai.google.dev/gemini-api/docs/deprecations); Gemini 3.8 Flash (`gemini-3.8-flash`) is GA on Agent Platform (https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes). The GCP `extract_schema.py` tab now calls `gemini-3.8-flash`.
+- Temperature. Google's Gemini 3 developer guide: "For all Gemini 3 models, we strongly recommend keeping the temperature parameter at its default value of `1.0`" and lowering it "may lead to unexpected behavior, such as looping or degraded performance" — https://ai.google.dev/gemini-api/docs/gemini-3. The Gemini 3.6 Flash release guide deprecates `temperature`, `top_p` and `top_k` for 3.6 Flash "and all future Gemini model releases": "The API ignores these parameters", future generations will return HTTP 400, and it says "Remove these parameters from all requests" — https://aistudio.google.com/docs/whats-new-gemini-3.6 (redirect target of https://ai.google.dev/gemini-api/docs/generate-content/whats-new-gemini-3.6). The Gemini 3.8 Flash guide repeats "Remove deprecated sampling parameters (`temperature`, `top_p`, `top_k`)" — https://ai.google.dev/gemini-api/docs/whats-new-gemini-3.8. Lesson change: the tab drops `"temperature": 0`; the response schema plus the lesson's validation carry repeatability, the same rule the Claude samples already follow. Agent Platform's own page for this was not readable in this pass, so the deprecation is cited from the Gemini API docs (the Gen AI SDK serves both).

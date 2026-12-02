@@ -24,7 +24,7 @@ class Week1CurrencyTests(unittest.TestCase):
             self.assertNotIn(stale, contract)
         for current in (
             "Fable 5.2", "Opus 5.5", "Sonnet 5.5", "Haiku 5.5",
-            "GPT-6 Astra", "GPT-6.1 Sol", "GPT-6.1 Terra", "GPT-6 Luna",
+            "GPT-6.2 Astra", "GPT-6.2 Sol", "GPT-6.1 Terra", "GPT-6 Luna",
             "Gemini 4 Argon", "Gemini 3.8 Flash",
         ):
             self.assertIn(current, contract)
@@ -42,8 +42,8 @@ class Week1CurrencyTests(unittest.TestCase):
             "Anthropic Opus 5.5 $4 $20 current",
             "Anthropic Sonnet 5.5 $2 $10 current",
             "Anthropic Haiku 5.5 from $0.10 from $0.50 current",
-            "OpenAI GPT-6 Astra $10 $50 standard",
-            "OpenAI GPT-6.1 Sol $2 $10 standard",
+            "OpenAI GPT-6.2 Astra $8 $40 standard",
+            "OpenAI GPT-6.2 Sol $2 $10 standard",
             "OpenAI GPT-6.1 Terra $1 $5 standard",
             "OpenAI GPT-6 Luna $0.10 $0.50 standard",
             "Google Gemini 4 Argon $4 $20 from 2026-12-01",
