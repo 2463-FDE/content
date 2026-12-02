@@ -6,7 +6,7 @@
 <meta name="fde-day" content="w03d3">
 <meta name="fde-concepts" content="agent-orchestration-framework,langchain-langgraph-v1,openai-agents-sdk-handoffs,crewai-crews-vs-flows,microsoft-agent-framework,agent-framework-selection-tradeoffs">
 <title>W3·D3 — The Agent Framework Landscape: LangChain, OpenAI, CrewAI &amp; Microsoft | 2463-FDE</title>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261030-a11y">
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261202-2">
 <link rel="stylesheet" href="../../assets/css/cloud-path.css?v=20261014-c2">
 <script src="../../assets/js/theme.js"></script>
 </head>
@@ -381,8 +381,10 @@
           <li><a href="https://openai.github.io/openai-agents-python/handoffs/" target="_blank" rel="noopener">OpenAI Agents SDK — Handoffs</a> — how a handoff to "Refund Agent" surfaces to the model as the <code>transfer_to_refund_agent</code> tool.</li>
           <li><a href="https://github.com/crewAIInc/crewAI/blob/main/README.md" target="_blank" rel="noopener">crewAI — README</a> — Crews (autonomous, role-based) vs Flows (event-driven, deterministic), and "the true power of CrewAI emerges when combining Crews and Flows."</li>
           <li><a href="https://docs.crewai.com/en/concepts/flows" target="_blank" rel="noopener">CrewAI — Flows</a> — <code>@start()</code>/<code>@listen()</code> methods, <code>or_</code>/<code>and_</code> operators, router branching, and unstructured vs Pydantic state.</li>
+          <li><a href="https://pypi.org/project/langchain/" target="_blank" rel="noopener">langchain — PyPI</a> — current release 1.5.2 (2026-11-18, accessed 2026-12-02 UTC); from 1.5.0 Python <code>&gt;=3.11</code>.</li>
+          <li><a href="https://pypi.org/project/agent-framework/" target="_blank" rel="noopener">agent-framework — PyPI</a> — current release 1.26.0 (2026-11-12, accessed 2026-12-02 UTC); Python <code>&gt;=3.11</code>.</li>
           <li><a href="https://pypi.org/project/langgraph/" target="_blank" rel="noopener">langgraph — PyPI</a> — current patch 1.2.25 (2026-12-01, accessed 2026-12-02 UTC) on the 1.2 line; Python <code>&gt;=3.10</code>.</li>
-          <li><a href="https://pypi.org/project/crewai/" target="_blank" rel="noopener">crewai — PyPI</a> — June snapshot 1.15.1 (2026-06-27); current stable 1.15.47 (2026-11-30, accessed 2026-12-02 UTC); "built entirely from scratch — completely independent of LangChain," Python <code>&gt;=3.10,&lt;3.14</code>.</li>
+          <li><a href="https://pypi.org/project/crewai/" target="_blank" rel="noopener">crewai — PyPI</a> — June snapshot 1.15.1 (2026-06-27); current stable 1.15.48 (2026-12-02, accessed 2026-12-02 UTC); "built entirely from scratch — completely independent of LangChain," Python <code>&gt;=3.10,&lt;3.14</code>.</li>
           <li><a href="https://learn.microsoft.com/en-us/agent-framework/overview/" target="_blank" rel="noopener">Microsoft Agent Framework — Overview</a> — the successor to both AutoGen and Semantic Kernel, the Agents vs graph-based Workflows split, and "if you can write a function to handle the task, do that instead of using an AI agent."</li>
           <li><a href="https://learn.microsoft.com/en-us/agent-framework/migration-guide/from-autogen/" target="_blank" rel="noopener">Microsoft — AutoGen to Agent Framework migration guide</a> — confirms AutoGen is now a legacy/migration source, not the recommended target for new work.</li>
           <li><a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/agentic-ai-frameworks/strands-agents.html" target="_blank" rel="noopener">AWS — Strands Agents (AWS Prescriptive Guidance)</a> — open-source SDK initially released by AWS, model-first design, Swarm / Graph / Workflow patterns, native MCP support (accessed 2026-10-14).</li>
@@ -441,12 +443,12 @@
     LangChain as a pre-1.0 "chains" library. Both are wrong now. Memorize the corrections below and you'll never seed a
     client conversation from stale memory.</p>
     <div class="model-answer show">
-      <div class="ma-k">The 2026 version board (verified 2026-07; LangGraph and CrewAI patches rechecked 2026-12-02 UTC)</div>
+      <div class="ma-k">The 2026 version board (verified 2026-07; LangGraph, LangChain, CrewAI and Agent Framework versions rechecked 2026-12-02 UTC)</div>
       <ul class="deliv-list">
-        <li><b>LangChain 1.0 + LangGraph 1.0</b> — both GA <b>2025-10-22</b>; <code>create_agent</code> loop + middleware + standard content blocks, layered on the LangGraph durable runtime. LangGraph has since moved to the 1.2 line: current patch <b>1.2.25</b> (2026-12-01).</li>
+        <li><b>LangChain 1.0 + LangGraph 1.0</b> — both GA <b>2025-10-22</b>; <code>create_agent</code> loop + middleware + standard content blocks, layered on the LangGraph durable runtime. LangGraph has since moved to the 1.2 line: current patch <b>1.2.25</b> (2026-12-01). Current <code>langchain</code> (1.5.x, from 2026-11-11) needs Python <b>3.11+</b>; LangGraph still allows 3.10.</li>
         <li><b>OpenAI Agents SDK</b> — the production successor to the experimental <b>Swarm</b>; primitives = agents / handoffs / guardrails / sessions / tracing; multi-provider via LiteLLM &amp; Any-LLM.</li>
-        <li><b>CrewAI 1.15</b> — current stable patch <b>1.15.47</b> (2026-11-30); 1.15.1 (2026-06-27) was this lesson's June snapshot; standalone (independent of LangChain); dual model of autonomous Crews + deterministic Flows; Python <code>&gt;=3.10,&lt;3.14</code>.</li>
-        <li><b>Microsoft Agent Framework 1.0</b> — GA <b>2026-04-03</b>; the <b>merge</b> of AutoGen + Semantic Kernel; Agents + graph-based Workflows; AutoGen is now legacy/migration-only.</li>
+        <li><b>CrewAI 1.15</b> — current stable patch <b>1.15.48</b> (2026-12-02); 1.15.1 (2026-06-27) was this lesson's June snapshot; standalone (independent of LangChain); dual model of autonomous Crews + deterministic Flows; Python <code>&gt;=3.10,&lt;3.14</code>.</li>
+        <li><b>Microsoft Agent Framework 1.0</b> — GA <b>2026-04-03</b>; the <b>merge</b> of AutoGen + Semantic Kernel; Agents + graph-based Workflows; AutoGen is now legacy/migration-only. Current Python package 1.26.0 (2026-11-12) needs Python <b>3.11+</b>.</li>
       </ul>
     </div>
     <p style="margin-top:14px"><strong>The two traps, stated as corrections.</strong> (1) "Use AutoGen or Semantic
@@ -491,7 +493,7 @@
       <li><b>③</b> one stale-advice trap (AutoGen/SK as separate, or LangChain as pre-1.0) and the current correction</li>
       <li><b>④</b> a stack-onboarding note: framework, runtime, tool/MCP boundary, state store, and owner, each labeled as a synthetic assumption</li>
     </ul>
-    <p class="goals-foot">Bring it to Day 4, where we go deeper on building with the framework you chose. This keeps
+    <p class="goals-foot">Bring it to Day 4, where we give the agent memory: working state versus long-term stores. This keeps
     growing the engineering journal you started in Week 1.</p>
   </div>
 </div>
@@ -561,7 +563,7 @@ window.DIAGRAM = {
 
     // framework 3
     { id:"crew", step:4, x:14, y:258, w:228, h:88, label:"CrewAI 1.15  (standalone)\nCrews: autonomous, role-based\nFlows: @start/@listen, deterministic",
-      detail:"Independent of LangChain, 'built from scratch' (PyPI June snapshot 1.15.1; current patch 1.15.47, 2026-11-30). Crews = role/goal/backstory autonomy; Flows = event-driven @start()/@listen() with routers + Pydantic state. 'True power emerges when combining Crews and Flows.'" },
+      detail:"Independent of LangChain, 'built from scratch' (PyPI June snapshot 1.15.1; current patch 1.15.48, 2026-12-02). Crews = role/goal/backstory autonomy; Flows = event-driven @start()/@listen() with routers + Pydantic state. 'True power emerges when combining Crews and Flows.'" },
 
     // framework 4
     { id:"ms", step:5, x:14, y:362, w:472, h:60, label:"Microsoft Agent Framework 1.0  (GA 2026-04-03)  =  AutoGen ⊕ Semantic Kernel\nAgents (LLM+tools+MCP)  ·  graph Workflows (type-safe, checkpointed, HITL)",
@@ -654,7 +656,7 @@ window.QUIZ = {
 <script src="../../assets/js/scrolly.js"></script>
 <script src="../../assets/js/modals.js?v=20260924-w3"></script>
 <script src="../../assets/js/quiz.js?v=20261014-c1"></script>
-<script src="../../assets/js/interactive.js?v=20261030-a11y"></script>
+<script src="../../assets/js/interactive.js?v=20261202-retry-temp"></script>
 <script src="../../assets/js/interactive-agents.js?v=20260714-w3f"></script>
 <script src="../../assets/js/codeviewer.js?v=20260706-4"></script>
 <script src="../../assets/js/cloud-path.js?v=20261014-c1"></script>

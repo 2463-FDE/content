@@ -44,4 +44,5 @@ search snippets. **All sources accessed 2026-10-14.**
   `assets/js/cert-objectives.js`, `assets/js/cloud-map.js`, and
   `gcp-google-ai-professional-certificate.md` with the new access date. Per-course
   syllabi on Coursera, Google Skills, and Udemy are an open access gap.
-- AWS MLA-C02 GA dates were "TBD" on 2026-10-14 (adjacent only).
+- AWS MLA-C02 GA dates were "TBD" on 2026-10-14 (adjacent only). On 2026-12-02 AWS's blog still gives only "early 2027" for the standard version.
+- Google Professional Agentic Architect (superseded candidate, record only) is no longer beta as of 2026-12-02; see `gcp-professional-candidates.md`.

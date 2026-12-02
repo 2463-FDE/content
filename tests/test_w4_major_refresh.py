@@ -477,7 +477,7 @@ process.stdin.on('end', () => {
                 self.assertTrue(all(access_date <= utc_today for access_date in declared_utc_dates))
         day3 = (ROOT / "weeks" / "w04" / "w04d3.html").read_text(encoding="utf-8")
         self.assertIn("rechecked September&nbsp;25,&nbsp;2026 UTC", day3)
-        self.assertIn("Agent Framework\n        version remains a June snapshot", day3)
+        self.assertIn("Agent Framework\n        version is now current too, with its June snapshot kept only for comparison", day3)
 
     def test_current_w4d4_research_and_tenant_safe_fixture(self) -> None:
         research = (ROOT / "docs" / "research" / "w04" / "w04d4.md").read_text(encoding="utf-8")

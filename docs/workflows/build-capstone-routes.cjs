@@ -24,7 +24,7 @@ function page(id, lesson) {
 <meta name="fde-day" content="${id}">
 <meta name="fde-concepts" content="${concepts}">
 <title>W${lesson.week}·D${lesson.day} — ${renderer.esc(lesson.title)} | 2463-FDE</title>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261030-a11y">
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261202-2">
 <link rel="stylesheet" href="../../assets/css/cloud-path.css?v=20261014-c2">
 <script src="../../assets/js/theme.js"></script>
 </head>
@@ -41,7 +41,7 @@ ${crumbs.crumbsHtml(crumbs.pageFor(routePath(id).split(path.sep).join("/")))}
 <div id="lesson-overlays"></div>
 ${quizScript(id, lesson)}
 <script src="../../assets/js/roster.js?v=20260706"></script>
-<script src="../../assets/js/curriculum-lessons-w09-w10.js?v=20261027"></script>
+<script src="../../assets/js/curriculum-lessons-w09-w10.js?v=20261202-fix"></script>
 <script src="../../assets/js/lesson-activities.js?v=20261030-lx2"></script>
 <script src="../../assets/js/capstone-lesson.js?v=20261030-lx2"></script>
 <script src="../../assets/js/progress.js?v=20260630"></script>

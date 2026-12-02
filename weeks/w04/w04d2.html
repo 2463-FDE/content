@@ -6,7 +6,7 @@
 <meta name="fde-day" content="w04d2">
 <meta name="fde-concepts" content="stategraph-state-reducers,checkpointing,checkpointer-backends,durability-modes,human-in-loop,time-travel-fork">
 <title>W4·D2 — LangGraph State, Persistence &amp; Checkpointers | 2463-FDE</title>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261030-a11y">
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261202-2">
 <link rel="stylesheet" href="../../assets/css/w4-major-refresh.css?v=20260925-2">
 <script src="../../assets/js/theme.js"></script>
 <style>
@@ -99,7 +99,7 @@
           <span>Foundation AI Engineering</span>
           <span class="core30-meta"><b>Core 30</b> · ~10 min read · 3 interactions · 6-Q check</span>
         </div>
-        <p class="summary">Yesterday you built your first LangGraph. Today you make it <strong>survivable</strong>. A real
+        <p class="summary">Yesterday you mapped the orchestration patterns. Today you make a LangGraph run <strong>survivable</strong>. A real
         agent run at a client crosses process restarts, waits hours for a human approval, and occasionally crashes halfway
         through a five-step workflow — and the difference between a demo and a production system is whether the run can
         <em>pick up where it left off</em>. That's what LangGraph's persistence layer buys you: a <strong>checkpointer</strong>
@@ -159,8 +159,8 @@
         checkpointer.</p>
       </section>
 <div class="lesson-activity-host" data-activity="fault" data-activity-id="w04d2-fault">
-<script type="application/json">{"type":"fault","title":"Why did the resume double-append?","intro":"After an approval resume, the thread shows the refund note twice. Probe the durable-agent machinery, then name the design flaw.","symptom":"The resumed run appended the same message twice; the checkpoint history looks healthy.","probes":[{"id":"reducer","label":"State reducer","result":"messages: append reducer (add_messages) — not idempotent for repeated inserts without stable IDs"},{"id":"node","label":"Node source","result":"the node appends the note and calls an external logger BEFORE interrupt()"},{"id":"ckpt","label":"Checkpoint log","result":"checkpoint saved at interrupt · resume re-entered the node at its top, as documented"}],"suspects":[{"id":"ckptS","label":"The checkpointer","why":"checkpoints behaved exactly as designed: a save file at the interrupt, re-entry from the node top"},{"id":"design","label":"Side effects before interrupt in a re-run node","why":"resume re-runs the node from the top, so work placed before interrupt() executes twice; make pre-interrupt work idempotent or move it after the approval"},{"id":"approval","label":"The approval gate","why":"the human approved once; the duplication happened inside the node's re-execution"}],"culprit":"design"}</script>
-<details class="activity-fallback" data-core-interaction data-activity-fallback="fault"><summary>Required practice · Why did the resume double-append? · static path</summary><p>After an approval resume, the thread shows the refund note twice. Probe the durable-agent machinery, then name the design flaw.</p><p><b>Symptom:</b> The resumed run appended the same message twice; the checkpoint history looks healthy.</p><ul><li><b>State reducer:</b> messages: append reducer (add_messages) — not idempotent for repeated inserts without stable IDs</li><li><b>Node source:</b> the node appends the note and calls an external logger BEFORE interrupt()</li><li><b>Checkpoint log:</b> checkpoint saved at interrupt · resume re-entered the node at its top, as documented</li></ul><p><b>Failing boundary:</b> Side effects before interrupt in a re-run node. resume re-runs the node from the top, so work placed before interrupt() executes twice; make pre-interrupt work idempotent or move it after the approval</p></details>
+<script type="application/json">{"type":"fault","title":"Why did the resume double-append?","intro":"After an approval resume, the external audit log shows the refund note twice. Probe the durable-agent machinery, then name the design flaw.","symptom":"The audit log received the same note twice; the thread state and checkpoint history hold it once.","probes":[{"id":"reducer","label":"State reducer","result":"messages: add_messages merges by message ID; the paused node never returned its update, so state holds the note once"},{"id":"node","label":"Node source","result":"the node posts the note to an external audit logger BEFORE interrupt()"},{"id":"ckpt","label":"Checkpoint log","result":"checkpoint saved at interrupt · resume re-entered the node at its top, as documented"}],"suspects":[{"id":"ckptS","label":"The checkpointer","why":"checkpoints behaved exactly as designed: a save file at the interrupt, re-entry from the node top"},{"id":"design","label":"Side effects before interrupt in a re-run node","why":"resume re-runs the node from the top, so the external call placed before interrupt() executes again; move side effects after the interrupt or make them idempotent"},{"id":"approval","label":"The approval gate","why":"the human approved once; the duplication happened inside the node's re-execution"}],"culprit":"design"}</script>
+<details class="activity-fallback" data-core-interaction data-activity-fallback="fault"><summary>Required practice · Why did the resume double-append? · static path</summary><p>After an approval resume, the external audit log shows the refund note twice. Probe the durable-agent machinery, then name the design flaw.</p><p><b>Symptom:</b> The audit log received the same note twice; the thread state and checkpoint history hold it once.</p><ul><li><b>State reducer:</b> messages: add_messages merges by message ID; the paused node never returned its update, so state holds the note once</li><li><b>Node source:</b> the node posts the note to an external audit logger BEFORE interrupt()</li><li><b>Checkpoint log:</b> checkpoint saved at interrupt · resume re-entered the node at its top, as documented</li></ul><p><b>Failing boundary:</b> Side effects before interrupt in a re-run node. resume re-runs the node from the top, so the external call placed before interrupt() executes again; move side effects after the interrupt or make them idempotent</p></details>
 </div>
 
       <section class="step" data-diagram="0" data-step="2">
@@ -174,7 +174,7 @@
         task, one workflow instance — and its checkpoints are that instance's complete save history.</p>
         <p>Think of it as the save system in a video game. The <code>thread_id</code> is the save slot; each checkpoint is
         an autosave at the end of a step. Process dies at step three of five? Re-invoke with the same
-        <code>thread_id</code> and the run continues from the last checkpoint instead of starting over. Same mechanism, one
+        <code>thread_id</code> and <code>None</code> as the input, and the run continues from the last checkpoint instead of starting over. Same mechanism, one
         id per customer, and yesterday's stateless chatbot becomes a continuous conversation across requests, restarts,
         and deploys. This single feature is what unlocks everything else today: conversation continuity,
         human-in-the-loop pauses, time travel, and fault tolerance are all downstream of "the state is snapshotted
@@ -593,7 +593,7 @@ window.QUIZ = {
 <script src="../../assets/js/modals.js?v=20260924-w3"></script>
 <script src="../../assets/js/quiz.js?v=20260630-3"></script>
 <script src="../../assets/js/lesson-activities.js?v=20261030-lx2"></script>
-<script src="../../assets/js/interactive.js?v=20261030-a11y"></script>
+<script src="../../assets/js/interactive.js?v=20261202-retry-temp"></script>
 <script src="../../assets/js/glossary.js?v=20260730-g4"></script>
 <script src="../../assets/js/usage-notice.js?v=20260805-u1"></script>
 <script src="../../assets/js/codeviewer.js?v=20260925-w4"></script>

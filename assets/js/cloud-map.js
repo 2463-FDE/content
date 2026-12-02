@@ -1,5 +1,5 @@
 /* cloud-map.js — where each certification objective is taught.
-   Keyed by live reading page (weeks/<page>.html) and by the LTM ten-week day it
+   Keyed by live reading page (weeks/<page>.html) and by the program's ten-week day it
    corresponds to. `via: "lesson"` = the shared lesson teaches the objective for
    both paths; `via: "provider"` = the page's AWS or GCP provider block carries it.
    Provider anchors only exist on pages listed in `providerPages`. */
@@ -22,7 +22,7 @@
   function P(page) { return { page: page, via: "provider" }; }
 
   return freeze({
-    // Live pages that carry AWS/GCP provider blocks, with their LTM day.
+    // Live pages that carry AWS/GCP provider blocks, with their program day.
     providerPages: {
       "w01/d2": { ltm: "W1 · TUE", title: "Model selection & API patterns" },
       "w01/d4": { ltm: "W1 · THU", title: "Token optimization & guardrails" },
@@ -40,7 +40,7 @@
       "w10/w10d1": { ltm: "W10 · MON", title: "Rollout and workload-placement memo" },
       "w10/w10d5": { ltm: "W10 · FRI", title: "Handoff and cloud-placement defense" }
     },
-    // LTM ten-week mapping for the live weeks these anchors sit in.
+    // Program ten-week mapping for the live weeks these anchors sit in.
     ltmWeekOf: {
       w01: "W1", w02: "W2", w03: "W3", w04: "W4",
       w05: "W5 Neo4j", w06: "W6 Kafka",

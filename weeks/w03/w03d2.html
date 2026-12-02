@@ -6,7 +6,7 @@
 <meta name="fde-day" content="w03d2">
 <meta name="fde-concepts" content="mcp-host-client-server,mcp-server-primitives,mcp-tool-invocation,mcp-transports,mcp-capability-negotiation,mcp-tool-safety-hitl">
 <title>W3·D2 — Tools &amp; MCP | 2463-FDE</title>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261030-a11y">
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261202-2">
 <link rel="stylesheet" href="../../assets/css/cloud-path.css?v=20261014-c2">
 <script src="../../assets/js/theme.js"></script>
 </head>
@@ -52,7 +52,7 @@
         MCP deployment piece by piece as you scroll.</p>
         <aside class="callout mindset project-progress" aria-label="Solo insurance project progress"><b>Project 1 · solo insurance brownfield</b><p>Advance: define the tool schema, retry/idempotency rule, confidence band, human approval, and escalation target for one inert MCP capability.</p></aside>
         <div class="ix-legend"></div>
-        <noscript><section class="core30-fallback" aria-label="No-JavaScript practice and check"><h2>Offline practice</h2><p>Define an inert MCP tool's schema, confidence bands, approval, retry rule, and escalation.</p><details><summary>Check your reasoning</summary><p>Retry only transient idempotent work; validation, authorization, and low-confidence outcomes escalate without a side effect.</p></details></section></noscript>
+        <noscript><section class="core30-fallback" aria-label="No-JavaScript practice and check"><h2>Offline practice</h2><p>Define an inert MCP tool's schema, confidence bands, approval, retry rule, and escalation.</p><details><summary>Check your reasoning</summary><p>Retry only transient idempotent work; validation errors return as isError, escalating at the bound; authorization and low-confidence outcomes escalate without a side effect.</p></details></section></noscript>
       </div>
 
       <section class="step" data-diagram="0" data-step="0">
@@ -118,8 +118,8 @@
         <strong>Prompts</strong> are "templated messages and workflows for users" and are <strong>user-controlled</strong>
         — think the slash-commands a user picks from a menu. Model / app / user: three controllers, three primitives.</p>
         <details class="deep" data-core="optional">
-          <summary>Deeper: the client-side primitives — sampling, roots, elicitation</summary>
-        <p>The symmetry runs the other way too. A capable client can offer three <em>server-initiated</em> primitives
+          <summary>Deeper: the client-side primitives — sampling, roots, elicitation (2025-11-25 baseline)</summary>
+        <p>The symmetry runs the other way too. In the 2025-11-25 baseline, a capable client can offer three <em>server-initiated</em> primitives
         back to the server: <strong>Sampling</strong> ("server-initiated agentic behaviors and recursive LLM
         interactions" — the server asks the host's model to think), <strong>Roots</strong> ("server-initiated inquiries
         into URI or filesystem boundaries to operate in" — the server asks which directories it's allowed to touch), and
@@ -127,6 +127,12 @@
         asks the human a question mid-task). These aren't automatic; sampling, for instance, "requires the client to
         declare support in its capabilities." Which is our first hint at how MCP stays safe and extensible — a preview
         of the negotiation step coming up.</p>
+        <p>The latest 2026-07-28 revision changes this picture. Servers no longer send these as requests of their own:
+        <strong>Sampling and Roots are deprecated</strong> (along with Logging) — still working during the deprecation
+        window, but new implementations shouldn't add them — and elicitation now travels as a <strong>Multi Round-Trip
+        Request</strong>: the server answers a call with an <code>input_required</code> result listing what it needs,
+        and the client retries the original request with the answers. So expect these primitives on baseline hosts,
+        and don't design new servers around them.</p>
         </details>
       </section>
 
@@ -150,6 +156,7 @@
         can validate those arguments before anything executes. The description and the schema together are your
         primary lever on tool <em>quality</em>: a vague description gets a tool called at the wrong moment, and a
         loose schema gets it called with garbage. Both are FDE tuning surface.</p>
+        <p><strong>Idempotency on a retry.</strong> MCP has no idempotency-key field: pass the key as a tool argument and have the tool code check it. The <code>idempotentHint</code> annotation only advertises that a repeat call with the same arguments is safe; clients treat it as untrusted unless the server is trusted, and it enforces nothing.</p>
         </details>
         <details class="deep" data-core="optional">
           <summary>Practice (optional): walk a tools/list → tools/call exchange</summary>
@@ -293,8 +300,8 @@
         and that handshake is where it gets its extensibility. In this revision, clients and servers explicitly declare
         supported features during initialization, and those capabilities determine which primitives are available. The
         baseline rule is strict and simple: <strong>a feature is only usable if it was declared.</strong> The latest
-        2026-07-28 revision documents this connection-scoped handshake as backward-compatibility behavior, so recognize
-        it without mistaking it for the latest revision's core message model.</p>
+        2026-07-28 revision is stateless and documents the connection-scoped handshake as backward-compatibility behavior, so
+        don't mistake it for the latest revision's core message model.</p>
         <details class="deep" data-core="optional">
           <summary>Deeper: what gets declared, and why it keeps the protocol backward-compatible</summary>
         <p>Concretely: a server that wants to offer tools declares the tools capability during initialization, and if it
@@ -320,8 +327,8 @@
         money, send email, run shell commands. The moment you give a model tools, you have handed a probabilistic system
         the ability to <em>act</em> on the world. The spec responds not with a vibe but with hard requirements, and
         these are exactly what a client is paying you to get right.</p>
-        <p>First, human-in-the-loop is mandatory: "there SHOULD always be a human in the loop with the ability to deny
-        tool invocations," and hosts "MUST obtain explicit user consent before invoking any tool." The model proposes;
+        <p>First, human oversight: "there SHOULD always be a human in the loop with the ability to deny
+        tool invocations," and hosts "must obtain explicit user consent before invoking any tool" (a principle). The model proposes;
         a human disposes. Second — and this is the footgun that catches experienced engineers — "clients MUST consider
         tool annotations to be untrusted unless they come from trusted servers." A tool can <em>annotate itself</em> as
         "read-only" or "safe." That annotation is a claim by the server, not a guarantee; a malicious or compromised
@@ -340,7 +347,7 @@
         <div class="ix-consent" data-core-interaction></div>
       </section>
 
-      <section class="source-bridge" aria-labelledby="w03-policy-lab"><div class="tag">Source lab · policy</div><h2 id="w03-policy-lab">Add confidence bands, escalation, and an inert Python MCP lab</h2><p>Write three policy bands before a tool is available: <strong>low confidence</strong> stops and requests human review; <strong>middle confidence</strong> creates a proposal for approval; only a policy-authorized <strong>high-confidence read</strong> may continue automatically. Choose and label scenario thresholds yourself—never present them as client policy. Validation, authorization, and policy failures escalate; retry only a transient, idempotent operation with the same idempotency key.</p><p>Use the read-only Python popup as the server-boundary lab: inspect the synthetic MCP result, preserve its typed error channel, and state what the host would log and escalate. Then sketch one tool schema for the insurance fixture and its structured result. The lab starts no server, opens no socket, reads no credential, and calls no provider.</p></section>
+      <section class="source-bridge" aria-labelledby="w03-policy-lab"><div class="tag">Source lab · policy</div><h2 id="w03-policy-lab">Add confidence bands, escalation, and an inert Python MCP lab</h2><p>Write three policy bands before a tool is available: <strong>low confidence</strong> stops and requests human review; <strong>middle confidence</strong> creates a proposal for approval; only a policy-authorized <strong>high-confidence read</strong> may continue automatically (policy is the consent; code sets the score). Choose and label scenario thresholds yourself—never present them as client policy. Validation failures return as <code>isError</code>, escalating at the bound; authorization and policy failures escalate; retry only a transient, idempotent operation with the same idempotency key.</p><p>Use the read-only Python popup as the server-boundary lab: inspect the synthetic MCP result, preserve its typed error channel, and state what the host would log and escalate. Then sketch one tool schema for the insurance fixture and its structured result. The lab starts no server, opens no socket, reads no credential, and calls no provider.</p></section>
 
       <details class="deep" data-core="optional"><summary>Optional depth: latest MCP revision compatibility notes</summary>
       <section class="step extra" data-diagram="0" data-step="8">
@@ -350,7 +357,8 @@
         Its transport overview still standardizes <strong>stdio</strong> and <strong>Streamable HTTP</strong>: each HTTP
         message is a POST to one MCP endpoint, with a JSON response or request-scoped SSE stream. It also explicitly
         documents backward compatibility with earlier connection-scoped revisions that use the
-        <code>initialize</code> handshake. That is why this lesson keeps both dates visible: design new work against the
+        <code>initialize</code> handshake. The revision itself is <strong>stateless</strong>: there is no
+        <code>initialize</code> and no <code>Mcp-Session-Id</code>, so servers pass their own state handles as tool arguments. That is why this lesson keeps both dates visible: design new work against the
         latest published revision, while recognizing <strong>2025-11-25 as the widely deployed baseline</strong> you may
         need to interoperate with. Pin implementations to a dated revision instead of treating undated examples as
         universal.</p>
@@ -367,8 +375,7 @@
           <p>When an FDE wires an agent into a client's systems, the win is never "look, it can call tools." It's
           <strong>"every tool call is discoverable, validated, negotiated, and gated by a human who can say no."</strong>
           MCP is the USB-C port; your job is to make sure what gets plugged in is safe, scoped, and auditable. Tomorrow we
-          take these tool-calling foundations and build the agent <em>loop</em> that decides which tools to call, in what
-          order, until the task is done.</p>
+          compare the frameworks that wrap these tools and Day 1's loop.</p>
         </div>
       </section>
 
@@ -383,7 +390,8 @@
           <li><a href="https://modelcontextprotocol.io/specification/2025-11-25/architecture" target="_blank" rel="noopener">MCP Architecture — spec 2025-11-25</a> — host/client/server roles, JSON-RPC base, 1:1 client↔server, and capability negotiation.</li>
           <li><a href="https://modelcontextprotocol.io/specification/2025-11-25/server/tools" target="_blank" rel="noopener">MCP Server / Tools — spec 2025-11-25</a> — <code>tools/list</code>, <code>tools/call</code>, the Tool object, structured content, <code>isError</code>, and tool security.</li>
           <li><a href="https://modelcontextprotocol.io/specification/2025-11-25/basic/transports" target="_blank" rel="noopener">MCP Basic / Transports — spec 2025-11-25</a> — stdio vs Streamable HTTP, the HTTP+SSE deprecation, and the Origin-validation security warning.</li>
-          <li><a href="https://blog.modelcontextprotocol.io/posts/2026-mcp-roadmap/" target="_blank" rel="noopener">The 2026 MCP Roadmap — Model Context Protocol Blog</a> — statelessness, Tasks/Agent Communication, governance, and enterprise readiness (roadmap, not stable).</li>
+          <li><a href="https://blog.modelcontextprotocol.io/posts/2026-mcp-roadmap/" target="_blank" rel="noopener">The 2026 MCP Roadmap — Model Context Protocol Blog</a> — statelessness, Tasks/Agent Communication, governance, and enterprise readiness (roadmap; the stateless core shipped in 2026-07-28 and Tasks became an official extension).</li>
+          <li><a href="https://modelcontextprotocol.io/specification/latest/changelog" target="_blank" rel="noopener">MCP spec changelog — Key Changes in 2026-07-28</a> — stateless core (no <code>initialize</code>, no <code>Mcp-Session-Id</code>), Multi Round-Trip Requests, and Roots, Sampling and Logging deprecated (accessed 2026-12-02 UTC).</li>
           <li><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway.html" target="_blank" rel="noopener">AWS — Amazon Bedrock AgentCore Gateway</a> — converting APIs, Lambda functions, and services into MCP-compatible tools; OpenAPI, Smithy, and Lambda inputs; inbound and outbound auth (accessed 2026-10-14).</li>
           <li><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-core-concepts.html" target="_blank" rel="noopener">AWS — Core concepts for AgentCore Gateway</a> — aggregation mode into one virtual MCP server, inbound authorizer types, and credential providers (accessed 2026-10-14).</li>
           <li><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-mcp.html" target="_blank" rel="noopener">AWS — Deploy MCP servers in AgentCore Runtime</a> — the <code>0.0.0.0:8000/mcp</code> contract and stateless vs stateful Streamable HTTP servers (accessed 2026-10-14).</li>
@@ -507,8 +515,8 @@
       <li><b>③</b> one place you'd use <code>isError</code> so the model can self-correct instead of failing</li>
       <li><b>④</b> the low/propose/read confidence bands, escalation owner, and idempotency rule for that synthetic tool</li>
     </ul>
-    <p class="goals-foot">Bring it to Day 3, where these tool-calling foundations become the agent <em>loop</em> — the
-    control flow that decides which tools to call, in what order, until the task is done.</p>
+    <p class="goals-foot">Bring it to Day 3, where these tool-calling foundations meet the agent frameworks (LangChain,
+    OpenAI, CrewAI and Microsoft) that run the loop and add middleware around it.</p>
   </div>
 </div>
 
@@ -567,7 +575,7 @@ window.DIAGRAM = {
     // primitives (revealed together at step 2)
     { id:"primC", step:2, kind:"example", x:24, y:252, w:150, h:96,
       label:"CLIENT offers →\nSampling\nRoots\nElicitation",
-      detail:"Server-initiated primitives the client may offer back: Sampling (server asks the host's model to think), Roots (server asks which filesystem/URI boundaries it may operate in), Elicitation (server asks the human for more info). Each must be declared in the client's capabilities." },
+      detail:"2025-11-25 baseline: server-initiated primitives the client may offer back: Sampling (server asks the host's model to think), Roots (server asks which filesystem/URI boundaries it may operate in), Elicitation (server asks the human for more info). Each must be declared in the client's capabilities. The latest 2026-07-28 revision deprecates Sampling and Roots and carries elicitation as a Multi Round-Trip Request (input_required result, client retries)." },
     { id:"primS", step:2, kind:"example", x:326, y:252, w:150, h:96,
       label:"SERVER offers →\nTools · model-controlled\nResources · app-controlled\nPrompts · user-controlled",
       detail:"The load-bearing split is WHO controls each. Tools: the model discovers and invokes them automatically. Resources: the application decides what context to attach. Prompts: the user picks a templated workflow. Model / app / user." },
@@ -592,7 +600,7 @@ window.DIAGRAM = {
 
     // roadmap ghost
     { id:"road", step:8, kind:"example", x:44, y:588, w:432, h:56, label:"LATEST PUBLISHED · 2026-07-28\n2025-11-25 = deployed compatibility baseline",
-      detail:"The official version selector marks 2026-07-28 latest. Its transport overview keeps stdio and Streamable HTTP and documents fallback for earlier initialization-based revisions. Build to a dated revision; recognize 2025-11-25 hosts without calling that baseline latest." }
+      detail:"The official version selector marks 2026-07-28 latest. It is stateless (no initialize, no Mcp-Session-Id), keeps stdio and Streamable HTTP, deprecates Roots, Sampling and Logging, and documents fallback for earlier initialization-based revisions. Build to a dated revision; recognize 2025-11-25 hosts without calling that baseline latest." }
   ],
   edges: [
     { id:"e_a",    step:1, from:"cliA", to:"srvA", label:"1:1 · JSON-RPC 2.0", ly:-2 },
@@ -604,7 +612,7 @@ window.DIAGRAM = {
   captions: [
     "The <b>host</b> is the AI application — it runs the model and, crucially, enforces user consent. Everything today plugs into it. <span style='opacity:.7'>(tap nodes for detail)</span>",
     "Inside the host, each <b>client</b> holds a <b>1:1</b> connection to one <b>server</b>, over <b>JSON-RPC 2.0</b>. N×M glue collapses into one shared port.",
-    "Primitives split by <b>who controls them</b>: servers offer <b>Tools (model) · Resources (app) · Prompts (user)</b>; clients offer <b>Sampling · Roots · Elicitation</b> back. <span style='opacity:.7'>(tap)</span>",
+    "Primitives split by <b>who controls them</b>: servers offer <b>Tools (model) · Resources (app) · Prompts (user)</b>; clients offer <b>Sampling · Roots · Elicitation</b> back (2025-11-25 baseline; 2026-07-28 deprecates Sampling and Roots). <span style='opacity:.7'>(tap)</span>",
     "Because tools are <b>model-controlled</b>, the model discovers them with <b>tools/list</b> and runs one with <b>tools/call</b> — arguments validated by the Tool's JSON Schema. <span style='opacity:.7'>(tap)</span>",
     "The result carries <b>content</b> + optional <b>structuredContent</b>. A tool failure rides in a <em>successful</em> result with <b>isError:true</b> so the model can self-correct. <span style='opacity:.7'>(tap)</span>",
     "Same messages, two wires: <b>stdio</b> for local subprocesses, <b>Streamable HTTP</b> for remote — replacing the deprecated HTTP+SSE transport. <span style='opacity:.7'>(tap)</span>",
@@ -638,7 +646,7 @@ window.QUIZ = {
     { type: "tf",
       stem: "If a tool's annotations say it is 'read-only', a client can trust that and skip the consent gate.",
       answer: false,
-      explain: "No. Clients MUST consider tool annotations untrusted unless they come from a trusted server — a self-reported 'read-only' label is a claim, not a guarantee. Tools are arbitrary code execution; hosts MUST obtain explicit user consent and keep a human able to deny." },
+      explain: "No. Clients MUST consider tool annotations untrusted unless they come from a trusted server — a self-reported 'read-only' label is a claim, not a guarantee. Tools are arbitrary code execution; hosts must obtain explicit user consent and keep a human able to deny." },
     { type: "mcq",
       stem: "Which of these are true of the widely deployed MCP 2025-11-25 baseline? (select all that apply)",
       options: [
@@ -672,7 +680,7 @@ window.QUIZ = {
 <script src="../../assets/js/scrolly.js"></script>
 <script src="../../assets/js/modals.js?v=20260924-w3"></script>
 <script src="../../assets/js/quiz.js?v=20261014-c1"></script>
-<script src="../../assets/js/interactive.js?v=20261030-a11y"></script>
+<script src="../../assets/js/interactive.js?v=20261202-retry-temp"></script>
 <script src="../../assets/js/interactive-agents.js?v=20260714-w3f"></script>
 <script src="../../assets/js/codeviewer.js?v=20260706-4"></script>
 <script src="../../assets/js/cloud-path.js?v=20261014-c1"></script>

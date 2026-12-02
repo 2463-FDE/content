@@ -6,7 +6,7 @@
 <meta name="fde-day" content="w01d1">
 <meta name="fde-concepts" content="context-window,hallucination-grounding">
 <title>W1·D1 — How an LLM Spends Its Attention | 2463-FDE</title>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261030-a11y">
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261202-2">
 <script src="../../assets/js/theme.js"></script>
 </head>
 <body>
@@ -69,7 +69,7 @@
         the <strong>context window</strong> — and then the model reads that space and produces a continuation.</p>
         <p>That window is measured in <strong>tokens</strong>. A token is a chunk of text — roughly ¾ of an English word,
         or about four characters. "Tokenization" is one token; a long or rare word might split into three or four. The
-        window has a hard ceiling (say 8K, 128K, or 200K tokens depending on the model), and <em>nothing outside it
+        window has a hard ceiling (1M tokens on current Claude models, 200K on older ones), and <em>nothing outside it
         exists</em> from the model's point of view. There is no "it sort of remembers" — either a fact is in the window
         for this call, or it is gone. See it for real — ask something answerable, then ask for a fact that was never placed in the window:</p>
         <details class="deep" data-core="optional">
@@ -235,14 +235,23 @@
         over all possible next tokens, then picks one. <strong>How</strong> it picks is controlled by a couple of knobs
         you'll touch constantly. Drag the slider and watch the distribution change:</p>
         <div class="ix-temp"></div>
-        <p><strong>Temperature</strong> scales how much randomness is allowed. Low temperature (near 0) makes the model
+        <p><strong>Temperature</strong> scales how much randomness is allowed, usually on a <strong>0 to 1</strong>
+        scale. Some providers use a wider range (OpenAI and Gemini accept 0 to 2), so check the docs before you copy a
+        number between vendors. Low temperature (near 0) makes the model
         almost always take the single most likely token — near-deterministic, repeatable, ideal for extraction,
-        classification, and code. High temperature flattens the distribution so less-likely tokens get picked more
+        classification, and code. High temperature (near 1) flattens the distribution so less-likely tokens get picked more
         often — more varied, more "creative", and less repeatable. <strong>Top-p</strong> (nucleus sampling) is a related
         knob that limits the choice to the smallest set of tokens whose probabilities add up to <em>p</em>.</p>
-        <p>The FDE reflex: <strong>if the same input must produce the same output, turn temperature down.</strong> A huge
+        <p><strong>Current Claude models take the knob away.</strong> On Claude 4.7 and later, including the Haiku 5.5
+        model this week's code calls, a non-default <code>temperature</code>, <code>top_p</code> or <code>top_k</code>
+        returns a 400 error, and Anthropic's API version 2026-10-21 removes all three for every model. So in Claude code
+        you leave temperature out and get repeatability from the rest of the contract: a tight output schema, grounding
+        rules, and an eval that checks the same input gives the same answer. You still set the knob on providers that
+        expose it, and you'll meet it in older code.</p>
+        <p>The FDE reflex: <strong>if the same input must produce the same output, pin the output down</strong>: lower
+        temperature where the provider allows it, and constrain the shape everywhere. A huge
         share of "flaky", "inconsistent", "sometimes it works" AI bugs in production are nothing more than sampling left
-        too hot for a task that needed determinism. (Caveat for later: even at temperature 0 you're not
+        too loose for a task that needed determinism. (Caveat for later: even at temperature 0 you're not
         <em>guaranteed</em> bit-identical output across hardware and batching — "more deterministic", not "perfectly
         deterministic". Design your tests for that.)</p>
         </div>
@@ -386,7 +395,7 @@ $ claude &quot;read every file in the whole repo, then find and fix the bug&quot
       and suddenly that 1,200-token history you never trimmed is a $120/day line item. Thursday's "context compression"
       topic is, quite literally, a cost-savings project.</p>
     </div>
-    <p style="margin-top:14px"><strong>Determinism caveat.</strong> Even at temperature 0, outputs are not guaranteed
+    <p style="margin-top:14px"><strong>Determinism caveat.</strong> Even with sampling pinned (temperature 0 where a provider allows it), outputs are not guaranteed
     bit-identical across hardware, model versions, or batching. Treat "deterministic" as "highly repeatable", and build
     evals that tolerate tiny variation.</p>
   </div>
@@ -436,7 +445,7 @@ window.DIAGRAM = {
       label:"REQUEST  POST /v1/messages  · turn 22 of a support chat\n  system + 2 examples + 6 help-docs + 21 prior turns + \"reset my password\"\n  ≈ 188K tokens packed into a 200K window  →  ~12K left to answer" },
 
     // the finite window
-    { id:"win",  step:0, x:28, y:104, w:330, h:402, label:"THE 200K-TOKEN WINDOW  (one finite budget)" },
+    { id:"win",  step:0, x:28, y:104, w:330, h:402, label:"THE 200K-TOKEN WINDOW  (an example size)" },
 
     // stacked slices (in fill order, top to bottom)
     { id:"sys",  step:1, x:46, y:140, w:294, h:40, label:"System prompt — the rules",
@@ -524,7 +533,7 @@ window.QUIZ = {
     { type: "open",
       stem: "In one or two sentences: why is a LOW temperature the right default for a data-extraction feature, and what's the one caveat you'd still warn the client about?",
       hint: "Think determinism vs creativity — and what temperature 0 does and doesn't guarantee.",
-      model: "Low temperature makes token selection near-deterministic, so the same input yields the same structured output — extraction needs repeatability, not creativity, so you crank temperature up only when you want variety. The caveat: even at temperature 0 you're not guaranteed bit-identical output across hardware, model versions, or batching, so build evals that tolerate tiny variation rather than assuming perfect determinism." }
+      model: "Low temperature makes token selection near-deterministic, so the same input yields the same structured output — extraction needs repeatability, not creativity, so you crank temperature up only when you want variety. On current Claude models you can't set it at all, so the schema and an eval carry that job. The caveat: even at temperature 0 you're not guaranteed bit-identical output across hardware, model versions, or batching, so build evals that tolerate tiny variation rather than assuming perfect determinism." }
   ]
 };
 </script>
@@ -549,14 +558,16 @@ resp = bedrock.converse(
     modelId=&quot;us.anthropic.claude-haiku-5-5&quot;,  # US geo profile; may route across US Regions
     system=system,
     messages=messages,
-    inferenceConfig={&quot;maxTokens&quot;: 200, &quot;temperature&quot;: 0},   # temp 0 -&gt; repeatable
+    inferenceConfig={&quot;maxTokens&quot;: 200},   # no temperature: Claude 4.7+ rejects non-default sampling
 )
 
-print(resp[&quot;output&quot;][&quot;message&quot;][&quot;content&quot;][0][&quot;text&quot;])
+# Claude 5 models think by default, so a reasoningContent block can come first: take the first text block.
+blocks = resp[&quot;output&quot;][&quot;message&quot;][&quot;content&quot;]
+print(next(b[&quot;text&quot;] for b in blocks if &quot;text&quot; in b))
 u = resp[&quot;usage&quot;]
 # The bill and &quot;what did it see&quot; are the same number: everything you packed in.
 print(f&quot;in={u[&#x27;inputTokens&#x27;]}  out={u[&#x27;outputTokens&#x27;]}  total={u[&#x27;totalTokens&#x27;]}&quot;)</pre></div>
-    <p class="cv-foot">input + output tokens is both the bill and the answer to “what did it see?” — the same number Day 1 keeps returning to.</p>
+    <p class="cv-foot">input + output tokens is both the bill and the answer to “what did it see?” — the same number Day 1 keeps returning to. Current Claude models think before answering by default, so the reply can open with a reasoning block: read the first block that has text, not position 0.</p>
   </div>
 </div>
 
@@ -568,7 +579,7 @@ print(f&quot;in={u[&#x27;inputTokens&#x27;]}  out={u[&#x27;outputTokens&#x27;]} 
 <script src="../../assets/js/scrolly.js"></script>
 <script src="../../assets/js/modals.js"></script>
 <script src="../../assets/js/quiz.js?v=20260630-3"></script>
-<script src="../../assets/js/interactive.js?v=20261030-a11y"></script>
+<script src="../../assets/js/interactive.js?v=20261202-retry-temp"></script>
 <script src="../../assets/js/glossary.js?v=20260730-g4"></script>
 <script src="../../assets/js/codeviewer.js?v=20260706-4"></script>
 <script src="../../assets/js/usage-notice.js?v=20260805-u1"></script>

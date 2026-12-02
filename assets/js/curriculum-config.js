@@ -7,9 +7,9 @@
   root.FDE_CURRICULUM_CONFIG = config;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
-  var ltmIdentity = "LTM, formerly LTIMindtree";
+  var partnerIdentity = "the partner cohort";
   return Object.freeze({
-    clientIdentity: ltmIdentity,
+    clientIdentity: partnerIdentity,
     batch: Object.freeze({
       placeholder: "2567",
       storageKey: "fde_batch_context",
@@ -19,7 +19,7 @@
       models: Object.freeze({
         "2567": Object.freeze({
           id: "ltm-2567",
-          clientIdentity: ltmIdentity
+          clientIdentity: partnerIdentity
         })
       })
     }),

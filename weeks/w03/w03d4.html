@@ -6,7 +6,7 @@
 <meta name="fde-day" content="w03d4">
 <meta name="fde-concepts" content="short-term-memory,long-term-memory,memory-store,memory-type-taxonomy,virtual-context-management">
 <title>W3·D4 — Agent Memory: Working vs Long-Term Stores | 2463-FDE</title>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261030-a11y">
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261202-2">
 <link rel="stylesheet" href="../../assets/css/cloud-path.css?v=20261014-c2">
 <script src="../../assets/js/theme.js"></script>
 </head>
@@ -194,7 +194,7 @@
         editing its procedural memory.</p>
         <p>You don't have to build three separate databases to use this. The taxonomy is a <strong>design lens</strong>:
         faced with "the agent should remember X," ask which kind X is. A stable fact about the user? Semantic — store it,
-        overwrite it when it changes. A record of a past interaction? Episodic — append it, timestamp it, retrieve similar
+        overwrite it when it changes. If what the user says now contradicts a stored fact, confirm the change with them first, then overwrite the record. A record of a past interaction? Episodic — append it, timestamp it, retrieve similar
         ones later. A change in <em>how</em> the agent should behave? Procedural — that's a prompt or code change, not a row
         in the store. Matching the memory type to the storage strategy is what separates a coherent memory design from a
         junk drawer of stashed strings.</p>
@@ -450,8 +450,8 @@
       <li><b>②</b> the namespace scheme you'd use to keep tenants isolated in the store</li>
       <li><b>③</b> one agent-memory bug you'd now diagnose as a "wrong tier" category error</li>
     </ul>
-    <p class="goals-foot">Bring it to Day 5. Today you learned <em>where</em> memory lives; next we push on how agents
-    coordinate and hand off work across those boundaries.</p>
+    <p class="goals-foot">Bring it to Day 5. Today you learned <em>where</em> memory lives; next we put the loop, tools, and memory together
+    into one production single agent.</p>
   </div>
 </div>
 
@@ -600,7 +600,7 @@ window.QUIZ = {
 <script src="../../assets/js/scrolly.js"></script>
 <script src="../../assets/js/modals.js?v=20260924-w3"></script>
 <script src="../../assets/js/quiz.js?v=20261014-c1"></script>
-<script src="../../assets/js/interactive.js?v=20261030-a11y"></script>
+<script src="../../assets/js/interactive.js?v=20261202-retry-temp"></script>
 <script src="../../assets/js/interactive-agents.js?v=20260714-w3f"></script>
 <script src="../../assets/js/codeviewer.js?v=20260706-4"></script>
 <script src="../../assets/js/cloud-path.js?v=20261014-c1"></script>

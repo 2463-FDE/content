@@ -6,7 +6,7 @@
 <meta name="fde-day" content="w02d1">
 <meta name="fde-concepts" content="retrieval-vs-finetuning,document-ingestion-pipeline,chunking-strategy,chunk-overlap,embedding-dimensions,hybrid-retrieval">
 <title>W2·D1 — RAG Fundamentals &amp; Chunking | 2463-FDE</title>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261030-a11y">
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261202-2">
 <script src="../../assets/js/theme.js"></script>
 </head>
 <body>
@@ -155,7 +155,7 @@
         <p>Overlap means each chunk repeats the last slice of the previous one, so context that straddles a boundary
         survives in at least one chunk intact. It exists specifically to <strong>mitigate information loss when context
         is split across chunk boundaries</strong>. The common guidance is to set overlap to <strong>10–20% of the chunk
-        size</strong> — for a 500-token chunk, that's 50–100 tokens of overlap. Too little and you reopen the seam
+        size</strong> — for a 500-character chunk, that's 50–100 characters of overlap. Too little and you reopen the seam
         problem; too much and you're storing and paying for the same text many times over, bloating the index for
         diminishing returns. It's the same buy-quality-against-a-budget reasoning from Day 1, applied to the index this
         time.</p>
@@ -249,7 +249,7 @@
           <li><a href="https://docs.langchain.com/oss/python/integrations/splitters/recursive_text_splitter" target="_blank" rel="noopener">LangChain — Splitting recursively</a> — <code>RecursiveCharacterTextSplitter</code> separator order and chunk-overlap guidance.</li>
           <li><a href="https://www.ibm.com/think/tutorials/chunking-strategies-for-rag-with-langchain-watsonx-ai" target="_blank" rel="noopener">IBM — Chunking strategies for RAG</a> — fixed-size vs recursive vs semantic, and how to choose.</li>
           <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/titan-embedding-models.html" target="_blank" rel="noopener">AWS — Titan Text Embeddings V2</a> — the 1024/512/256 dimension options, the <code>normalize</code> flag, and the Matryoshka accuracy retention.</li>
-          <li><a href="https://github.com/pgvector/pgvector" target="_blank" rel="noopener">pgvector — README (v0.8.3)</a> — HNSW vs IVFFlat, the index DDL, and the distance operators.</li>
+          <li><a href="https://github.com/pgvector/pgvector" target="_blank" rel="noopener">pgvector — README (v0.8.7)</a> — HNSW vs IVFFlat, the index DDL, and the distance operators.</li>
           <li><a href="https://docs.trychroma.com/docs/embeddings/embedding-functions" target="_blank" rel="noopener">Chroma — Embedding Functions</a> — collection-attached embedders and the all-MiniLM-L6-v2 default.</li>
         </ul>
       </section>
@@ -306,14 +306,14 @@
     <div class="model-answer show">
       <div class="ma-k">Worked example — chunk + overlap math</div>
       <ul class="deliv-list">
-        <li>Chunk size: 500 tokens</li>
-        <li>Overlap at 15%: ~75 tokens repeated per boundary</li>
-        <li>A 50,000-token doc → ~118 chunks (vs ~100 with no overlap)</li>
+        <li>Chunk size: 500 characters</li>
+        <li>Overlap at 15%: ~75 characters repeated per boundary</li>
+        <li>A 50,000-character doc → ~118 chunks (vs ~100 with no overlap)</li>
         <li>Each chunk embedded once with <code>amazon.titan-embed-text-v2:0</code> (1024-dim)</li>
       </ul>
       <p style="margin:8px 0 0">The overlap costs ~18% more chunks (and storage) but rescues every fact that straddles a
-      boundary. Drop overlap to 0 and you save storage but reopen the seam problem; push it to 40% and you're paying to
-      store the same sentences three times. 10–20% is the sweet spot for a reason.</p>
+      boundary. Drop overlap to 0 and you save storage but reopen the seam problem; push it to 40% and you get about two thirds
+      more chunks, with boundary text stored twice. 10–20% is the sweet spot for a reason.</p>
     </div>
     <p style="margin-top:14px"><strong>Dimensions are a dial.</strong> Titan V2 at 512 dims keeps ~99% of its 1024-dim
     accuracy, and 256 dims ~97%. Shortening vectors (Matryoshka) cuts storage and comparison cost across millions of
@@ -359,7 +359,7 @@
 </div>
 
 <script>
-window.FDE_NEXT = { label: "Day 2 — Retrieval quality &amp; evaluation →", href: "w02d2.html" };
+window.FDE_NEXT = { label: "Day 2 · Embeddings &amp; vector stores →", href: "w02d2.html" };
 window.DIAGRAM = {
   title: "RAG pipeline · corpus → grounded answer",
   width: 500, height: 600,
@@ -384,7 +384,7 @@ window.DIAGRAM = {
     { id:"seman", step:3, x:342, y:290, w:140, h:40, label:"semantic" },
 
     { id:"overlap", step:4, x:150, y:350, w:200, h:44, label:"chunk_overlap 10–20%",
-      detail:"Overlap repeats the tail of each chunk at the head of the next, so a fact split across a boundary survives intact in at least one chunk. ~50–100 tokens on a 500-token chunk." },
+      detail:"Overlap repeats the tail of each chunk at the head of the next, so a fact split across a boundary survives intact in at least one chunk. ~50–100 characters on a 500-character chunk." },
 
     { id:"dims",  step:5, x:18,  y:408, w:222, h:64, label:"embeddings → vectors\nTitan V2: 1024 · 512 · 256d\nMatryoshka: shrink dims",
       detail:"More dims = more nuance but more storage/compute. Titan V2's dimensions parameter shortens vectors: 512d keeps ~99% of 1024d accuracy, 256d ~97%. Use the SAME model for ingest + query." },
@@ -486,7 +486,7 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 bedrock = boto3.client(&quot;bedrock-runtime&quot;, region_name=&quot;us-east-1&quot;)
 splitter = RecursiveCharacterTextSplitter(
-    chunk_size=500,      # upper bound per chunk (chars/tokens)
+    chunk_size=500,      # upper bound per chunk, in characters (len)
     chunk_overlap=75,    # 15% -- rescues facts split across a boundary
 )
 
@@ -517,7 +517,7 @@ def ingest(doc_id: str, text: str, conn) -&gt; None:
 <script src="../../assets/js/scrolly.js"></script>
 <script src="../../assets/js/modals.js"></script>
 <script src="../../assets/js/quiz.js?v=20260630-3"></script>
-<script src="../../assets/js/interactive.js?v=20261030-a11y"></script>
+<script src="../../assets/js/interactive.js?v=20261202-retry-temp"></script>
 <script src="../../assets/js/glossary.js?v=20260730-g4"></script>
 <script src="../../assets/js/interactive-rag.js?v=20260706"></script>
 <script src="../../assets/js/codeviewer.js?v=20260706-4"></script>

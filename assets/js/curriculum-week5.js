@@ -1,7 +1,7 @@
 /* curriculum-week5.js — Neo4j Week 5 diagrams, checks, and accessible decision labs.
-   Curriculum scope authority: exact LTIM FDE v3 PDF, SHA-256
+   Curriculum scope authority: exact FDE program v3 PDF, SHA-256
    1792ba5c20a62fdd1e83463d9032d129ee644e58b220129b2f736f5fb863ed7e;
-   inventory: docs/research/fde-ltim-v3-source-reconciliation.md. Lesson prose
+   inventory: the v3 source reconciliation under docs/research/. Lesson prose
    is static HTML so the required path survives without JavaScript. */
 (function (root, factory) {
   var api = factory();
@@ -51,7 +51,7 @@
         ]
       },
       checks: checks([
-        ["Which property-graph element best represents ‘Case C-17 cites Policy P-4’?", ["A property on Case", "A CITES relationship between two nodes", "A label shared by both nodes", "A vector embedding"], 1, "The connection is part of the question, so it should be traversable and able to carry provenance."],
+        ["Which property-graph element best represents ‘Case SYN-17 cites Policy SYN-P4’?", ["A property on Case", "A CITES relationship between two nodes", "A label shared by both nodes", "A vector embedding"], 1, "The connection is part of the question, so it should be traversable and able to carry provenance."],
         ["What does MATCH do in Cypher?", ["Creates every missing node in a pattern", "Declares a uniqueness rule", "Describes a graph pattern to read", "Calculates an embedding"], 2, "MATCH describes patterns in the stored graph."],
         ["When is CREATE the clearer choice?", ["When the application intends to create a new pattern", "Whenever duplicate prevention matters", "Whenever a query contains a relationship", "When importing mutable identifiers"], 0, "CREATE states the intention to create; duplicate prevention needs stable keys and constraints."],
         ["What is unsafe to assume about MERGE?", ["It can include a relationship", "It can match an existing pattern", "It can create when no full pattern matches", "It guarantees business-key uniqueness without a constraint"], 3, "MERGE is not a substitute for a uniqueness constraint, especially under concurrency."],

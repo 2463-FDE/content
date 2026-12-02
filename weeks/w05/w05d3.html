@@ -6,7 +6,7 @@
 <meta name="fde-day" content="w05d3">
 <meta name="fde-concepts" content="graphrag,simplekgpipeline,entity-relation-extraction,vector-retriever,vector-cypher-retriever,text2cypher,situation-session">
 <title>W5·D3 — Construct a Knowledge Graph and Choose a Retriever | 2463-FDE</title>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261030-a11y">
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261202-2">
 <script src="../../assets/js/theme.js"></script>
 </head>
 <body data-lesson="w05d3">
@@ -145,6 +145,9 @@ from neo4j_graphrag.experimental.pipeline.kg_builder import SimpleKGPipeline
 ALLOWED_SCHEMA = {
     &quot;node_types&quot;: [&quot;Case&quot;, &quot;Policy&quot;, &quot;Rule&quot;, &quot;Owner&quot;],
     &quot;relationship_types&quot;: [&quot;CITES&quot;, &quot;HAS_RULE&quot;, &quot;OWNED_BY&quot;],
+    # The schema only guides the LLM; these flags make it a filter:
+    &quot;additional_node_types&quot;: False,          # drop nodes with undefined types
+    &quot;additional_relationship_types&quot;: False,  # drop relationships with undefined types
 }
 
 # Pin/test the package in the approved project environment.
@@ -152,9 +155,13 @@ ALLOWED_SCHEMA = {
 def candidate_metadata(source_id: str, chunk_id: str) -&gt; dict:
     return {&quot;source_id&quot;: source_id, &quot;chunk_id&quot;: chunk_id, &quot;synthetic&quot;: True}
 
-# pipeline = SimpleKGPipeline(...)  # adapter-owned configuration
+# Default entity resolution merges ANY nodes that share a label and a name
+# property, so two different customers named &quot;J. Lee&quot; become one node.
+# Turn it off and merge only on validated identities (case_id, policy_id).
+# pipeline = SimpleKGPipeline(..., schema=ALLOWED_SCHEMA,
+#                             perform_entity_resolution=False)  # adapter-owned
 # await pipeline.run_async(text=SYNTHETIC_TEXT)</pre></div><p class="cv-foot">Read-only curriculum example · synthetic identifiers · no execution control</p></div></div>
 <script src="../../assets/js/lesson-activities.js?v=20261030-lx2"></script>
-<script src="../../assets/js/curriculum-week5.js?v=20261014"></script>
+<script src="../../assets/js/curriculum-week5.js?v=20261202-fix"></script>
 <script src="../../assets/js/roster.js?v=20260706"></script><script src="../../assets/js/progress.js?v=20260630-2"></script><script src="../../assets/js/day-summary.js?v=20260630-2"></script><script src="../../assets/js/auth.js?v=20261014"></script><script src="../../assets/js/diagram.js?v=20261014"></script><script src="../../assets/js/scrolly.js"></script><script src="../../assets/js/modals.js?v=20261014"></script><script src="../../assets/js/quiz.js?v=20261014"></script><script src="../../assets/js/codeviewer.js?v=20261014"></script><script src="../../assets/js/learning-chrome.js?v=20261014"></script><script src="../../assets/js/reading-coach.js?v=20261014"></script>
 </body></html>

@@ -6,7 +6,7 @@
 <meta name="fde-day" content="w01d2">
 <meta name="fde-concepts" content="model-selection,api-integration,idempotency">
 <title>W1·D2 — Model Selection & API Patterns | 2463-FDE</title>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261030-a11y">
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261202-2">
 <script src="../../assets/js/theme.js"></script>
 </head>
 <body>
@@ -65,12 +65,12 @@
         decide.</strong> Model selection isn't a contest with a single winner. It's a constrained optimization across six
         axes that pull against each other, and the right model is the one that fits <em>this</em> task, <em>this</em>
         budget, and <em>this</em> client's rules — frequently <em>not</em> the most capable model on the market.</p>
-        <p>The landscape verified <span class="nowrap">2026-10-27</span> still has four broad options. <strong>Anthropic's
+        <p>The landscape verified <span class="nowrap">2026-12-02</span> still has four broad options. <strong>Anthropic's
         Claude</strong> family currently spans Fable, Opus, Sonnet, and Haiku tiers. <strong>OpenAI's GPT</strong> family
-        currently spans GPT-6 Astra, GPT-6.1 Sol/Terra, and GPT-6 Luna. <strong>Google's Gemini</strong> family includes
+        currently spans GPT-6.2 Astra/Sol, GPT-6.1 Terra, and GPT-6 Luna. <strong>Google's Gemini</strong> family includes
         Gemini 4 Argon and Gemini 3.8 Flash. And the <strong>open-weight / self-hosted</strong> world — Llama, Mistral, DeepSeek, Qwen — lets
         you run inference on hardware you control. <span class="src">[sources: first-party Anthropic, OpenAI, and Google
-        model/pricing pages, accessed 2026-10-27]</span> Those names will move again; that is exactly why you learn the
+        model/pricing pages, accessed 2026-12-02]</span> Those names will move again; that is exactly why you learn the
         <em>axes</em>, not the names.</p>
         <p>The six axes: <strong>capability</strong>, <strong>cost</strong>, <strong>latency</strong>, <strong>context
         window</strong>, <strong>tooling &amp; ecosystem</strong>, and <strong>data residency / compliance</strong>. The
@@ -110,7 +110,7 @@
         <div class="tag">Axis 2 · Cost</div>
         <h2>Cost: input and output are priced differently, and it compounds</h2>
         <p>Day 1's equation returns: <strong>cost ≈ (input tokens + output tokens) × price-per-token</strong> — but input
-        and output bill at <em>different</em> rates, and output is usually more expensive. This 2026-10-27 snapshot is a
+        and output bill at <em>different</em> rates, and output is usually more expensive. This 2026-12-02 snapshot is a
         comparison input, not a permanent recommendation:</p>
         <div class="w1-table-wrap" role="region" aria-label="Current model price comparison; scroll horizontally if needed" tabindex="0">
           <table class="w1-model-table">
@@ -121,8 +121,8 @@
               <tr><th scope="row">Anthropic</th><td>Opus 5.5</td><td>$4</td><td>$20</td><td>current</td></tr>
               <tr><th scope="row">Anthropic</th><td>Sonnet 5.5</td><td>$2</td><td>$10</td><td>current</td></tr>
               <tr><th scope="row">Anthropic</th><td>Haiku 5.5</td><td>from $0.10</td><td>from $0.50</td><td>current</td></tr>
-              <tr><th scope="row">OpenAI</th><td>GPT-6 Astra</td><td>$10</td><td>$50</td><td>standard</td></tr>
-              <tr><th scope="row">OpenAI</th><td>GPT-6.1 Sol</td><td>$2</td><td>$10</td><td>standard</td></tr>
+              <tr><th scope="row">OpenAI</th><td>GPT-6.2 Astra</td><td>$8</td><td>$40</td><td>standard</td></tr>
+              <tr><th scope="row">OpenAI</th><td>GPT-6.2 Sol</td><td>$2</td><td>$10</td><td>standard</td></tr>
               <tr><th scope="row">OpenAI</th><td>GPT-6.1 Terra</td><td>$1</td><td>$5</td><td>standard</td></tr>
               <tr><th scope="row">OpenAI</th><td>GPT-6 Luna</td><td>$0.10</td><td>$0.50</td><td>standard</td></tr>
               <tr><th scope="row">Google</th><td>Gemini 4 Argon</td><td>$4</td><td>$20</td><td>from 2026-12-01</td></tr>
@@ -131,7 +131,7 @@
           </table>
         </div>
         <p><span class="src">[sources: Anthropic Models overview; OpenAI Models and Pricing; Google Gemini API pricing;
-        accessed 2026-10-27; Google rows rechecked 2026-11-19]</span> Prices, service modes, and promotions drift; re-check before making a client estimate.
+        accessed 2026-10-27; all rows rechecked 2026-12-02]</span> Prices, service modes, and promotions drift; re-check before making a client estimate.
         The durable shape is tiering: the cheapest suitable model can be far below the flagship.</p>
         <p>That asymmetry drives design. A feature that reads a lot and answers briefly (classify, extract, label) is
         dominated by <em>input</em> cost — a cheap-input, big-context model wins. A feature that generates long output
@@ -279,7 +279,7 @@
           <div class="ix-spot"
           data-snippet="# called from 12 places across the codebase
 resp = openai.chat.completions.create(
-    model=&quot;gpt-6.1-sol&quot;,
+    model=&quot;gpt-6.2-sol&quot;,
     messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: prompt}],
 )
 answer = resp.choices[0].message.content"
@@ -824,17 +824,19 @@ except Exception:
             delay = e.retry_after or backoff(attempt, base, cap)
         except (ServerError, ConnectionDropped):         # 5xx / network
             delay = backoff(attempt, base, cap)          # transient → retry
-        except (BadRequest, Unauthorized):               # 400 / 401
-            raise                                        # NOT transient → stop
-        sleep(delay)
+        except (BadRequest, Unauthorized) as e:          # 400 / 401
+            log_error(e)                                 # a bug to fix, not to retry
+            return fallback(request)                     # NOT transient → no retry
+        if attempt &lt; max_tries - 1:                      # no wait after the last try
+            sleep(delay)
     return fallback(request)        # exhausted → fail safe, never crash
 
 def backoff(attempt, base, cap):
     raw = min(cap, base * (2 ** attempt))    # exponential: 1,2,4,8...
     return random.uniform(0, raw)            # full jitter — spread the herd</code></pre>
     <p style="margin:8px 0 0">Five things make it production-grade: it retries <strong>only transient</strong> errors,
-    so client errors fall straight through; it honours the server's <code>Retry-After</code> header when one is given;
-    backoff is <strong>exponential with jitter</strong>, so simultaneous failures do not re-spike together; the same
+    so a client error skips the retries, is logged, and goes straight to the fallback; it honours the server's <code>Retry-After</code> header when one is given;
+    backoff is <strong>exponential with jitter</strong>, so simultaneous failures do not re-spike together, and it never sleeps after the final attempt; the same
     <strong>idempotency key</strong> rides every attempt, so at most one real execution happens; and every path that
     is not a clean result lands in the fallback. Worst-case wait is roughly the timeout times the retry count, plus
     the backoff delays — set those two numbers together, with the user's experience in mind. This is the seam from
@@ -1304,7 +1306,7 @@ window.DIAGRAMS = [
       "w": 200,
       "h": 58,
       "label": "④ Retry — backoff + jitter\n(429 / 5xx only)",
-      "detail": "Exponential backoff (1,2,4,8s) gives the service room; jitter spreads simultaneous failures so they don't re-spike; bounded to ~3-5 tries. 400/401 are NOT retried — they'd fail identically."
+      "detail": "Exponential backoff (waits of at most 1, 2 and 4 s) gives the service room; jitter spreads simultaneous failures so they don't re-spike; bounded to 4 tries. 400/401 are NOT retried — they'd fail identically."
     },
     {
       "id": "idem",
@@ -1590,9 +1592,11 @@ def answer(prompt: str, *, model: str = DEFAULT_MODEL, system: str | None = None
         modelId=model,
         system=[{&quot;text&quot;: system}] if system else [],
         messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: [{&quot;text&quot;: prompt}]}],
-        inferenceConfig={&quot;maxTokens&quot;: 512, &quot;temperature&quot;: 0},
+        inferenceConfig={&quot;maxTokens&quot;: 512},
     )
-    return resp[&quot;output&quot;][&quot;message&quot;][&quot;content&quot;][0][&quot;text&quot;]
+    # Claude 5 models think by default, so a reasoningContent block can come first: take the first text block.
+    blocks = resp[&quot;output&quot;][&quot;message&quot;][&quot;content&quot;]
+    return next(b[&quot;text&quot;] for b in blocks if &quot;text&quot; in b)
 
 # Callers never name a vendor -- they call the seam:
 label = answer(&quot;Classify: &#x27;my card was declined&#x27;  -&gt;  billing | shipping | technical&quot;)
@@ -1622,8 +1626,9 @@ resp = bedrock.converse_stream(
 # The response is a sequence of events, not one JSON blob -- assemble the pieces.
 chunks = []
 for event in resp[&quot;stream&quot;]:
-    if &quot;contentBlockDelta&quot; in event:
-        piece = event[&quot;contentBlockDelta&quot;][&quot;delta&quot;][&quot;text&quot;]
+    delta = event.get(&quot;contentBlockDelta&quot;, {}).get(&quot;delta&quot;, {})
+    if &quot;text&quot; in delta:                  # skip reasoningContent deltas (Claude 5 thinks by default)
+        piece = delta[&quot;text&quot;]
         print(piece, end=&quot;&quot;, flush=True)     # first token shows immediately -&gt; low TTFT
         chunks.append(piece)
     elif &quot;metadata&quot; in event:
@@ -1652,7 +1657,7 @@ client = genai.Client(
 # The response is a sequence of chunks, not one JSON blob -- assemble the pieces.
 chunks = []
 for chunk in client.models.generate_content_stream(
-    model=&quot;gemini-3.5-flash&quot;,
+    model=&quot;gemini-3.8-flash&quot;,
     contents=&quot;Summarize the RFP in 3 bullets.&quot;,
 ):
     piece = chunk.text or &quot;&quot;
@@ -1672,7 +1677,7 @@ full_text = &quot;&quot;.join(chunks)   # buffer the complete answer for validat
 <script src="../../assets/js/scrolly.js"></script>
 <script src="../../assets/js/modals.js"></script>
 <script src="../../assets/js/quiz.js?v=20260630-3"></script>
-<script src="../../assets/js/interactive.js?v=20261030-a11y"></script>
+<script src="../../assets/js/interactive.js?v=20261202-retry-temp"></script>
 <script src="../../assets/js/glossary.js?v=20260730-g4"></script>
 <script src="../../assets/js/codeviewer.js?v=20260706-4"></script>
 <script src="../../assets/js/usage-notice.js?v=20260805-u1"></script>

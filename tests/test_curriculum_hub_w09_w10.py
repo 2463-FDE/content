@@ -93,7 +93,7 @@ class CurriculumHubTransferTests(unittest.TestCase):
             "const pending=Object.assign({},cfg,{cloudPath:{status:'evidence-lane-pending',label:'AWS/GCP evidence seam pending',active:false}});"
             "console.log(JSON.stringify({integrated:render(cfg),pending:render(pending)}));"
         )
-        self.assertEqual(result["integrated"]["client"], "LTM, formerly LTIMindtree")
+        self.assertEqual(result["integrated"]["client"], "the partner cohort")
         self.assertEqual(result["integrated"]["badge"], "AWS/GCP evidence integrated")
         self.assertEqual(result["integrated"]["status"], "evidence-lane-integrated")
         self.assertEqual(result["integrated"]["classes"], ["is-ready"])

@@ -97,7 +97,7 @@
       }
     },
     adjacent: [
-      { provider: "aws", name: "AWS Certified Machine Learning Engineer – Associate", status: "MLA-C01 → MLA-C02 beta (English) since 2026-09-29; GA dates TBD", url: "https://aws.amazon.com/certification/certified-machine-learning-engineer-associate/" },
+      { provider: "aws", name: "AWS Certified Machine Learning Engineer – Associate", status: "MLA-C01 → MLA-C02 beta (English) since 2026-09-29; GA expected early 2027 (dates TBD)", url: "https://aws.amazon.com/certification/certified-machine-learning-engineer-associate/" },
       { provider: "aws", name: "AWS Certified AI Practitioner", status: "Foundational", url: "https://aws.amazon.com/certification/certified-ai-practitioner/" },
       { provider: "aws", name: "AWS Certified AI Business Strategist", status: "Business · beta registration open", url: "https://aws.amazon.com/certification/" },
       { provider: "aws", name: "AWS Certified Machine Learning – Specialty", status: "Retired — last exam date 2026-03-31", url: "https://aws.amazon.com/certification/certified-machine-learning-specialty/" },
