@@ -69,7 +69,7 @@
         the <strong>context window</strong> — and then the model reads that space and produces a continuation.</p>
         <p>That window is measured in <strong>tokens</strong>. A token is a chunk of text — roughly ¾ of an English word,
         or about four characters. "Tokenization" is one token; a long or rare word might split into three or four. The
-        window has a hard ceiling (say 8K, 128K, or 200K tokens depending on the model), and <em>nothing outside it
+        window has a hard ceiling (1M tokens on current Claude models, 200K on older ones), and <em>nothing outside it
         exists</em> from the model's point of view. There is no "it sort of remembers" — either a fact is in the window
         for this call, or it is gone. See it for real — ask something answerable, then ask for a fact that was never placed in the window:</p>
         <details class="deep" data-core="optional">
@@ -445,7 +445,7 @@ window.DIAGRAM = {
       label:"REQUEST  POST /v1/messages  · turn 22 of a support chat\n  system + 2 examples + 6 help-docs + 21 prior turns + \"reset my password\"\n  ≈ 188K tokens packed into a 200K window  →  ~12K left to answer" },
 
     // the finite window
-    { id:"win",  step:0, x:28, y:104, w:330, h:402, label:"THE 200K-TOKEN WINDOW  (one finite budget)" },
+    { id:"win",  step:0, x:28, y:104, w:330, h:402, label:"THE 200K-TOKEN WINDOW  (an example size)" },
 
     // stacked slices (in fill order, top to bottom)
     { id:"sys",  step:1, x:46, y:140, w:294, h:40, label:"System prompt — the rules",
@@ -561,11 +561,13 @@ resp = bedrock.converse(
     inferenceConfig={&quot;maxTokens&quot;: 200},   # no temperature: Claude 4.7+ rejects non-default sampling
 )
 
-print(resp[&quot;output&quot;][&quot;message&quot;][&quot;content&quot;][0][&quot;text&quot;])
+# Claude 5 models think by default, so a reasoningContent block can come first: take the first text block.
+blocks = resp[&quot;output&quot;][&quot;message&quot;][&quot;content&quot;]
+print(next(b[&quot;text&quot;] for b in blocks if &quot;text&quot; in b))
 u = resp[&quot;usage&quot;]
 # The bill and &quot;what did it see&quot; are the same number: everything you packed in.
 print(f&quot;in={u[&#x27;inputTokens&#x27;]}  out={u[&#x27;outputTokens&#x27;]}  total={u[&#x27;totalTokens&#x27;]}&quot;)</pre></div>
-    <p class="cv-foot">input + output tokens is both the bill and the answer to “what did it see?” — the same number Day 1 keeps returning to.</p>
+    <p class="cv-foot">input + output tokens is both the bill and the answer to “what did it see?” — the same number Day 1 keeps returning to. Current Claude models think before answering by default, so the reply can open with a reasoning block: read the first block that has text, not position 0.</p>
   </div>
 </div>
 
@@ -577,7 +579,7 @@ print(f&quot;in={u[&#x27;inputTokens&#x27;]}  out={u[&#x27;outputTokens&#x27;]} 
 <script src="../../assets/js/scrolly.js"></script>
 <script src="../../assets/js/modals.js"></script>
 <script src="../../assets/js/quiz.js?v=20260630-3"></script>
-<script src="../../assets/js/interactive.js?v=20261202-temp"></script>
+<script src="../../assets/js/interactive.js?v=20261202-retry-temp"></script>
 <script src="../../assets/js/glossary.js?v=20260730-g4"></script>
 <script src="../../assets/js/codeviewer.js?v=20260706-4"></script>
 <script src="../../assets/js/usage-notice.js?v=20260805-u1"></script>
