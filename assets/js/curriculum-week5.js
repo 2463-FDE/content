@@ -51,7 +51,7 @@
         ]
       },
       checks: checks([
-        ["Which property-graph element best represents ‘Case C-17 cites Policy P-4’?", ["A property on Case", "A CITES relationship between two nodes", "A label shared by both nodes", "A vector embedding"], 1, "The connection is part of the question, so it should be traversable and able to carry provenance."],
+        ["Which property-graph element best represents ‘Case SYN-17 cites Policy SYN-P4’?", ["A property on Case", "A CITES relationship between two nodes", "A label shared by both nodes", "A vector embedding"], 1, "The connection is part of the question, so it should be traversable and able to carry provenance."],
         ["What does MATCH do in Cypher?", ["Creates every missing node in a pattern", "Declares a uniqueness rule", "Describes a graph pattern to read", "Calculates an embedding"], 2, "MATCH describes patterns in the stored graph."],
         ["When is CREATE the clearer choice?", ["When the application intends to create a new pattern", "Whenever duplicate prevention matters", "Whenever a query contains a relationship", "When importing mutable identifiers"], 0, "CREATE states the intention to create; duplicate prevention needs stable keys and constraints."],
         ["What is unsafe to assume about MERGE?", ["It can include a relationship", "It can match an existing pattern", "It can create when no full pattern matches", "It guarantees business-key uniqueness without a constraint"], 3, "MERGE is not a substitute for a uniqueness constraint, especially under concurrency."],
