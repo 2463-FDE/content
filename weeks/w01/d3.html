@@ -1184,19 +1184,19 @@ resp = bedrock.converse(
     system=[{&quot;text&quot;: SYSTEM}],
     # user input stays DATA, wrapped in delimiters -- never instructions
     messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: [{&quot;text&quot;: f&quot;&lt;solicitation&gt;\n{doc}\n&lt;/solicitation&gt;&quot;}]}],
-    inferenceConfig={&quot;maxTokens&quot;: 300, &quot;temperature&quot;: 0},
+    inferenceConfig={&quot;maxTokens&quot;: 300},
 )
 
 fields = json.loads(resp[&quot;output&quot;][&quot;message&quot;][&quot;content&quot;][0][&quot;text&quot;])
 print(fields[&quot;due_date&quot;])   # 2026-08-15</pre></div>
-    <p class="cv-foot">temperature 0 plus the worked example pins the format; the reply parses straight into fields your code can trust — shape, not yet truth.</p>
+    <p class="cv-foot">The worked example pins the format (current Claude models take no temperature setting); the reply parses straight into fields your code can trust — shape, not yet truth.</p>
   </div>
 </div>
 <div id="code-w1d3b" class="modal-overlay" hidden>
   <div class="modal-card code-modal">
     <button class="modal-close" type="button" aria-label="Close">✕</button>
     <h2>Production code: the synthesized spec</h2>
-    <p class="cv-cap">The three lenses become three concrete settings on one call — structured (JSON out), deterministic (temperature 0), and grounded (answer only from the document, null when missing).</p>
+    <p class="cv-cap">The three lenses become three concrete settings on one call — structured (JSON out), deterministic (a fixed schema checked by an eval; current Claude models take no temperature setting), and grounded (answer only from the document, null when missing).</p>
     <div class="cv" data-file="solicitation_spec.py" data-lang="python"><pre class="cv-raw"># The vague ask, synthesized into a call: the three lenses become concrete settings.
 # Auth: Bedrock API key in AWS_BEARER_TOKEN_BEDROCK (boto3 reads it; no IAM role).
 import json, boto3
@@ -1213,8 +1213,9 @@ def extract(doc: str) -&gt; dict:
         modelId=&quot;us.anthropic.claude-haiku-5-5&quot;,
         system=[{&quot;text&quot;: SYSTEM}],
         messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: [{&quot;text&quot;: f&quot;&lt;document&gt;\n{doc}\n&lt;/document&gt;&quot;}]}],
-        # DETERMINISTIC: temperature 0 so two analysts get the same extraction.
-        inferenceConfig={&quot;maxTokens&quot;: 400, &quot;temperature&quot;: 0},
+        # DETERMINISTIC: no temperature knob on Claude 4.7+; the fixed JSON contract plus an eval
+        # that re-runs the same document keeps two analysts on the same extraction.
+        inferenceConfig={&quot;maxTokens&quot;: 400},
     )
     # STRUCTURED: the reply is JSON your dashboard can ingest -- validate on the way in.
     return json.loads(resp[&quot;output&quot;][&quot;message&quot;][&quot;content&quot;][0][&quot;text&quot;])</pre></div>
@@ -1230,7 +1231,7 @@ def extract(doc: str) -&gt; dict:
 <script src="../../assets/js/scrolly.js"></script>
 <script src="../../assets/js/modals.js"></script>
 <script src="../../assets/js/quiz.js?v=20260630-3"></script>
-<script src="../../assets/js/interactive.js?v=20261030-a11y"></script>
+<script src="../../assets/js/interactive.js?v=20261202-temp"></script>
 <script src="../../assets/js/glossary.js?v=20260730-g4"></script>
 <script src="../../assets/js/codeviewer.js?v=20260706-4"></script>
 <script src="../../assets/js/usage-notice.js?v=20260805-u1"></script>

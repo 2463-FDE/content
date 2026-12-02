@@ -1166,7 +1166,7 @@ def ask(question: str):
         system=system,
         # VOLATILE content goes AFTER the boundary, so the prefix stays byte-identical.
         messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: [{&quot;text&quot;: question}]}],
-        inferenceConfig={&quot;maxTokens&quot;: 512, &quot;temperature&quot;: 0},
+        inferenceConfig={&quot;maxTokens&quot;: 512},
     )
     u = resp[&quot;usage&quot;]
     # Confirm it: cacheReadInputTokens should be &gt; 0 from the 2nd call onward.
@@ -1209,7 +1209,7 @@ resp = bedrock.converse(
     modelId=&quot;us.anthropic.claude-haiku-5-5&quot;,
     messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: [{&quot;text&quot;: f&quot;Extract the invoice:\n{raw_invoice}&quot;}]}],
     toolConfig=tool_config,
-    inferenceConfig={&quot;maxTokens&quot;: 512, &quot;temperature&quot;: 0},
+    inferenceConfig={&quot;maxTokens&quot;: 512},
 )
 
 # The model returns a toolUse block; input already matches the schema (total is a real number).
@@ -1259,7 +1259,7 @@ invoice = json.loads(resp.text)   # shape guaranteed -- truth is not, so still v
 <script src="../../assets/js/scrolly.js"></script>
 <script src="../../assets/js/modals.js"></script>
 <script src="../../assets/js/quiz.js?v=20260630-3"></script>
-<script src="../../assets/js/interactive.js?v=20261030-a11y"></script>
+<script src="../../assets/js/interactive.js?v=20261202-temp"></script>
 <script src="../../assets/js/glossary.js?v=20260730-g4"></script>
 <script src="../../assets/js/codeviewer.js?v=20260706-4"></script>
 <script src="../../assets/js/usage-notice.js?v=20260805-u1"></script>

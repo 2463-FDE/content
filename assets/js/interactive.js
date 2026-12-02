@@ -67,7 +67,7 @@
       el.innerHTML =
         `<div class="ix-k">▶ Try it <span class="ix-sub">temperature · how the next token is picked</span></div>` +
         `<label class="ix-control-label" for="${rangeId}">Temperature</label>` +
-        `<input id="${rangeId}" class="ix-range" type="range" min="0" max="150" value="20" aria-describedby="${valueId}">` +
+        `<input id="${rangeId}" class="ix-range" type="range" min="0" max="100" value="20" aria-describedby="${valueId}">` +
         `<div class="ix-temp-val" id="${valueId}">temperature = <b>0.20</b> · <span class="ix-temp-desc"></span></div>` +
         `<div class="ix-bars"></div>`;
       const range = el.querySelector(".ix-range"), val = el.querySelector("b"), desc = el.querySelector(".ix-temp-desc"), bars = el.querySelector(".ix-bars");
