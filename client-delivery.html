@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Client Delivery | 2463-FDE</title>
-<link rel="stylesheet" href="assets/css/style.css?v=20261030-a11y">
+<link rel="stylesheet" href="assets/css/style.css?v=20261202-2">
 <script src="assets/js/theme.js"></script>
 <style>
   /* ---- client-delivery page-specific layout (reuses site design language) ---- */
@@ -105,7 +105,7 @@
     <div style="flex:1">
       <div class="b-everyone"><b>Log in with your code</b> (top right) to see your project's material. The client
       message, handover artifacts, questions to dig into, and known problems are visible to everyone.</div>
-      <div class="trainer-only">You're in <b>trainer view</b> — the hidden problems learners should surface and facilitator notes are shown below. Don't lecture them; steer with questions.</div>
+      <div class="trainer-only">You're in <b>trainer view</b>. The hidden problems and facilitator notes for each week are in the trainer guide, kept outside this public site. Don't lecture learners; steer with questions.</div>
     </div>
   </div>
 
@@ -226,9 +226,10 @@
    public repository link.
    Learner-visible: ask (client message), handover[], dig[] (questions to dig
    into), stated (known problems), deliverable, quota.
-   Trainer-only:    hidden[] + facilitator (rendered inside .trainer-only
-   blocks). Handover artifacts carry concrete CLUES that point toward the
-   seeded teaching debt WITHOUT naming it; the answer key stays trainer-only.
+   Trainer-only:    the hidden problems and facilitator notes live in the
+   trainer guide, outside this public repository, and are never shipped in
+   page code. Handover artifacts carry concrete CLUES that point toward the
+   seeded teaching debt WITHOUT naming it.
    ========================================================================== */
 window.CLIENT = {
   insurance: {
@@ -259,12 +260,6 @@ window.CLIENT = {
           "The FNOL intake screen feels slow at peak.",
           "The board wants an AI feature — nothing exists yet."
         ],
-        hidden: [
-          "<b>Claimant PII in plaintext logs</b> — injury notes and policy numbers in an INFO log turn the audit story into an attack surface.",
-          "<b>'Compliant' is self-asserted, not architected</b> — a README sentence over a plain-TEXT injury column is not protection.",
-          "<b>Secrets discipline is folklore</b> — a 'shared drive' live .env is one copy-paste from a leak."
-        ],
-        facilitator: "Steer with questions: 'What's in that log line?' 'Where is the live .env?' 'Which column holds the injury notes?' Why it matters: claimant-data exposure, audit trail turned into attack surface, and the week-1 LLM client must be built PII-safe from the first call.",
         deliverable: "Production LLM client wrapper (timeout, retry w/ backoff, structured-output parsing, token/cost guard) + a claimant-data-safe logging policy (no request bodies; redaction helper) + a 1-page seam map of the monolith's modules + a debt-log entry naming the logging and secrets findings in business-risk terms. Not 'build the assistant' — the safe client + the finding."
       },
       2: {
@@ -288,11 +283,6 @@ window.CLIENT = {
           "Adjusters waste time hunting through claim history.",
           "Retrieval 'looks fine' on the contractor's gold set."
         ],
-        hidden: [
-          "<b>No duplicate-claimant match strategy</b> — self-service FNOL with no match key silently forks one claimant into N file fragments.",
-          "Retrieval looks fine but is grounded on a <b>partial</b> record — no retrieval tuning fixes a fragmented source of truth; a missed prior-injury record changes a claim decision."
-        ],
-        facilitator: "Get them to notice the duplicate human in the dump before talking retrieval quality. Why it matters: claim-decision risk (adjuster acts on an incomplete injury/endorsement history) + data integrity.",
         quota: "Embedding a large record dump can burn Pro quota. Cap corpus size; embed once and cache — do not re-embed per run.",
         deliverable: "A RAG retrieval eval harness (recall/precision over the gold set) whose report surfaces the fragmentation (duplicate-rate metric, fragment-coverage gap) + a short ADR proposing a claimant match-key approach."
       },
@@ -317,11 +307,6 @@ window.CLIENT = {
           "Coverage verification is painful and manual.",
           "The intake screen 'freezes' sometimes."
         ],
-        hidden: [
-          "<b>Synchronous legacy call with no timeout on the intake path</b> — one slow dependency freezes all of FNOL, exactly as ticket JV-141 shows.",
-          "<b>The agent must not inherit the same failure</b> — a tool-using agent that calls coverage inline reproduces the outage with a chat UI in front of it."
-        ],
-        facilitator: "Have them connect the three artifacts into one 20-minute story before designing the agent. Why it matters: availability of claim registration during dependency failure; tool-call design (deadline, retry class, fallback) is the real lesson.",
         deliverable: "A single tool-using agent design with conversation memory whose coverage tool carries an explicit deadline, bounded retries, failure classification, and a degraded answer path — plus a characterization note for the JV-141 incident (trigger, masking condition, symptom)."
       },
       4: {
@@ -345,11 +330,6 @@ window.CLIENT = {
           "The board is excited about 'AI agent teams'.",
           "Nobody has defined what multi-agent would improve."
         ],
-        hidden: [
-          "<b>Parallel writers already burned this client once (JV-203)</b> — any multi-agent design must keep claim-state writes single-threaded with one accountable owner.",
-          "<b>The vendor slide has no budget or failure story</b> — the defensible answer prices the fan-out and names the rollback, or recommends the single agent."
-        ],
-        facilitator: "Push for the budget sheet before any architecture drawing. Why it matters: the defense is 'requirement → mechanism → evidence → flip condition', and the honest answer may be one well-tooled agent.",
         deliverable: "An architecture-defense memo: triage-step dependency map (reads vs writes), a budget/critical-path estimate for 1-vs-N agents against the $0.10 ceiling, the single-threaded-write rule traced to JV-203, an approval gate before any state change, and the recommendation with its flip condition."
       },
       5: {
@@ -373,11 +353,6 @@ window.CLIENT = {
           "Dispute reconstruction takes hours.",
           "Citation data exists but lives in free text."
         ],
-        hidden: [
-          "<b>Version-blind citations are the real defect</b> — P-4 without a version cannot defend a denial whose clause changed between v3 and v4.",
-          "<b>The graph is a decision surface, not a search toy</b> — CITES relationships must carry provenance (source, observed_at) or the dispute answer is still hearsay."
-        ],
-        facilitator: "Anchor on dispute JV-D-31: have them walk the reconstruction by hand first, then model what was missing. Why it matters: the Week 5 lessons' Case–CITES–Policy model is exactly this client's audit need.",
         deliverable: "A property-graph model (Case, Policy with versions, Rule, CITES with provenance) + a governed import plan (constraint before MERGE, validation cases) + a retriever recommendation for the dispute question with its review obligations — closing the solo engagement with the Week 6 handover package."
       }
     }
@@ -410,11 +385,6 @@ window.CLIENT = {
           "Three teams re-poll the same database.",
           "Finance demands per-payment ordering and replay."
         ],
-        hidden: [
-          "<b>The duplicate posting is an idempotency gap at the side effect</b> — at-least-once delivery is coming, and the ledger must absorb duplicates by stable payment identity, not hope.",
-          "<b>Partition-key choice is the ordering contract</b> — keying by payment ID satisfies finance; anything else silently breaks it under parallelism."
-        ],
-        facilitator: "Make the team state the business consequence before naming a delivery semantic. The duplicate ledger rows are the week's anchor evidence — they justify idempotent posting before anyone tunes brokers.",
         deliverable: "Commit ADR-P2-001 plus the Week 6 event-flow design: topic/key/partition reasoning traced to the finance ordering rule, consumer-group layout for the three readers, retry/DLQ contract for the poison path, and the duplicate-posting evidence wired into an idempotency plan."
       },
       7: {
@@ -439,11 +409,6 @@ window.CLIENT = {
           "Environments are hand-built and divergent.",
           "Leadership wants AI-assisted delivery, audit wants human control."
         ],
-        hidden: [
-          "<b>State and secrets in the fragment are the first findings</b> — inline credentials and a casually-placed state file are production data in disguise.",
-          "<b>The playbook's 'run it once only' is the idempotence lesson</b> — convergence must be proven by the unchanged second run, not promised."
-        ],
-        facilitator: "Use MP-312 to motivate drift triage as evidence, not blame. The gate design must show where a human approves against an exact plan identity — an AI summary never substitutes.",
         deliverable: "The Week 7 delivery package: reviewed plan transcript with consequence annotations, state/secrets design, idempotence evidence (first/second/drift runs), promotion gate contract with named human approval bound to plan identity, and the rebuild tabletop record. XY reframe, live: the ask was 'make servers safe to touch'; the deliverable shows the reviewable system that replaces touching servers."
       },
       8: {
@@ -467,11 +432,6 @@ window.CLIENT = {
           "Dashboards are green while users find failures.",
           "Cost drifted unnoticed for weeks."
         ],
-        hidden: [
-          "<b>The payload-at-DEBUG logs violate the audit rule today</b> — payload-free defaults plus a governed capture path is the first fix.",
-          "<b>'99.99% uptime' is the wrong promise</b> — the client consequence lives in freshness/groundedness/cost, each needing its own SLI, budget, and owner (artifact SRE-08-01)."
-        ],
-        facilitator: "Contrast week 41's green dashboard with the finance log until the team proposes consequence-led signals. The SRE-08-01 register (signal, SLO, budget action, owner) is the acceptance artifact.",
         deliverable: "The Week 8 reliability package: SRE-08-01 signal/SLO register for the payment-advise path, error-budget policy with named actions, OTel correlation contract (trace context through event headers, payload-free spans), drift register, and the incident-timeline rehearsal from the synthetic stale-advice case."
       },
       9: {
@@ -495,11 +455,6 @@ window.CLIENT = {
           "Risk committee blocks rollout pending evidence.",
           "A peer demo showed a working injection path."
         ],
-        hidden: [
-          "<b>The adverse combination is already assembled</b> — untrusted documents + broad-privilege tool + external sink is the exact threat-path record SEC-09-01 must capture, with the denial retest as evidence.",
-          "<b>The governance gap is an evidence gap</b> — GOV-09-03 rows need trigger, authority, timing, failure path, and reconstruction-capable audit trails; a checkbox is a slogan."
-        ],
-        facilitator: "Have the team walk the injection path end to end on synthetic fixtures before writing controls. Disposition discipline: fixed / accepted (owner + date) / deferred — an unowned item blocks closure.",
         deliverable: "The Week 9 audit package: SEC-09-01 threat-path record with denial retest evidence, least-privilege redesign of the tool boundary with logged denials, GOV-09-03 obligation-to-evidence map, the permissioned red-team record with remediation + retest, and the disposition table for the committee readout."
       },
       10: {
@@ -523,11 +478,6 @@ window.CLIENT = {
           "Ops wants 2am-reversible releases.",
           "The showcase must serve executives and engineers from one evidence set."
         ],
-        hidden: [
-          "<b>Evidence currency is the rehearsal lesson</b> — the 10:12 report describes a candidate that no longer exists; affected checks rerun or the packet is fiction (REL-10-01).",
-          "<b>The $0 egress slide is a credibility bomb</b> — show dated conditional terms, the measured-byte formula, and the unverified-for-this-client marker instead (HANDOFF-10-05)."
-        ],
-        facilitator: "Run the failure drill before the showcase rehearsal so the rollback evidence is real. Freeze discipline: non-blocking polish defers with a recorded owner; the demo build is the rehearsed build.",
         deliverable: "The Week 10 closure: REL-10-01 rollout/rollback record (trigger, authority, pinned prior version, data-compat statement, drill log with recovery verification), the candidate-current rehearsal evidence, the operable handoff package another engineer can run, and HANDOFF-10-05 — the two-audience showcase with the placement defense's assumptions visible."
       }
     }
@@ -651,13 +601,6 @@ window.CLIENT = {
         (wk.quota ? `<div class="callout warn cd-quota"><div class="k">⚠ Quota / scope risk</div><p style="margin:0">${wk.quota}</p></div>` : "") +
       `</div>`;
 
-    // Hidden problems + facilitator notes (TRAINER ONLY)
-    html +=
-      `<div class="cd-sec trainer-only">` +
-        `<div class="cd-h" style="color:#c2410c">Hidden problems learners should surface</div>` +
-        ul(wk.hidden) +
-        `<div class="trainer-note"><div class="k">Facilitator note</div><p style="margin:0">${wk.facilitator}</p></div>` +
-      `</div>`;
 
     panel.innerHTML = html;
   }
