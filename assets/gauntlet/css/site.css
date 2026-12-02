@@ -1,5 +1,5 @@
 /* AI Interview — warm light theme, matched to the 2463-FDE content site
-   (bg #fbfaf7, Revature-orange accent, subtle borders, soft shadows). */
+   (bg #fbfaf7, brand orange accent, subtle borders, soft shadows). */
 
 :root {
   --bg: #fbfaf7;
@@ -10,7 +10,7 @@
   --text: #1f2329;
   --muted: #4a525c;
   --faint: #8a92a0;
-  --accent: #e8590c;        /* Revature-ish orange (matches content site) */
+  --accent: #e8590c;        /* brand orange (matches content site) */
   --accent-2: #d24d06;
   --accent-ink: #ffffff;
   --amber: #f08c00;
