@@ -23,4 +23,4 @@ The lesson uses arithmetic on a synthetic trace ledger and static adapter exampl
 - https://opentelemetry.io/docs/specs/semconv/gen-ai/
 - https://docs.langchain.com/oss/python/integrations/chat
 - https://docs.langchain.com/oss/python/langgraph/interrupts
-- https://docs.anthropic.com/en/docs/claude-code/sub-agents
+- https://code.claude.com/docs/en/sub-agents (moved: the old docs.anthropic.com claude-code/sub-agents address now returns a 302 here; content rechecked 2026-12-02 UTC: own context window, custom system prompt, tools allowlist / disallowedTools, `.claude/agents/`)

@@ -50,8 +50,8 @@
         on the right assembles all three stacks side by side and ends where every framework debate should end — on a
         single tradeoff axis you can draw for a client. Scope check: Day 1 gave you the orchestration patterns
         generically, Day 2 gave you LangGraph state and checkpointers; today is strictly the <em>multi-agent layer</em>
-        of the competing frameworks; evidence was rechecked September&nbsp;25,&nbsp;2026 UTC (package patches November&nbsp;16,&nbsp;2026 UTC); the Agent Framework
-        version remains a June snapshot, as do the cited migration-guide dates.</p>
+        of the competing frameworks; evidence was rechecked September&nbsp;25,&nbsp;2026 UTC (package versions and migration-guide dates December&nbsp;2,&nbsp;2026 UTC); the Agent Framework
+        version is now current too, with its June snapshot kept only for comparison.</p>
         <aside class="callout mindset project-progress" aria-label="Solo insurance project progress"><b>Project 1 · solo insurance brownfield</b><p>Advance: defend LangGraph, CrewAI Crews/Flows, or the simpler alternative against control, state, recursion, audit, and cloud-placement constraints.</p></aside>
         <div class="ix-legend"></div>
         <noscript><section class="core30-fallback" aria-label="No-JavaScript practice and check"><h2>Offline practice</h2><p>Score LangGraph, CrewAI Crews/Flows, and the simpler alternative for one synthetic workflow.</p><details><summary>Check your reasoning</summary><p>Use control, state, recursion, audit, and placement constraints; defend the choice with evidence.</p></details></section></noscript>
@@ -69,16 +69,17 @@
           <summary>Deeper: version pins and the AutoGen succession</summary>
         <p>First, pin the versions, because this landscape moved hard and most of what the internet (and, frankly,
         most models' training data) will tell you is stale. As of December 2, 2026 UTC: <strong>LangGraph 1.2.25</strong>
-        and <strong>CrewAI 1.15.47</strong> are the current patches on the same 1.2 and 1.15 teaching lines. That is
+        and <strong>CrewAI 1.15.48</strong> are the current patches on the same 1.2 and 1.15 teaching lines. That is
         maintenance movement, not an architecture rewrite, so the lesson does not force patch churn. CrewAI remains
         independent of LangChain. And <strong>AutoGen is now a legacy migration source</strong>: its GroupChat and
         event-driven runtime ideas live on inside <strong>Microsoft Agent Framework</strong>. The
-        <code>agent-framework</code> 1.10.0 number used here is the source-verified June research snapshot, while
-        Microsoft's current first-party documentation still positions Agent Framework as the forward-looking foundation
-        built by the core AutoGen and Semantic Kernel teams.</p>
+        Python <code>agent-framework</code> package is at <strong>1.26.0</strong> (November 12, 2026) and now needs
+        <strong>Python 3.11 or newer</strong> — the floor rose from 3.10 at 1.25.0, so a 3.10 environment that installed the
+        June snapshot (1.10.0) cannot take current releases. Microsoft's current first-party documentation still
+        positions Agent Framework as the forward-looking foundation built by the core AutoGen and Semantic Kernel teams.</p>
         <p>That last one matters for client conversations. A stakeholder who read a 2024 blog post will present
         "AutoGen GroupChat" as Microsoft's live answer. It isn't — Microsoft's own migration guide (dated 2026-04-01,
-        updated 2026-06-26) maps AutoGen's teams onto Agent Framework Workflows. Part of today's value is simply being
+        last updated 2026-10-23) maps AutoGen's teams onto Agent Framework Workflows. Part of today's value is simply being
         the person in the room whose facts are current.</p>
         </details>
       </section>
@@ -136,7 +137,8 @@
       <section class="step" data-diagram="0" data-step="3">
         <div class="tag">LangGraph, packaged</div>
         <h2>Supervisor and swarm — the two archetypes as libraries</h2>
-        <p>LangChain ships the two Day-1 archetypes as official prebuilt libraries. The <strong>supervisor</strong> package
+        <p>LangChain shipped the two Day-1 archetypes as official prebuilt libraries. The <strong>supervisor</strong> package
+        (archived on September 20, 2026; its maintainers now recommend building the pattern directly via tools)
         wraps the hierarchical pattern: hand it a list of agents and a model and it builds a central supervisor that
         delegates to workers through tool-based handoffs — the same command machinery you just met, pre-wired into a
         coordinator shape. The <strong>swarm</strong> package, at release 0.1.0 from December 2025, packages the
@@ -151,7 +153,8 @@
         aesthetic in miniature: multi-agent behavior expressed as state you can point at.</p>
         <p>But note the fine print, because it's the honest version of "our pick": the supervisor library's own
         maintainers now recommend <strong>"using the supervisor pattern directly via tools rather than this library
-        for most use cases."</strong> The pattern outlived its packaging. Add that to the middleware-first advice from
+        for most use cases,"</strong> and they archived it on September 20, 2026. LangChain's migration path is a
+        <code>create_agent</code> supervisor whose tools wrap each worker. The pattern outlived its packaging. Add that to the middleware-first advice from
         the last section and LangGraph's current posture is clear — a low-level substrate plus named patterns you
         mostly assemble yourself, not a menu of turnkey team shapes. Whether that's a feature or a cost is precisely
         what the next two frameworks disagree about.</p>
@@ -361,8 +364,8 @@
           <p>Alt-research days exist because "we use LangGraph" is a fact, but <strong>"we chose LangGraph over CrewAI's
           manager routing and MAF's prebuilt orchestrations because this engagement needs inspectable control flow and
           durable state"</strong> is a defensible position. Clients don't pay for tool loyalty; they pay for someone
-          who has genuinely priced the alternatives. Tomorrow we point this multi-agent machinery at a knowledge
-          graph — Neo4j and GraphRAG.</p>
+          who has genuinely priced the alternatives. Tomorrow we operate this multi-agent machinery
+          in production.</p>
         </div>
       </section>
 <div class="lesson-activity-host" data-activity="params" data-activity-id="w04d3-params">
@@ -376,16 +379,17 @@
           <li><a href="https://pypi.org/project/langgraph/" target="_blank" rel="noopener">langgraph — PyPI</a> — 1.2.25 (2026-12-01, accessed 2026-12-02 UTC); current patch on the same 1.2 durable-execution line.</li>
           <li><a href="https://docs.langchain.com/oss/python/langchain/multi-agent" target="_blank" rel="noopener">Multi-agent — Docs by LangChain</a> — the five patterns (subagents, handoffs, skills, router, custom workflows) and "context engineering" as the central design concern.</li>
           <li><a href="https://docs.langchain.com/oss/python/langchain/multi-agent/handoffs" target="_blank" rel="noopener">Handoffs — Docs by LangChain</a> — <code>Command</code> handoffs, <code>Command.PARENT</code>, the <code>ToolMessage</code> pairing rule, and the middleware-first recommendation.</li>
-          <li><a href="https://github.com/langchain-ai/langgraph-supervisor-py" target="_blank" rel="noopener">langgraph-supervisor-py — GitHub</a> — <code>create_supervisor</code>, tool-based handoffs, and the maintainers' "use the pattern directly" note.</li>
+          <li><a href="https://github.com/langchain-ai/langgraph-supervisor-py" target="_blank" rel="noopener">langgraph-supervisor-py — GitHub</a> — <code>create_supervisor</code>, tool-based handoffs, and the maintainers' "use the pattern directly" note; archived 2026-09-20 (read 2026-12-02).</li>
           <li><a href="https://github.com/langchain-ai/langgraph-swarm-py" target="_blank" rel="noopener">langgraph-swarm-py — GitHub</a> — peer handoffs by specialization; checkpointed <code>active_agent</code> resume behavior (0.1.0, 2025-12-04).</li>
-          <li><a href="https://pypi.org/project/crewai/" target="_blank" rel="noopener">crewai — PyPI</a> — 1.15.47 (2026-11-30, accessed 2026-12-02 UTC); current stable patch on the same standalone 1.15 line.</li>
+          <li><a href="https://docs.langchain.com/oss/python/migrate/langgraph-supervisor" target="_blank" rel="noopener">Migrate from langgraph-supervisor — Docs by LangChain</a> — the archived supervisor library's replacement: a <code>create_agent</code> supervisor with each worker wrapped as a tool (accessed 2026-12-02 UTC).</li>
+          <li><a href="https://pypi.org/project/crewai/" target="_blank" rel="noopener">crewai — PyPI</a> — 1.15.48 (2026-12-02, accessed 2026-12-02 UTC); current stable patch on the same standalone 1.15 line.</li>
           <li><a href="https://docs.crewai.com/en/concepts/processes" target="_blank" rel="noopener">Processes — CrewAI Docs</a> — the <code>Process</code> enum: sequential vs hierarchical.</li>
           <li><a href="https://docs.crewai.com/en/learn/hierarchical-process" target="_blank" rel="noopener">Hierarchical Process — CrewAI Docs</a> — <code>manager_llm</code> vs <code>manager_agent</code>; delegate, review, validate.</li>
           <li><a href="https://docs.crewai.com/en/concepts/collaboration" target="_blank" rel="noopener">Collaboration — CrewAI Docs</a> — <code>allow_delegation=True</code> and the two auto-injected coworker tools.</li>
-          <li><a href="https://learn.microsoft.com/en-us/agent-framework/migration-guide/from-autogen/" target="_blank" rel="noopener">AutoGen → Agent Framework Migration Guide — Microsoft Learn</a> — AutoGen's legacy status, GroupChat→Workflows mapping, the HITL gap and <code>ctx.request_info()</code>.</li>
+          <li><a href="https://learn.microsoft.com/en-us/agent-framework/migration-guide/from-autogen/" target="_blank" rel="noopener">AutoGen → Agent Framework Migration Guide — Microsoft Learn</a> — AutoGen's legacy status, GroupChat→Workflows mapping, the HITL gap and <code>ctx.request_info()</code> (last updated 2026-10-23, accessed 2026-12-02 UTC).</li>
           <li><a href="https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/" target="_blank" rel="noopener">Workflow orchestrations — Microsoft Learn</a> — the five built-in orchestrations and their HITL support.</li>
           <li><a href="https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/magentic" target="_blank" rel="noopener">Magentic orchestration — Microsoft Learn</a> — progress ledger, stall detection, round/stall/reset limits, human plan review.</li>
-          <li><a href="https://pypi.org/project/agent-framework/" target="_blank" rel="noopener">agent-framework — PyPI</a> — 1.10.0 (2026-06-30), production/stable.</li>
+          <li><a href="https://pypi.org/project/agent-framework/" target="_blank" rel="noopener">agent-framework — PyPI</a> — 1.26.0 (2026-11-12, accessed 2026-12-02 UTC), production/stable, Python ≥3.11; the June snapshot was 1.10.0 (2026-06-30).</li>
           <li><a href="https://arxiv.org/abs/2411.04468" target="_blank" rel="noopener">Magentic-One (arXiv 2411.04468)</a> — the Orchestrator with task/progress ledgers; GAIA, AssistantBench, WebArena results.</li>
           <li><a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/agentic-ai-frameworks/strands-agents.html" target="_blank" rel="noopener">AWS — Strands Agents (AWS Prescriptive Guidance)</a> — the open-source SDK's built-in Swarm, Graph, and Workflow multi-agent patterns (accessed 2026-10-14).</li>
           <li><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agents-tools-runtime.html" target="_blank" rel="noopener">AWS — Host agent or tools with Amazon Bedrock AgentCore Runtime</a> — framework-agnostic hosting (LangGraph, Strands, CrewAI), per-session microVM isolation, MCP and A2A support (accessed 2026-10-14).</li>
@@ -496,8 +500,8 @@
       <li><b>②</b> columns: where it provides the most benefit · honest tradeoffs · roll-on cost · roll-off / exit path</li>
       <li><b>③</b> a group recommendation per client that <em>any one of you</em> can defend alone — Friday, anyone can be asked to defend any cell</li>
     </ul>
-    <p class="goals-foot">Bring it to Day 4, where the multi-agent system you're defending gets a knowledge graph
-    behind it — Neo4j and GraphRAG.</p>
+    <p class="goals-foot">Bring it to Day 4, where you operate the multi-agent system you're defending: cost, control and
+    traceability.</p>
   </div>
 </div>
 
@@ -545,7 +549,7 @@ window.DIAGRAM = {
   nodes: [
     // the shared problem (dark payload card)
     { id:"task", step:0, kind:"example", x:14, y:14, w:472, h:64,
-      label:"THE SAME JOB  · several specialists, one outcome, someone decides who acts next\n  LangGraph 1.2.25 · CrewAI 1.15.47 · agent-framework 1.10.0 June snapshot\n  patches verified 2026-12-02 UTC · AutoGen = legacy" },
+      label:"THE SAME JOB  · several specialists, one outcome, someone decides who acts next\n  LangGraph 1.2.25 · CrewAI 1.15.48 · agent-framework 1.26.0\n  versions verified 2026-12-02 UTC · AutoGen = legacy" },
 
     // ── column 1: LangGraph ──
     { id:"lg",   step:1, x:14, y:92, w:150, h:414, label:"LANGGRAPH — our pick (explicit graph)" },
@@ -554,14 +558,14 @@ window.DIAGRAM = {
     { id:"cmd",  step:2, x:22, y:208, w:134, h:88, label:"handoff = tool →\nCommand(goto,\ngraph=PARENT)",
       detail:"A handoff tool returns a Command combining a state update with control flow; Command(goto=..., graph=Command.PARENT) jumps to a sibling agent subgraph. You must return a ToolMessage with the matching tool_call_id or the history becomes malformed. Docs: use a single agent with middleware for most handoff cases — reserve subgraphs for bespoke agents." },
     { id:"sup",  step:3, x:22, y:304, w:134, h:56, label:"supervisor lib\ncreate_supervisor()",
-      detail:"langgraph-supervisor-py packages the hierarchical archetype — a central supervisor delegating via tool-based handoffs. But its own maintainers now recommend building the supervisor pattern directly via tools rather than using the library, for most cases." },
+      detail:"langgraph-supervisor-py (archived 2026-09-20, read-only) packages the hierarchical archetype — a central supervisor delegating via tool-based handoffs. But its own maintainers now recommend building the supervisor pattern directly via tools rather than using the library, for most cases." },
     { id:"swm",  step:3, x:22, y:368, w:134, h:64, label:"swarm lib\npeers + active_agent",
       detail:"langgraph-swarm-py (0.1.0, 2025-12-04): agents dynamically hand off by specialization. An active_agent state variable persisted via the checkpointer means later conversations resume with the last-active agent — continuity as a consequence of Day 2's persistence." },
 
     // ── column 2: CrewAI ──
     { id:"cw",   step:4, x:175, y:92, w:150, h:414, label:"CREWAI — standalone (LLM-manager routing)" },
     { id:"seq",  step:4, x:183, y:126, w:134, h:56, label:"Process.sequential\ntask chain",
-      detail:"Tasks run in the predefined list order; each task's output becomes context for the next. A pipeline — no routing decisions at all. CrewAI 1.15.47 remains on the standalone 1.15 line, independent of LangChain." },
+      detail:"Tasks run in the predefined list order; each task's output becomes context for the next. A pipeline — no routing decisions at all. CrewAI 1.15.48 remains on the standalone 1.15 line, independent of LangChain." },
     { id:"hier", step:4, x:183, y:190, w:134, h:88, label:"Process.hierarchical\nmanager_llm /\nmanager_agent",
       detail:"A manager agent — auto-created from manager_llm or supplied as a custom manager_agent — allocates tasks by capability, reviews outputs, and validates completion. Tasks are dynamically delegated, not pre-assigned. Prompt-driven routing: no graph to inspect." },
     { id:"del",  step:5, x:183, y:286, w:134, h:96, label:"allow_delegation=True\n→ Delegate work /\nAsk question tools",
@@ -570,7 +574,7 @@ window.DIAGRAM = {
     // ── column 3: Microsoft Agent Framework ──
     { id:"maf",  step:6, x:336, y:92, w:150, h:414, label:"AGENT FRAMEWORK (prebuilt patterns)" },
     { id:"ag",   step:6, x:344, y:126, w:134, h:56, label:"AutoGen — LEGACY\nGroupChat pioneer",
-      detail:"AutoGen began as a Microsoft Research project and pioneered GroupChat and the event-driven agent runtime. The migration guide (2026-04-01) maps RoundRobinGroupChat and GraphFlow onto Agent Framework Workflows; Swarm and SelectorGroupChat are still roadmap items. Don't greenfield on AutoGen." },
+      detail:"AutoGen began as a Microsoft Research project and pioneered GroupChat and the event-driven agent runtime. The migration guide (2026-04-01, last updated 2026-10-23) maps RoundRobinGroupChat and GraphFlow onto Agent Framework Workflows; Swarm and SelectorGroupChat are still roadmap items. Don't greenfield on AutoGen." },
     { id:"orch", step:6, x:344, y:206, w:134, h:96, label:"5 orchestrations\nsequential · concurrent\nhandoff · group chat\n· magentic  + HITL",
       detail:"Five built-in multi-agent orchestrations, all with human-in-the-loop via tool approval and request info. The HITL machinery (ctx.request_info() + @response_handler) closes a gap Microsoft concedes AutoGen had: Teams ran continuously with no built-in pause for human input — a gap LangGraph's persistence answered first." },
     { id:"mag",  step:7, x:344, y:310, w:134, h:96, label:"MAGENTIC manager\nprogress ledger +\nstall detection",
@@ -588,10 +592,10 @@ window.DIAGRAM = {
     { id:"e_ax3",  step:8, from:"mag",  to:"axis", label:"prebuilt", lx:6 }
   ],
   captions: [
-    "One job, three stacks — and a stale-advice minefield. Checked 2026-12-02 UTC: LangGraph 1.2.25 and CrewAI 1.15.47; agent-framework 1.10.0 is the June research snapshot. <b>AutoGen is legacy.</b>",
+    "One job, three stacks — and a stale-advice minefield. Checked 2026-12-02 UTC: LangGraph 1.2.25, CrewAI 1.15.48, and agent-framework 1.26.0 (now Python 3.11+). <b>AutoGen is legacy.</b>",
     "Our pick's current frame: <b>five named patterns</b>, governed by one concern — <b>context engineering</b>, deciding what each agent sees. <span style='opacity:.7'>(tap)</span>",
     "The LangGraph mechanism: a handoff is a <b>tool returning a Command</b> — state update + control flow. Docs' own advice: <b>single agent + middleware</b> for most cases. <span style='opacity:.7'>(tap)</span>",
-    "The two archetypes, packaged: <b>supervisor</b> (maintainers say build it directly) and <b>swarm</b>, whose checkpointed <code>active_agent</code> resumes conversations with the right peer. <span style='opacity:.7'>(tap)</span>",
+    "The two archetypes, packaged: <b>supervisor</b> (archived; maintainers say build it directly) and <b>swarm</b>, whose checkpointed <code>active_agent</code> resumes conversations with the right peer. <span style='opacity:.7'>(tap)</span>",
     "CrewAI collapses orchestration into a <b>Process enum</b>: sequential task chain, or a <b>hierarchical LLM manager</b> that delegates, reviews, validates — no graph to inspect. <span style='opacity:.7'>(tap)</span>",
     "CrewAI's peer handoffs are a <b>flag</b>: <code>allow_delegation=True</code> injects two coworker tools. On for coordinators, <b>off for specialists</b>. <span style='opacity:.7'>(tap)</span>",
     "Microsoft's answer: AutoGen's ideas migrate into <b>Agent Framework's five prebuilt orchestrations</b> — all with the HITL pause AutoGen lacked. <span style='opacity:.7'>(tap)</span>",
@@ -624,7 +628,7 @@ window.QUIZ = {
     { type: "tf",
       stem: "CrewAI is a wrapper around LangChain, so its multi-agent features inherit LangGraph's graph machinery.",
       answer: false,
-      explain: "Stale take. CrewAI 1.15.47 remains on the standalone 1.15 line, independent of LangChain. Its multi-agent coordination is a Process enum (sequential / hierarchical) plus an LLM manager and delegation tools — deliberately not a graph." },
+      explain: "Stale take. CrewAI 1.15.48 remains on the standalone 1.15 line, independent of LangChain. Its multi-agent coordination is a Process enum (sequential / hierarchical) plus an LLM manager and delegation tools — deliberately not a graph." },
     { type: "mcq",
       stem: "Which of these are real, documented mechanisms in the framework named? (select all that apply)",
       options: [
