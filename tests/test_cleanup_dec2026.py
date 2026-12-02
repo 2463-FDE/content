@@ -1,5 +1,6 @@
-"""Regressions for the Dec 2026 cleanup: hub fragment links resolve, and the
-Client Delivery page ships no trainer answer key in its public source."""
+"""Regressions for the Dec 2026 cleanup: hub fragment links resolve, the
+Client Delivery and Alternative Research pages ship no trainer answer key in
+their public source, and public site files carry no partner or vendor names."""
 from __future__ import annotations
 
 import re
@@ -29,6 +30,32 @@ class ClientDeliveryAnswerKey(unittest.TestCase):
         self.assertNotRegex(text, r"\bfacilitator:\s*\"")
         self.assertNotIn("wk.hidden", text)
         self.assertNotIn("wk.facilitator", text)
+
+
+class AlternativeResearchAnswerKey(unittest.TestCase):
+    def test_public_page_carries_no_strong_evaluation_notes(self):
+        text = (ROOT / "alt-research.html").read_text(encoding="utf-8")
+        self.assertNotRegex(text, r"\btrainer:\s*\"")
+        self.assertNotIn("wk.trainer", text)
+
+
+class PublicSiteNames(unittest.TestCase):
+    # Case-sensitive on purpose: names as they read in prose or comments.
+    NAMES = re.compile(r"Revature|LTIMindtree|Mindtree|\bLTI?M\b")
+
+    def test_public_site_files_name_no_partner_or_vendor(self):
+        sources = (
+            list(ROOT.glob("*.html"))
+            + list((ROOT / "weeks").rglob("*.html"))
+            + list((ROOT / "assets").rglob("*.js"))
+            + list((ROOT / "assets").rglob("*.css"))
+        )
+        hits = []
+        for path in sources:
+            for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                if self.NAMES.search(line):
+                    hits.append(f"{path.relative_to(ROOT)}:{n}")
+        self.assertEqual(hits, [], "public files name a partner or vendor")
 
 
 if __name__ == "__main__":

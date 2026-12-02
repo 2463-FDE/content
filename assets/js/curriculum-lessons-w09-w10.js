@@ -1,7 +1,7 @@
 /* Authoritative Week 9–10 transfer data.
-   Curriculum scope authority: the exact 8-page LTIM FDE v3 PDF identified by
+   Curriculum scope authority: the exact 8-page FDE program v3 PDF identified by
    SHA-256 1792ba5c20a62fdd1e83463d9032d129ee644e58b220129b2f736f5fb863ed7e;
-   inventory: docs/research/fde-ltim-v3-source-reconciliation.md. The curriculum
+   inventory: the v3 source reconciliation under docs/research/. The curriculum
    record is excerpted in docs/research/w09/w09-source-excerpt.md and
    docs/research/w10/w10-source-excerpt.md and reconciled with dated week,
    provider, and certification evidence. Provider reading choice remains separate

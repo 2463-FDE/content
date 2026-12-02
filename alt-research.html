@@ -120,7 +120,7 @@
       <b>Log in with your code</b> (top right) to see your assignment. Each week gives you 4 named alternatives with honest
       tradeoffs, your recommend-and-defend task, and the sources behind every current-state claim.
     </div>
-    <div class="trainer-only">🔑 You're in <b>trainer view</b> — the per-learner assignment table and a note on what a strong evaluation surfaces appear under each week. Don't hand them the answer; the recommendation is theirs to defend.</div>
+    <div class="trainer-only">🔑 You're in <b>trainer view</b> — the per-learner assignment table appears under each week; the notes on what a strong evaluation surfaces are in the trainer guide, kept outside this public site. Don't hand them the answer; the recommendation is theirs to defend.</div>
   </div>
 
   <div class="ar-degraded" id="degraded"></div>
@@ -128,14 +128,16 @@
   <div class="ar-panel" id="panel"></div>
 </div>
 
-<footer class="foot">2463-FDE · Alternative Research — every current-state fact cited in its brief; Week 7–8 remap reviewed 2026-10-14</footer>
+<footer class="foot">FDE program · Alternative Research — every current-state fact cited in its brief; Week 7–8 remap reviewed 2026-10-14</footer>
 
 <script>
 /* ============================================================================
    Wednesday Alternative-Research briefs, keyed by week (W1-W9).
    Learner-visible: space, alts[] (named alternatives + honest tradeoffs),
                     task (recommend-and-defend), sources[] (cited, dated).
-   Trainer-only:    trainer (what a strong evaluation surfaces).
+   Trainer-only:    the per-learner assignment table (from the roster). The
+                    "what a strong evaluation surfaces" notes live in the
+                    trainer guide, outside this public repository.
 
    RESEARCH PROVENANCE: All current-state claims (model/version names, pricing,
    GA/acquisition facts) were gathered on 2026-06-28 via the /web-research skill
@@ -157,7 +159,6 @@ window.ALT = {
         body: "Current family: <code>Gemini 3.1 Pro</code> and <code>3.1 Deep Think</code> for hard reasoning, <code>3.5 Flash</code> and <code>3.1 Flash-Lite</code> for cheap/high-volume work (3.5 Pro flagged 'coming soon'). The standout is a very large context window and an aggressively cheap Flash tier, plus the same models served through Vertex AI on Google Cloud — the residency/governance path for a client already on GCP, analogous to Claude-on-Bedrock. For a $20-Pro trainee there's a generous free tier in AI Studio to prototype against; lock-in is moderate and skews to GCP if you go the Vertex route. The honest caveat: SDK/tooling ecosystem is narrower than OpenAI's, and the model lineup churns fast, so pin a version." }
     ],
     task: "Evaluate Claude Sonnet 4.6 on AWS Bedrock vs an open-weight model (gpt-oss-120B) self-hosted on Bedrock or Ollama for your client's intake assistant, and recommend one with a one-paragraph rationale. Healthcare needs a BAA + in-account data path; finance needs auditability and predictable cost at high call volume.",
-    trainer: "A strong evaluation doesn't stop at $/token. It names (1) <b>output tokens as the real cost driver</b> for agent loops (GPT-5.2's $14 output vs Haiku's $5); (2) that a 'cheaper open model' shifts cost from API spend to eval/guardrail/ops labor; and (3) the residency/BAA gap between the public API and the Bedrock/Azure path of the <i>same</i> model — the senior insight being that model choice and hosting choice are separable, and for a regulated client the hosting decision usually dominates.",
     sources: [
       { label: "Anthropic — models overview (Opus 4.8 / Sonnet 4.6 / Haiku 4.5)", url: "https://docs.anthropic.com/en/docs/about-claude/models/overview", date: "2026-06-28" },
       { label: "Anthropic — plan pricing (Pro $17-20/mo)", url: "https://www.anthropic.com/pricing", date: "2026-06-28" },
@@ -182,7 +183,6 @@ window.ALT = {
         body: "The lightest on-ramp: an OSS embedded store you can <code>pip install</code> and run in-process with zero infrastructure — ideal for a $20-Pro trainee's first RAG prototype, and free. Chroma Cloud adds a usage-based managed tier ($0 starter + pay-as-you-go) when you outgrow local. The tradeoff is maturity at scale: Chroma is optimized for fast iteration and small/medium corpora rather than the high-QPS, hardened-ops profile a production healthcare/finance deployment needs, so it's often the right place to <i>start</i> and the wrong place to <i>finish</i> — a good FDE names the migration path (to pgvector/Qdrant) up front. Low lock-in (OSS, standard API)." }
     ],
     task: "Evaluate pgvector (in your client's Postgres) vs Pinecone Standard (HIPAA add-on) as the vector store for your client's document-retrieval feature, and recommend one with a one-paragraph rationale. Healthcare needs the HIPAA/residency posture; finance benefits from co-locating vectors with the system-of-record and audit data.",
-    trainer: "Strong evaluations surface three non-obvious points. (1) The vector-store choice is downstream of <b>where the regulated data is allowed to live</b> — pgvector/Qdrant-Hybrid keep data in-boundary, Pinecone moves it to a vendor cloud (acceptable only on the $50+ HIPAA tier, not the $20 Builder tier the trainee tested on). (2) Retrieval quality is usually capped by chunking + hybrid/rerank, not by which DB you picked — propose BM25+dense+rerank before a fancier store. (3) For a small/medium corpus the right answer may be <b>no RAG at all</b> (long-context + prompt caching).",
     sources: [
       { label: "pgvector — repo (v0.8.x, OSS Postgres extension)", url: "https://github.com/pgvector/pgvector", date: "2026-06-28" },
       { label: "Pinecone — pricing (Builder $20 / Standard $50 + HIPAA add-on)", url: "https://www.pinecone.io/pricing/", date: "2026-06-28" },
@@ -207,7 +207,6 @@ window.ALT = {
         body: "The deliberately boring option: a hand-written <code>while</code> loop over the provider's native function-calling (OpenAI / Anthropic SDK), with your own retry, memory, and logging. Zero framework lock-in and <b>total transparency</b> — every decision the agent makes is code an auditor can read line-by-line, which is a real asset for a regulated healthcare/finance reviewer asking 'what exactly does this agent do?'. For a $20-Pro trainee it's the best way to actually understand the agent loop the frameworks hide. The cost is that you re-implement retries, tracing, and session state yourself, so it rarely scales past one teaching exercise or a tightly-scoped, high-assurance agent — name it as the baseline you measure the frameworks against, not the default for a 6-week build." }
     ],
     task: "Evaluate the OpenAI Agents SDK vs the Anthropic Claude Agent SDK for your client's single intake/triage agent and recommend one, with a one-paragraph rationale (healthcare: the stack runs Claude on Bedrock; finance: model portability + audit). In one sentence, say whether you'd pair it with LangSmith or self-hosted Langfuse/Phoenix for tracing, and why.",
-    trainer: "The non-obvious point: <b>framework lock-in mostly enters through the observability/eval tool, not the agent loop.</b> The SDKs are all a few-hundred-line loop you could rewrite; the sticky decision is whether traces (containing PHI/PII) flow to a vendor SaaS or stay self-hosted. The best FDE flags that MCP decouples tools from whichever SDK you pick, so a 'wrong' framework choice is cheaply reversible while a 'wrong' trace-data-residency choice is a compliance incident.",
     sources: [
       { label: "OpenAI Agents SDK — overview", url: "https://openai.github.io/openai-agents-python/", date: "2026-06-28" },
       { label: "Anthropic Claude Agent SDK — overview (Bedrock/Vertex/Azure auth)", url: "https://docs.claude.com/en/api/agent-sdk/overview", date: "2026-06-28" },
@@ -245,7 +244,6 @@ window.ALT = {
     ],
     task: "This week you work as <b>one research team, not four assignees</b>, across the two decision spaces above. For every option, answer four questions as a group: <b>where does it provide the most benefit</b>, <b>what are its honest tradeoffs</b>, <b>what does rolling ON cost</b> (adoption effort, learning curve, new infra, licensing), and <b>what does rolling OFF cost</b> (lock-in, migration/exit path, what survives the switch). On orchestration, the Day 3 reading already settled the mechanism comparison — your research starts <i>past</i> it, at the adoption story. On the graph store, go deepest — that decision is still open. Close with a group recommendation per client (finance: loan data already lives in PostgreSQL; healthcare: PHI residency + mature RBAC) that any one of you can defend alone.",
     deliverable: "📅 Deliverable: <b>one shared comparison matrix</b> built by the whole group — options × benefit / tradeoffs / roll-on cost / roll-off path — plus a collectively-presented ~20-minute session this <b>Friday</b>. Split the research however you like, but every learner presents at least one section and <b>any of you can be asked to defend any cell</b>.",
-    trainer: "Two senior tells. On orchestration, the real axis isn't 'easy vs powerful' but <b>how much of the control flow is inspectable for audit</b> — CrewAI/OpenAI handoffs hide the decision graph; LangGraph and MS Agent Framework make execution order, checkpoints, and HITL gates explicit, which is what a reviewer signs off on. On the graph store, <b>Apache AGE collapses the 'do we add a new database?' question</b> — for a Postgres-native client, keeping the KG inside the already-audited, backed-up, access-controlled Postgres can outweigh Neo4j's superior features. The senior line: 'the cheapest graph is the one you don't have to separately certify.' <b>Collective-week facilitation:</b> the matrix is shared, so the failure mode is silent division back into silos — spot-check by asking learners to defend cells they did NOT research, and push the group to argue roll-off (exit) costs as hard as roll-on features.",
     sources: [
       { label: "LangGraph — product page (control vs agency)", url: "https://www.langchain.com/langgraph", date: "2026-06-28" },
       { label: "CrewAI — homepage (open platform, role-based crews)", url: "https://www.crewai.com/", date: "2026-06-28" },
@@ -269,7 +267,6 @@ window.ALT = {
         body: "Keep semantic candidates in Chroma and call a small catalog of application-owned Neo4j queries for connected evidence. This can be less flexible than Text2Cypher but easier to test, cost, and authorize. The integration burden is stable identity across stores, deduplication, freshness, and explicit behavior when the stores disagree." }
     ],
     task: "Build one shared decision matrix for the Week 5 client questions. For each option, score question fit, graph-path need, authorization surface, evaluation burden, latency/fan-out, provenance, abstention behavior, and the evidence that would make you switch. Recommend the least-complex defensible path for one healthcare and one payments question.",
-    trainer: "The senior signal is restraint: GraphRAG is not 'vector RAG plus more data.' Ask what relationship changes the answer, which component owns correction, and where authorization is enforced. Strong teams may choose different retrievers per question and keep Text2Cypher behind read-only validation rather than treating it as the default.",
     sources: [
       { label: "Neo4j GraphRAG — retrieval user guide", url: "https://neo4j.com/docs/neo4j-graphrag-python/current/user_guide_rag.html", date: "2026-10-14" },
       { label: "Neo4j GraphRAG — Knowledge Graph Builder", url: "https://neo4j.com/docs/neo4j-graphrag-python/current/user_guide_kg_builder.html", date: "2026-10-14" },
@@ -292,7 +289,6 @@ window.ALT = {
         body: "A managed messaging service with a different API and operating model. It may fit a workload, but it is not a Kafka-compatible endpoint or a provider swap. Any recommendation must price the application, connector, ordering, replay, and migration changes created by the API break." }
     ],
     task: "Using the trainer's static workload card, compare MSK, self-managed Kafka, Google Cloud Managed Service for Apache Kafka, and Pub/Sub. Produce one shared matrix covering compatibility, ownership, scaling unit, storage, network/egress, identity, replay/ordering, migration, and flip conditions. Do not provision anything or invent prices; leave rate cells pending unless a dated source is supplied.",
-    trainer: "The senior tell is disciplined classification: three Kafka operating choices can preserve Kafka clients; Pub/Sub is a non-Kafka alternative and requires an explicit application migration. Strong teams separate broker operations from application semantics, preserve provider-native pricing units, and state what workload or ownership fact would reverse their recommendation.",
     sources: [
       { label: "Apache Kafka documentation", url: "https://kafka.apache.org/documentation/", date: "2026-10-14" },
       { label: "Amazon MSK overview", url: "https://docs.aws.amazon.com/msk/latest/developerguide/what-is-msk.html", date: "2026-10-14" },
@@ -317,7 +313,6 @@ window.ALT = {
         body: "Ansible gives reviewable inventory, modules, roles, handlers, check/diff evidence and repeatable drift repair for known targets. Immutable-image pipelines or managed bootstrap can reduce mutable-host work but move rebuild time and artifact ownership elsewhere. A shell provisioner is rarely a neutral shortcut. Compare idempotence, secret handling, promotion, rollback, recovery time, target scope and who operates the control plane." }
     ],
     task: "Using the trainer's synthetic Project 2 workload, compare Terraform, OpenTofu, provider-native IaC, and an Ansible-versus-immutable configuration strategy. Recommend one primary-cloud delivery path and state the state boundary, provider-specific seam, review gates, rollback/rebuild proof, and one fact that would reverse the choice. Do not initialize, connect, plan, apply, destroy, or deploy.",
-    trainer: "Strong work separates provision, configure, validate, approve and recover. It refuses to treat a green plan or AI summary as authority, prices state/secret and operator ownership, preserves provider-native differences, and uses AI only to propose plan findings, tests or review questions. One primary-cloud ADR is required; the cross-provider comparison is a decision seam, not an implemented picker.",
     sources: [
       { label: "Terraform — providers", url: "https://developer.hashicorp.com/terraform/language/providers", date: "2026-10-14" },
       { label: "Terraform — state purpose", url: "https://developer.hashicorp.com/terraform/language/state/purpose", date: "2026-10-14" },
@@ -342,7 +337,6 @@ window.ALT = {
         body: "The lowest-effort on-ramp: Helicone sits as a <b>proxy</b> in front of your LLM calls, so you get logging, cost tracking, and latency dashboards by changing a base URL — often a one-line integration, with a free tier that suits a $20-Pro trainee. That same proxy design is the catch a good FDE names: routing a regulated client's prompts (PHI/financial PII) through a third-party proxy is a data-flow a HIPAA/finance security review will scrutinize, and a proxy in the request path is a new latency + availability dependency on the hot path. Self-hosting is offered to address residency. Best framed as the quickest way to <i>see</i> your LLM traffic, weighed against the deeper eval/dataset features of Langfuse/Phoenix and the proxy-in-the-path risk." }
     ],
     task: "Evaluate Langfuse (self-hosted) vs LangSmith (SaaS) for your client and recommend one, with a one-paragraph rationale addressing data residency / PHI-or-PII exposure, total cost at ~50k traces/mo, who operates it, and 12-month lock-in. Bonus: state whether you'd instrument with OpenTelemetry/OpenLLMetry underneath so the backend is swappable.",
-    trainer: "A strong evaluation refuses to treat 'open-source = free' — Langfuse self-hosting trades vendor dollars for client ops hours (Postgres + ClickHouse). The real decision axis isn't features (all three trace + eval) but <b>data gravity + schema lock-in</b>. The standout FDE separates the instrumentation layer (OpenTelemetry GenAI semconv — a maturing standard) from the backend (Langfuse/LangSmith/Phoenix) and instruments OTel-native so the backend choice is reversible. The sharpest answers also catch the label-latency problem on the finance side and name NannyML's performance-estimation-without-labels as the non-obvious fit.",
     sources: [
       { label: "LangSmith — pricing (Developer $0 / Plus $39, self-host on Enterprise)", url: "https://www.langchain.com/pricing-langsmith", date: "2026-06-28" },
       { label: "Arize Phoenix — GitHub (OSS, OpenTelemetry-native)", url: "https://github.com/Arize-ai/phoenix", date: "2026-06-28" },
@@ -367,7 +361,6 @@ window.ALT = {
         body: "AI-generated code multiplies leaked-secret and policy risk, so this is its own layer. <b>gitleaks</b> is the fast, lightweight, CI-friendly secret scanner; <b>TruffleHog</b> differentiates on <i>verification</i> — it live-checks whether a found credential still works, killing the false-positive fatigue that makes teams ignore scanners; <b>Semgrep</b> extends past SAST into Secrets, Supply Chain, and AI-code scanning (Guardian). All three have free/OSS tiers a trainee can wire into a GitHub Action today. For <b>governance</b>, Open Policy Agent / Rego is the portable policy-as-code engine (CNCF Graduated) — its own canonical example is a finance transaction-approval rule — and the whole layer should be framed against NIST AI RMF and the EU AI Act so tooling maps to an actual obligation, not vibes." }
     ],
     task: "Evaluate the OSS guardrail stack (LLM Guard + Presidio + NeMo Guardrails) vs Lakera (Check Point) for your client and recommend one, with a one-paragraph rationale addressing where data flows (does any prompt leave the client boundary?), maintenance burden vs vendor SLA, cost, and how a client security/compliance review would react. Add one sentence on which secret scanner (gitleaks vs TruffleHog) you'd wire into CI and why.",
-    trainer: "A strong evaluation doesn't equate 'more tools' with 'more secure.' It surfaces that guardrails span <b>three distinct layers</b> — input PII/injection (LLM Guard/Presidio), conversational/policy rails (NeMo), output validation (Guardrails AI) — and one tool leaves gaps. The non-obvious FDE move is the <b>data-flow question</b>: a managed guard like Lakera means prompts (possibly containing PHI/financial PII) traverse a third party, which can fail a HIPAA or finance review regardless of product quality — so the 'worse' OSS stack can be the <i>correct</i> answer on residency grounds. Top answers catch maintenance risk (LLM Guard's stalled commits), prefer TruffleHog's verification over raw pattern-matching, and tie tool choice to a governance frame (NIST AI RMF / EU AI Act).",
     sources: [
       { label: "LLM Guard — GitHub (OSS PII/injection/output scanners)", url: "https://github.com/protectai/llm-guard", date: "2026-06-28" },
       { label: "NVIDIA NeMo Guardrails — GitHub (programmable rails)", url: "https://github.com/NVIDIA/NeMo-Guardrails", date: "2026-06-28" },
@@ -538,12 +531,6 @@ window.ALT = {
         sources(wk.sources) +
       `</div>`;
 
-    // What a strong evaluation surfaces (TRAINER ONLY, CSS-gated)
-    html +=
-      `<div class="ar-sec trainer-only">` +
-        `<div class="ar-h" style="color:#c2410c">🔑 What a strong evaluation surfaces</div>` +
-        `<div class="trainer-note"><div class="k">Facilitator note</div><p style="margin:0">${wk.trainer}</p></div>` +
-      `</div>`;
 
     panel.innerHTML = html;
   }

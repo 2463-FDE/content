@@ -1,7 +1,7 @@
 /* Week 6 transfer data: Kafka & Event-Driven AI Pipelines.
-   Curriculum scope authority: the exact 8-page LTIM FDE v3 PDF identified by
+   Curriculum scope authority: the exact 8-page FDE program v3 PDF identified by
    SHA-256 1792ba5c20a62fdd1e83463d9032d129ee644e58b220129b2f736f5fb863ed7e;
-   inventory: docs/research/fde-ltim-v3-source-reconciliation.md. Current
+   inventory: the v3 source reconciliation under docs/research/. Current
    technical claims trace to docs/research/w06/. Cloud work is static only. */
 (function (root, factory) {
   var data = factory();
