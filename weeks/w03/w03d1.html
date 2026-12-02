@@ -89,7 +89,7 @@
         everything downstream — there's no place to <em>catch</em> it. In ReAct, the thought between actions is exactly
         that catch: a moment to interpret the last observation and adjust the plan. For you as an FDE, the thought is
         also the most valuable debugging artifact you'll get. When an agent goes off the rails at a client, the trace of
-        its thoughts tells you <em>where</em> its reasoning turned wrong — long before you start suspecting the tools
+        its visible steps (tool calls, observations, plan decisions, never hidden reasoning) tells you <em>where</em> its reasoning turned wrong — long before you start suspecting the tools
         themselves.</p>
       </section>
 
@@ -419,7 +419,7 @@ result = as_tool_result(request, {&quot;status&quot;: &quot;shipped&quot;})</pre
 </div>
 
 <script>
-window.FDE_NEXT = { label: "Day 2 — Tool failure, retries &amp; safe loops →", href: "w03d2.html" };
+window.FDE_NEXT = { label: "Day 2 · Tools &amp; MCP →", href: "w03d2.html" };
 window.DIAGRAM = {
   title: "The agentic loop · reason → act → observe",
   width: 500, height: 706,
