@@ -262,7 +262,7 @@
         of hybrid retrieval inside one database. Version 0.8.0 also added <strong>iterative index scans</strong>,
         which prevent over-filtering by continuing to scan the index until enough rows pass your
         <code>WHERE</code>-clause filters — a real fix for the classic "my metadata filter starved the vector search"
-        bug. Version hygiene matters: the current stable release as of mid-2026 is <strong>0.8.3</strong>, so any
+        bug. Version hygiene matters: the current stable release as of December 2026 is <strong>0.8.7</strong>, so any
         "we're on a current version" claim should point past 0.8.0.</p>
         </details>
         <p>Step back and you have a portable mental model that survives whichever vendor a client has chosen. Whether it's
@@ -360,7 +360,7 @@
           <li><a href="https://www.pinecone.io/blog/cascading-retrieval/" target="_blank" rel="noopener">Pinecone — Introducing cascading retrieval</a> — dense + sparse in parallel then rerank; up to 48% (avg 24%) improvement over dense-only.</li>
           <li><a href="https://www.postgresql.org/about/news/pgvector-080-released-2952/" target="_blank" rel="noopener">PostgreSQL — pgvector 0.8.0 Released</a> — iterative index scans that prevent over-filtering under <code>WHERE</code>-clause filters.</li>
           <li><a href="https://github.com/pgvector/pgvector" target="_blank" rel="noopener">pgvector — README</a> — the <code>sparsevec</code> and <code>halfvec</code> types enabling dense + sparse columns in one Postgres table.</li>
-          <li><a href="https://github.com/pgvector/pgvector/blob/master/CHANGELOG.md" target="_blank" rel="noopener">pgvector — CHANGELOG</a> — release history; current stable is 0.8.3 (2026-06-17).</li>
+          <li><a href="https://github.com/pgvector/pgvector/blob/master/CHANGELOG.md" target="_blank" rel="noopener">pgvector — CHANGELOG</a> — release history; current stable is 0.8.7 (2026-10-01).</li>
           <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html" target="_blank" rel="noopener">AWS — Configure and customize queries and response generation</a> — the HYBRID / SEMANTIC search type, the stores that support hybrid, and rerankers in knowledge base queries (accessed 2026-10-14).</li>
           <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-setup.html" target="_blank" rel="noopener">AWS — Prerequisites for using a vector store you created for a knowledge base</a> — the Aurora HNSW and full-text (GIN) indexes behind hybrid search (accessed 2026-10-14).</li>
           <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/rerank.html" target="_blank" rel="noopener">AWS — Improve the relevance of query responses with a reranker model</a> — the Rerank operation and reranking inside Retrieve / RetrieveAndGenerate (accessed 2026-10-14).</li>
@@ -506,7 +506,7 @@ window.DIAGRAM = {
     { id:"colbert", step:7, x:14, y:556, w:224, h:80, label:"Late interaction (ColBERT)\nper-token emb · MaxSim\nrerank stage",
       detail:"ColBERT stores per-token embeddings and scores with MaxSim (best doc token per query token, summed) — recovers nuance a single vector flattens. Heavy to store, so used as a rerank stage: retrieve cheap, rerank with late interaction (Qdrant)." },
     { id:"pg", step:7, x:262, y:556, w:224, h:80, label:"pgvector native hybrid\nvector + sparsevec columns\n(0.8.0 iterative scans)",
-      detail:"pgvector's sparsevec (and halfvec) types — both from 0.7.0 — let dense + sparse columns live in one Postgres table. 0.8.0 added iterative index scans that prevent over-filtering under WHERE clauses. Current stable: 0.8.3." }
+      detail:"pgvector's sparsevec (and halfvec) types — both from 0.7.0 — let dense + sparse columns live in one Postgres table. 0.8.0 added iterative index scans that prevent over-filtering under WHERE clauses. Current stable: 0.8.7." }
   ],
   edges: [
     { id:"e_qd", step:1, from:"query", to:"dense",  label:"semantic", lx:-8 },
@@ -660,7 +660,7 @@ def hybrid_search(q: str, k: int = 20, alpha: float = 0.5) -&gt; list[dict]:
 <script src="../../assets/js/scrolly.js"></script>
 <script src="../../assets/js/modals.js"></script>
 <script src="../../assets/js/quiz.js?v=20261014-c1"></script>
-<script src="../../assets/js/interactive.js?v=20261202-temp"></script>
+<script src="../../assets/js/interactive.js?v=20261202-retry-temp"></script>
 <script src="../../assets/js/glossary.js?v=20261014-c1"></script>
 <script src="../../assets/js/interactive-rag.js?v=20260706"></script>
 <script src="../../assets/js/codeviewer.js?v=20261014-c1"></script>

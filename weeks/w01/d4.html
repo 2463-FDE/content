@@ -87,11 +87,11 @@
         on the next call it can reuse the already-processed version instead of re-reading it from scratch. You mark where
         the stable part ends, and subsequent requests that share that exact prefix get it served from cache. The economics
         are the whole point: a cached read costs only a fraction of the normal input price, while the first write costs
-        slightly more than normal to populate the cache. As verified <span class="nowrap">2026-10-27</span>, a 5-minute
+        slightly more than normal to populate the cache. As verified <span class="nowrap">2026-12-02</span>, a 5-minute
         cache <strong>write</strong> is <strong>1.25×</strong> base input and a one-hour write is <strong>2×</strong>.
         Reads are model-specific: Sonnet 5.5 and Opus 5.5 are <strong>0.05×</strong>, Fable 5.2 is <strong>0.025×</strong>,
         and models without an exception use <strong>0.1×</strong>. <span class="src">[source: Anthropic prompt-caching
-        docs, accessed 2026-10-27]</span></p>
+        docs, accessed 2026-12-02]</span></p>
         <p>Run the arithmetic and the discipline becomes obvious. On Sonnet 5.5, cache a 10,000-token stable prefix. The
         first call pays 1.25× to write it; every call after pays 0.05× to read it instead of 1×. With the 5-minute cache
         you break even after just <strong>two</strong> requests (1.25 + 0.05 = 1.30 versus 2.0 uncached), and from the third
@@ -1237,12 +1237,12 @@ invoice_schema = {
 }
 
 resp = client.models.generate_content(
-    model=&quot;gemini-3.5-flash&quot;,
+    model=&quot;gemini-3.8-flash&quot;,
     contents=f&quot;Extract the invoice:\n{raw_invoice}&quot;,
     config={
         &quot;response_mime_type&quot;: &quot;application/json&quot;,
         &quot;response_schema&quot;: invoice_schema,
-        &quot;temperature&quot;: 0,
+        # no temperature: Google deprecates it for current Gemini models (ignored on 3.6 Flash and later)
     },
 )
 
@@ -1259,7 +1259,7 @@ invoice = json.loads(resp.text)   # shape guaranteed -- truth is not, so still v
 <script src="../../assets/js/scrolly.js"></script>
 <script src="../../assets/js/modals.js"></script>
 <script src="../../assets/js/quiz.js?v=20260630-3"></script>
-<script src="../../assets/js/interactive.js?v=20261202-temp"></script>
+<script src="../../assets/js/interactive.js?v=20261202-retry-temp"></script>
 <script src="../../assets/js/glossary.js?v=20260730-g4"></script>
 <script src="../../assets/js/codeviewer.js?v=20260706-4"></script>
 <script src="../../assets/js/usage-notice.js?v=20260805-u1"></script>

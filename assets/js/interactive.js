@@ -127,19 +127,21 @@
     elist.forEach(el => {
       el.innerHTML =
         `<div class="ix-k">▶ Try it <span class="ix-sub">retry with backoff + jitter</span></div>` +
-        `<div class="ix-out">base 0.5s · ×2 each attempt · cap 8s · full jitter · max 5 tries</div>` +
+        `<div class="ix-out">base 1s · ×2 each attempt · cap 30s · full jitter · max 4 tries</div>` +
         `<button class="ix-btn" type="button">▶ Simulate a flaky call</button>` +
         `<div class="ix-retry-log"></div>`;
       const btn = el.querySelector(".ix-btn"), log = el.querySelector(".ix-retry-log");
       btn.addEventListener("click", () => {
-        const succeedAt = 2 + Math.floor(Math.random() * 3); // succeeds on attempt 3-5
+        const maxTries = 4;
+        const succeedAt = 1 + Math.floor(Math.random() * maxTries); // attempt 2-4, or 4 means all fail
         let html = "", t = 0;
-        for (let n = 0; n < 5; n++) {
-          const base = Math.min(8, 0.5 * Math.pow(2, n));
+        for (let n = 0; n < maxTries; n++) {
+          const base = Math.min(30, 1 * Math.pow(2, n - 1)); // waits before attempts 2-4: ≤1, 2, 4s
           const wait = n === 0 ? 0 : +(Math.random() * base).toFixed(2);
           t += wait;
           const ok = n === succeedAt;
-          html += `<div class="rl-row ${ok ? "ok" : "fail"}">attempt ${n + 1}: ${n === 0 ? "immediate" : "wait " + wait + "s (≤" + base + "s)"} → ${ok ? "200 ✓ ship" : "429/5xx — back off"}</div>`;
+          const last = n === maxTries - 1;
+          html += `<div class="rl-row ${ok ? "ok" : "fail"}">attempt ${n + 1}: ${n === 0 ? "immediate" : "wait " + wait + "s (≤" + base + "s)"} → ${ok ? "200 ✓ ship" : last ? "429/5xx — exhausted, fall back" : "429/5xx — back off"}</div>`;
           if (ok) break;
         }
         html += `<div class="rl-tot">total added latency ≈ ${t.toFixed(2)}s — bounded, never an infinite hammer</div>`;
