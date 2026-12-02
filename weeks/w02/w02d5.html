@@ -241,7 +241,7 @@
         <h2 id="w02-delivery-close">Package the RAG evidence for two audiences</h2>
         <p>Run the local pipeline only over the supplied synthetic insurance corpus. Submit the corpus manifest, chunking and embedding decisions, retrieval/reranking configuration, labeled eval cases, harness output, known failures, and a no-client-data statement. The evidence must let a reviewer reproduce why a change improved or degraded faithfulness, context recall, answer relevance, or retrieval precision.</p>
         <p>Complete the <strong>Claude Code skills retro</strong>: name the repeatable ingestion or review task the skill encoded, the boundary it enforced, one failure it caught, and one change you would make. Skill evaluation is evidence of repeatability and safe scope—not “the code looked good.”</p>
-        <p>Include a static placement comparison: Chroma on ECS for the AWS path; Chroma on GKE and the managed Vertex AI Vector Search / Vertex AI Search plus Cloud Run option for the GCP path. Your selected cloud is the primary explanation and the other is comparison depth. Record trade-offs without provisioning, prices, credentials, or a predetermined winner.</p>
+        <p>Include a static placement comparison: Chroma on ECS for the AWS path; Chroma on GKE and the managed Vertex AI Vector Search / Agent Search (formerly Vertex AI Search) plus Cloud Run option for the GCP path. Your selected cloud is the primary explanation and the other is comparison depth. Record trade-offs without provisioning, prices, credentials, or a predetermined winner.</p>
         <p>Close with two readouts. The executive version states the synthetic outcome, confidence, risk, and decision needed. The technical version shows architecture, evaluation method, failure cases, and limitations. Record feedback and one revision; do not claim deployment or client validation.</p>
       </section>
 
@@ -373,7 +373,7 @@ window.DIAGRAM = {
     { id:"chunk", step:1, x:40, y:92, w:204, h:52, label:"Recursive splitter (chunk)",
       detail:"RecursiveCharacterTextSplitter splits on a priority-ordered separator list ['\\n\\n','\\n',' ',''], keeping the largest semantic unit intact and recursing finer only when a piece exceeds chunk_size. chunk_overlap (base defaults: size 4000, overlap 200) repeats trailing characters into the next chunk so facts don't get orphaned at a boundary." },
     { id:"index", step:2, x:40, y:158, w:204, h:56, label:"Embed → HNSW index",
-      detail:"Chunks become vectors stored in an ANN index. pgvector 0.8.3 HNSW: m=16, ef_construction=64 (build-time, raise for recall at cost of build time/memory), ef_search=40 (query-time, raise for recall at cost of latency). Also: iterative scans for filtered queries, hybrid vector+full-text via RRF. Chroma is the lighter PersistentClient alternative." },
+      detail:"Chunks become vectors stored in an ANN index. pgvector 0.8.7 HNSW: m=16, ef_construction=64 (build-time, raise for recall at cost of build time/memory), ef_search=40 (query-time, raise for recall at cost of latency). Also: iterative scans for filtered queries, hybrid vector+full-text via RRF. Chroma is the lighter PersistentClient alternative." },
     { id:"retr",  step:3, x:40, y:228, w:204, h:52, label:"Bi-encoder retrieve ~100",
       detail:"Query and documents are embedded independently, so document vectors are precomputed and only the query is embedded at run time — cheap and scalable over a huge corpus, but approximate. So retrieve a wide shortlist (~100), not a final answer. If the gold chunk misses this net, nothing downstream recovers it (low Context Recall)." },
     { id:"rerank",step:4, x:40, y:294, w:204, h:52, label:"Cross-encoder rerank → top-k",
@@ -478,12 +478,16 @@ def answer(question: str) -&gt; dict:
     hits = rerank(question, hits)[:5]    # precision pass (Bedrock Rerank)
     context = &quot;\n\n&quot;.join(f&quot;[{h[&#x27;doc_id&#x27;]}] {h[&#x27;body&#x27;]}&quot; for h in hits)
     resp = bedrock.converse(
-        modelId=&quot;us.anthropic.claude-haiku-5-5&quot;,  # Haiku for cost; size up to Sonnet 5.5 only if answers need it
+        modelId=&quot;us.anthropic.claude-haiku-5-5&quot;,  # Haiku 5.5 for cost; size up to Sonnet 5.5 only if answers need it
         system=[{&quot;text&quot;: SYSTEM}],
         messages=[{&quot;role&quot;: &quot;user&quot;,
                    &quot;content&quot;: [{&quot;text&quot;: f&quot;{context}\n\nQ: {question}&quot;}]}],
     )
-    return {&quot;answer&quot;: resp[&quot;output&quot;][&quot;message&quot;][&quot;content&quot;][0][&quot;text&quot;], &quot;sources&quot;: hits}</pre></div>
+    # Adaptive thinking is on by default, so a reasoning block can come first:
+    # take the first block that carries text, not content[0].
+    blocks = resp[&quot;output&quot;][&quot;message&quot;][&quot;content&quot;]
+    text = next(b[&quot;text&quot;] for b in blocks if &quot;text&quot; in b)
+    return {&quot;answer&quot;: text, &quot;sources&quot;: hits}</pre></div>
     <p class="cv-foot">The system prompt forces grounding: answer only from the retrieved context. That single instruction is what makes faithfulness measurable instead of hoped-for. Model IDs are region/version-specific (use an inference-profile ID where required).</p>
   </div>
 </div>
@@ -501,7 +505,7 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 bedrock = boto3.client(&quot;bedrock-runtime&quot;, region_name=&quot;us-east-1&quot;)
 splitter = RecursiveCharacterTextSplitter(
-    chunk_size=500,      # upper bound per chunk (chars/tokens)
+    chunk_size=500,      # upper bound per chunk, in characters (len)
     chunk_overlap=75,    # 15% -- rescues facts split across a boundary
 )
 
@@ -542,7 +546,7 @@ def embed(text: str, dims: int = 1024) -&gt; list[float]:
 import boto3
 
 agent = boto3.client(&quot;bedrock-agent-runtime&quot;, region_name=&quot;us-east-1&quot;)
-RERANK_ARN = &quot;arn:aws:bedrock:us-east-1::foundation-model/amazon.rerank-v1:0&quot;
+RERANK_ARN = &quot;arn:aws:bedrock:us-east-1::foundation-model/cohere.rerank-v3-5:0&quot;  # Amazon Rerank 1.0 isn&#x27;t offered in us-east-1
 
 def hybrid_search(q: str, k: int = 20, alpha: float = 0.5) -&gt; list[dict]:
     qv = embed(q)                    # Titan V2, same model as ingest
@@ -572,12 +576,16 @@ def answer(question: str) -&gt; dict:
     hits = rerank(question, hits)[:5]    # precision pass (Bedrock Rerank)
     context = &quot;\n\n&quot;.join(f&quot;[{h[&#x27;doc_id&#x27;]}] {h[&#x27;body&#x27;]}&quot; for h in hits)
     resp = bedrock.converse(
-        modelId=&quot;us.anthropic.claude-haiku-5-5&quot;,  # Haiku for cost; size up to Sonnet 5.5 only if answers need it
+        modelId=&quot;us.anthropic.claude-haiku-5-5&quot;,  # Haiku 5.5 for cost; size up to Sonnet 5.5 only if answers need it
         system=[{&quot;text&quot;: SYSTEM}],
         messages=[{&quot;role&quot;: &quot;user&quot;,
                    &quot;content&quot;: [{&quot;text&quot;: f&quot;{context}\n\nQ: {question}&quot;}]}],
     )
-    return {&quot;answer&quot;: resp[&quot;output&quot;][&quot;message&quot;][&quot;content&quot;][0][&quot;text&quot;], &quot;sources&quot;: hits}</pre>
+    # Adaptive thinking is on by default, so a reasoning block can come first:
+    # take the first block that carries text, not content[0].
+    blocks = resp[&quot;output&quot;][&quot;message&quot;][&quot;content&quot;]
+    text = next(b[&quot;text&quot;] for b in blocks if &quot;text&quot; in b)
+    return {&quot;answer&quot;: text, &quot;sources&quot;: hits}</pre>
       <pre class="cv-raw" data-file="evaluate.py"># Offline eval with Ragas -- judged by Claude on Bedrock + Titan embeddings.
 from ragas import evaluate
 from ragas.metrics import (
@@ -593,9 +601,13 @@ from datasets import Dataset
 # The judge is where we deliberately SIZE UP to Sonnet 5.5: eval quality is worth
 # the extra cost. Everywhere else in the pipeline we default to Haiku 5.5.
 judge = LangchainLLMWrapper(ChatBedrockConverse(
-    model=&quot;us.anthropic.claude-sonnet-5-5&quot;, region_name=&quot;us-east-1&quot;))
+    model=&quot;us.anthropic.claude-sonnet-5-5&quot;, region_name=&quot;us-east-1&quot;))  # US geo profile
 emb = LangchainEmbeddingsWrapper(BedrockEmbeddings(
     model_id=&quot;amazon.titan-embed-text-v2:0&quot;, region_name=&quot;us-east-1&quot;))
+# Sonnet 5.5 rejects sampling parameters, but the wrapper forces temperature 0.01
+# onto every judge call unless told to leave it alone. (LangchainLLMWrapper is
+# deprecated in Ragas 0.4; llm_factory is its successor.)
+judge.bypass_temperature = True
 
 def run_eval(samples: list[dict]):
     # each sample: {question, answer, contexts, ground_truth}
