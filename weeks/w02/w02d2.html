@@ -223,7 +223,7 @@
         <div class="tag">Choice 4 · where it lives</div>
         <h2>Vector stores — and the dimensionality limit that bites teams</h2>
         <p>Now, where do these vectors actually live? You'll meet three workhorses. <strong>pgvector</strong> (current
-        release 0.8.3) is an extension that puts vectors <em>inside Postgres</em>, so your embeddings sit alongside your
+        release 0.8.7) is an extension that puts vectors <em>inside Postgres</em>, so your embeddings sit alongside your
         relational data with no extra service to run; it provides both HNSW and IVFFlat indexes.
         <strong>Chroma</strong> is a developer-friendly store with a simple collections API and a newer
         <strong>SPANN</strong> index for distributed / Chroma Cloud deployments (its configuration isn't yet
@@ -524,7 +524,7 @@ window.DIAGRAM = {
 
     // vector stores + the limit gotcha
     { id:"store", step:6, x:28, y:412, w:458, h:78, label:"VECTOR STORES\npgvector  ·  Chroma  ·  Pinecone",
-      detail:"pgvector 0.8.3 lives inside Postgres (HNSW + IVFFlat). Chroma: simple collections API + SPANN on Chroma Cloud. Pinecone: serverless, dense + sparse + document records. pgvector trap: a 3072-dim vector STORES in a vector column (limit 16,000) but EXCEEDS the 2,000-dim INDEX limit — use halfvec (4,000) or shorten." },
+      detail:"pgvector 0.8.7 lives inside Postgres (HNSW + IVFFlat). Chroma: simple collections API + SPANN on Chroma Cloud. Pinecone: serverless, dense + sparse + document records. pgvector trap: a 3072-dim vector STORES in a vector column (limit 16,000) but EXCEEDS the 2,000-dim INDEX limit — use halfvec (4,000) or shorten." },
 
     // hybrid
     { id:"sparse", step:7, x:28, y:506, w:458, h:62, label:"SPARSE + DENSE = HYBRID   (sparse -> dotproduct)",
@@ -680,7 +680,7 @@ def embed(text: str, dims: int = 768) -&gt; list[float]:
 <script src="../../assets/js/scrolly.js"></script>
 <script src="../../assets/js/modals.js"></script>
 <script src="../../assets/js/quiz.js?v=20261014-c1"></script>
-<script src="../../assets/js/interactive.js?v=20261202-temp"></script>
+<script src="../../assets/js/interactive.js?v=20261202-retry-temp"></script>
 <script src="../../assets/js/glossary.js?v=20261014-c1"></script>
 <script src="../../assets/js/interactive-rag.js?v=20260706"></script>
 <script src="../../assets/js/codeviewer.js?v=20261014-c1"></script>
