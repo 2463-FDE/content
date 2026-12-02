@@ -558,7 +558,7 @@ def complete(messages, *, model, max_tries=4, base=1.0, cap=30.0):
             return bedrock.converse(
                 modelId=model,
                 messages=messages,
-                inferenceConfig={&quot;maxTokens&quot;: 512, &quot;temperature&quot;: 0},
+                inferenceConfig={&quot;maxTokens&quot;: 512},
             )
         except (bedrock.exceptions.ThrottlingException,       # 429 -- slow down
                 bedrock.exceptions.ModelTimeoutException,      # transient
@@ -581,7 +581,7 @@ def complete(messages, *, model, max_tries=4, base=1.0, cap=30.0):
 <script src="../../assets/js/scrolly.js"></script>
 <script src="../../assets/js/modals.js"></script>
 <script src="../../assets/js/quiz.js?v=20260630-3"></script>
-<script src="../../assets/js/interactive.js?v=20261030-a11y"></script>
+<script src="../../assets/js/interactive.js?v=20261202-temp"></script>
 <script src="../../assets/js/glossary.js?v=20260730-g4"></script>
 <script src="../../assets/js/codeviewer.js?v=20260706-4"></script>
 <script src="../../assets/js/usage-notice.js?v=20260805-u1"></script>
