@@ -13,12 +13,13 @@ to reflect product updates announced at Google Cloud Next '26, including Gemini
 platform and Google Cloud's data and analytics stack." Professional roles listed
 include **Agentic Architect (Beta)** and **Machine Learning Engineer**.
 
-## Professional Agentic Architect (beta) — superseded candidate
+## Professional Agentic Architect (beta at 2026-10-14; GA by 2026-11-11) — superseded candidate
 
 - Page: https://cloud.google.com/learn/certification/agentic-architect/
 - Guide: https://services.google.com/fh/files/misc/professional_agentic_architect_exam_guide_english.pdf
 - Learning path: https://www.skills.google/paths/4525 ("will be updated when the certification exam becomes Generally Available (GA) in November")
 - Status: **Beta**. "Professional Agentic Architect GA exam will launch in mid-November"; "GA registration opens Nov 2". Beta: 3 hours, ~80 multiple-choice, $120 (40% off $200), English, validity 1 year, no prerequisites; recommended "3+ years of hands-on experience building, testing, deploying, and managing cloud solutions including 1+ years building agentic solutions using Google Cloud". Two parts: proctored exam, then PAA hands-on labs in Google Skills.
+- Rechecked 2026-12-02 (record only; alignment target unchanged): **now available** — Google's blog (2026-11-11): "This certification is now available for technical professionals", hybrid format (proctored multiple-choice exam plus Google Skills labs). The certification page no longer shows a beta label and lists 2 hours, 50–60 multiple choice, $200 (plus tax where applicable), English and Japanese, validity 1 year, online- or onsite-proctored, prerequisites none. Sources: https://cloud.google.com/learn/certification/agentic-architect/ and https://blog.google/innovation-and-ai/infrastructure-and-cloud/google-cloud/professional-agentic-architect (both accessed 2026-12-02). The beta figures above are kept as the dated record.
 
 | Section | Weight | Subsections |
 |---|---|---|
