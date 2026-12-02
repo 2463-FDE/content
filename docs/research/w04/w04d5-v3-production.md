@@ -20,4 +20,4 @@ All exercises use synthetic ticket summaries and inert schemas. Learners do not 
 - https://docs.cloud.google.com/vertex-ai/generative-ai/docs/agent-engine/overview
 - https://a2a-protocol.org/latest/
 - https://docs.langchain.com/oss/python/langgraph/graph-api
-- https://docs.anthropic.com/en/docs/claude-code/sub-agents
+- https://code.claude.com/docs/en/sub-agents (moved: the old docs.anthropic.com claude-code/sub-agents address now returns a 302 here; content rechecked 2026-12-02 UTC: own context window, custom system prompt, tools allowlist / disallowedTools, `.claude/agents/`)

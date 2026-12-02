@@ -90,9 +90,9 @@
         of the LangGraph reference, "makes decisions about which agent to invoke based on the current context and task
         requirements." A worker does its slice, hands its result back up, and the supervisor decides what happens
         next — another worker, a follow-up, or a final answer to the user.</p>
-        <p>This is such a common shape that LangGraph ships it prebuilt: the supervisor package gives you a constructor for
-        the hub, a factory for handoff tools, and plumbing helpers for moving messages between the hub and its
-        workers. LangChain 1.0's documentation describes the same shape under the name <strong>subagents</strong> — "a
+        <p>This is such a common shape that LangGraph shipped it prebuilt, but the <code>langgraph-supervisor</code>
+        package was archived on 2026-09-20 and its maintainers now recommend building the hub directly from handoff
+        tools. LangChain 1.0's documentation describes the same shape under the name <strong>subagents</strong> — "a
         main agent coordinates specialized agents as tools, with all routing flowing through the primary
         coordinator." Notice that phrasing: workers <em>as tools</em>. To the supervisor, delegating to the billing
         agent looks exactly like calling any other tool. That is a preview of today's biggest punchline.</p>
@@ -141,8 +141,8 @@
         agents on the other end.</p>
         <p>Because it is a tool, you can customize it like one. The SDK's handoff constructor takes the target agent, plus
         overrides for the tool's name and description — which is what the routing model actually reads — a callback
-        that fires when the transfer happens so you can log it or prefetch data, an input type so the receiving agent
-        gets a typed <em>reason</em> rather than vibes, and a switch to enable or disable the route.</p>
+        that fires when the transfer happens so you can log it or prefetch data, an input type that validates a
+        model-chosen <em>reason</em> for that callback, not for the receiving agent, and a switch to enable or disable the route.</p>
         <p>The consequential one is the <strong>input filter</strong>: it controls <strong>what conversation history
         the receiving agent sees</strong>. By default the new agent sees the entire prior conversation, and a filter
         can prune it — the SDK ships prebuilt filters, including one that strips old tool calls. That single parameter
@@ -281,8 +281,8 @@
           <p>When a client says "we want a multi-agent system," they're proposing an org chart for software. Your job is
           the same as any good consultant staring at an org chart: <strong>ask what the communication cost is, who owns
           each decision, and whether the work actually decomposes.</strong> Agent count is a cost you pay, not a feature
-          you ship — and the winning architectures are the ones where exactly one thread holds the pen. Tomorrow we get
-          our hands dirty building these topologies for real.</p>
+          you ship — and the winning architectures are the ones where exactly one thread holds the pen. Tomorrow we make
+          a LangGraph run survivable with state, persistence, and checkpointers.</p>
         </div>
       </section>
 
@@ -292,7 +292,7 @@
         <h2>Sources &amp; deeper dive</h2>
         <ul>
           <li><a href="https://docs.langchain.com/oss/python/langchain/multi-agent" target="_blank" rel="noopener">LangChain — Multi-agent</a> — the five-pattern taxonomy (subagents, handoffs, skills, router, custom workflow), the single-agent-first caveat, and the three drivers.</li>
-          <li><a href="https://reference.langchain.com/python/langgraph-supervisor" target="_blank" rel="noopener">LangGraph — langgraph-supervisor reference</a> — <code>create_supervisor()</code> and the handoff/forward-message utilities behind the hub pattern.</li>
+          <li><a href="https://reference.langchain.com/python/langgraph-supervisor" target="_blank" rel="noopener">LangGraph — langgraph-supervisor reference</a> — <code>create_supervisor()</code> and the handoff/forward-message utilities behind the hub pattern (repository archived 2026-09-20; read-only).</li>
           <li><a href="https://github.com/langchain-ai/langgraph-swarm-py" target="_blank" rel="noopener">langgraph-swarm-py — GitHub</a> — the swarm definition, sticky active agent, and <code>create_swarm</code> / <code>create_handoff_tool</code> usage.</li>
           <li><a href="https://reference.langchain.com/python/langgraph-swarm" target="_blank" rel="noopener">LangGraph — langgraph-swarm reference</a> — <code>default_active_agent</code> and the swarm API surface.</li>
           <li><a href="https://openai.github.io/openai-agents-python/handoffs/" target="_blank" rel="noopener">OpenAI Agents SDK — Handoffs</a> — handoffs as tools, <code>transfer_to_&lt;agent_name&gt;</code>, the full <code>handoff()</code> parameter list, input filters, and the nested-history beta.</li>
@@ -352,7 +352,7 @@
         <li><code>agent</code> — the target agent to transfer to</li>
         <li><code>tool_name_override</code> / <code>tool_description_override</code> — rename what the routing model sees (default name: <code>transfer_to_&lt;agent_name&gt;</code>)</li>
         <li><code>on_handoff</code> — callback fired at transfer time (audit-log it, prefetch data)</li>
-        <li><code>input_type</code> — a schema for structured handoff arguments (typed escalation reason, not vibes)</li>
+        <li><code>input_type</code> — a schema for the handoff tool call's arguments (for example a typed escalation reason); the parsed value goes to <code>on_handoff</code>, not to the next agent's input; keep application state in the run context (<code>RunContextWrapper.context</code>)</li>
         <li><code>input_filter</code> — controls what conversation history the receiving agent sees; prebuilt filters live in <code>agents.extensions.handoff_filters</code> (e.g. strip old tool calls)</li>
         <li><code>is_enabled</code> — turn a route on/off without rewiring the graph</li>
         <li><code>nest_handoff_history</code> — with <code>RunConfig</code>, the opt-in beta that collapses prior transcript into a summary block on transfer</li>
@@ -366,7 +366,7 @@
     <code>langgraph-supervisor</code> is at <strong>0.0.31</strong> (2025-11-19) and <code>langgraph-swarm</code> at
     <strong>0.1.0</strong> (2025-12-04) — pre-1.0 packages wrapping patterns the industry settled on within the last
     eighteen months. LangChain 1.0's docs now frame multi-agent as <em>five</em> patterns — subagents, handoffs, skills,
-    router, custom workflow — with "supervisor" and "swarm" living on as the prebuilt libraries. The vocabulary is still
+    router, custom workflow — with "swarm" living on as a prebuilt library and the supervisor library archived on 2026-09-20. The vocabulary is still
     moving. For a client, that means two things: pin your versions, and sell them the <em>pattern</em> (hub vs peer
     handoffs vs orchestrator-worker), not the package name — the pattern will outlive this quarter's API.</p>
     <p style="margin-top:14px"><strong>The MAST taxonomy, one level deeper.</strong> The Berkeley team's 14 failure
@@ -407,7 +407,7 @@
       <li><b>②</b> one place a supervisor or swarm genuinely fits — name the topology and who holds the pen (the single write-thread)</li>
       <li><b>③</b> one routing decision currently imagined as LLM-driven that plain code should make instead, and what that saves</li>
     </ul>
-    <p class="goals-foot">Bring it to Day 2, where we stop drawing topologies and start wiring them. Today's napkin
+    <p class="goals-foot">Bring it to Day 2, where we make a LangGraph run survivable with state, persistence, and checkpointers. Today's napkin
     decision procedure is the thing to have internalized.</p>
   </div>
 </div>
@@ -462,7 +462,7 @@ window.DIAGRAM = {
 
     // supervisor (left column)
     { id:"sup", step:1, x:30, y:112, w:180, h:44, label:"SUPERVISOR\nall routing via hub",
-      detail:"Central coordinator: 'makes decisions about which agent to invoke based on the current context and task requirements.' Prebuilt as create_supervisor() in langgraph-supervisor; LangChain 1.0 calls the same shape 'subagents' — workers coordinated as tools. One place to debug routing; every result round-trips through the hub." },
+      detail:"Central coordinator: 'makes decisions about which agent to invoke based on the current context and task requirements.' langgraph-supervisor's create_supervisor() is archived (2026-09-20); LangChain's replacement is a create_agent hub that wraps each worker as a tool, which LangChain 1.0 calls 'subagents'. One place to debug routing; every result round-trips through the hub." },
     { id:"wA", step:1, x:22, y:192, w:92, h:44, label:"billing\nworker" },
     { id:"wB", step:1, x:126, y:192, w:92, h:44, label:"refunds\nworker" },
 
@@ -573,7 +573,7 @@ window.QUIZ = {
 <script src="../../assets/js/modals.js?v=20260924-w3"></script>
 <script src="../../assets/js/quiz.js?v=20260630-3"></script>
 <script src="../../assets/js/lesson-activities.js?v=20261030-lx2"></script>
-<script src="../../assets/js/interactive.js?v=20261202-temp"></script>
+<script src="../../assets/js/interactive.js?v=20261202-retry-temp"></script>
 <script src="../../assets/js/glossary.js?v=20260730-g4"></script>
 <script src="../../assets/js/usage-notice.js?v=20260805-u1"></script>
 <script src="../../assets/js/codeviewer.js?v=20260925-w4"></script>
