@@ -15,7 +15,7 @@ Source: https://aws.amazon.com/bedrock/pricing/
 
 ## GCP — Model Armor
 
-Source: https://cloud.google.com/security-command-center/docs/model-armor-overview
+Source: https://docs.cloud.google.com/model-armor/overview
 
 - Model Armor screens prompts and responses and can use filters for prompt injection/jailbreak, sensitive data, malicious URLs, and safety risks. It can run inspect-only or inspect-and-block and can publish findings to Security Command Center depending on tier/configuration.
 

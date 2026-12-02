@@ -23,3 +23,9 @@ Week 10 teaches a production-shaped decision and handoff process without represe
 ## Exact evidence gap
 
 Dated provider workload and exit-term evidence now lives in [`w10d1-provider-paths.md`](w10d1-provider-paths.md) and [`w10d5-provider-paths.md`](w10d5-provider-paths.md) (index: [`../w08-w10-production-wave.md`](../w08-w10-production-wave.md)). The showcase still defends method, assumptions, unknowns, and flip conditions; it never asserts a predetermined provider winner or invents client facts.
+
+## Lesson-fix recheck 2026-12-02
+
+- **W10 D3 replay as an operation.** Apache Kafka 4.4 "Basic Kafka Operations": resetting consumer group offsets requires that "the consumer instances are inactive"; `--dry-run` is the default and only displays the offsets to reset, `--execute` applies them, and a scope (`--all-topics` or `--topic`) is required. A reset re-delivers every record after the reset point, so the lesson requires replay to be duplicate-safe through the per-event outcome marker taught in Week 6 Day 2. Source: https://kafka.apache.org/44/operations/basic-kafka-operations/ (accessed 2026-12-02). Expand-then-contract migrations are taught as practice, not as a vendor claim.
+- **W10 D1, D2, D4 wording.** Correctness (reconciliation) joins the NFR list; the risk register asks for the data retention and replay window the rollback depends on and repeats Week 9's acceptance rule (authorized stakeholder, recorded rationale, review date); a fix under freeze is a new candidate; Day 4 gives a worked example of which evidence an exception restarts. No external claim.
+- **W10 D5 exit terms.** See [`w10d5-provider-paths.md`](w10d5-provider-paths.md). HANDOFF-10-05 now states the Day 3 ten-minute receiver bar still applies (author decision to confirm).

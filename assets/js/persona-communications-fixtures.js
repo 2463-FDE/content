@@ -126,7 +126,7 @@
         security: {
           label: "Governance evidence",
           source: "client-delivery.html · Morrowfield Week 9",
-          text: "An injected instruction inside an uploaded document made a sandbox assistant echo another merchant's reservation data, while the one service token holds read-and-update on every merchant account.",
+          text: "An injected instruction inside an uploaded document made a sandbox assistant echo another merchant's payment records, while the one service token holds read-and-update on every merchant account.",
           businessOutcome: "turn every control claim into evidence a reviewer can replay",
           safeStep: "gate the external sink, scope the tool per operation with caller propagation, and retest the denial on synthetic fixtures"
         },
