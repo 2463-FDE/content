@@ -967,6 +967,7 @@
         boardHost.removeAttribute("aria-busy");
         var saved = ls().board;
         if (saved && saved.s) board.useVariant(saved.s, saved.v);
+        else if (BOARDS[boardIdx].start) board.useVariant(BOARDS[boardIdx].start); // a week-long flow opens on the day's own run
       })
       .catch(function () {
         boardLoading = false;

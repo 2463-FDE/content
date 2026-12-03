@@ -68,6 +68,9 @@ const KEEP_ATTR = { th: ["scope", "colspan", "rowspan"], td: ["colspan", "rowspa
 const DROP_CLASS = ["tag", "ix-legend", "ix-k", "w1-source-anchor", "cloud-role", "w1-nojs", "modal-close", "cc-ico", "quiz-sub", "reading-sources", "side"];
 const DEMOS = ["ix-predict", "ix-spot", "ix-cost", "ix-retry", "ix-temp"];
 const DEMO_ATTR = ["data-q", "data-a", "data-snippet"];
+// the Week 2 retrieval demos (next/viz/rag.js): their settings are short keywords, so anything else is dropped
+const RAG_DEMOS = ["ix-chunk", "ix-sim", "ix-retrieve", "ix-dims", "ix-precision", "ix-faith", "ix-ragas"];
+const RAG_ATTR = ["data-doc", "data-overlap", "data-strategy", "data-mode", "data-scenario"];
 
 /* ctx: { from: "weeks/w01/d2.html", modals: {id: node}, current: "../weeks/w01/d2.html", inPre } */
 function rebase(href, ctx) {
@@ -149,6 +152,11 @@ function xf(n, ctx) {
   if (demo) {
     return '<div class="' + demo + '"' + DEMO_ATTR.filter((a) => n.attrs[a] !== undefined)
       .map((a) => " " + a + '="' + escAttr(a === "data-snippet" ? n.attrs[a] : inlineClean(n.attrs[a], ctx)) + '"').join("") + "></div>";
+  }
+  const rag = RAG_DEMOS.find((d) => c.includes(d));
+  if (rag) {
+    return '<div class="' + rag + '"' + RAG_ATTR.filter((a) => /^[a-z0-9]{1,24}$/.test(n.attrs[a] || ""))
+      .map((a) => " " + a + '="' + n.attrs[a] + '"').join("") + "></div>";
   }
   // MAP: div.ix-run is the live call, which needs the signed-in backend the new site doesn't have yet
   if (has(n, "ix-run")) return '<p class="slot-note">The live try-it here needs a signed-in session, so it stays on <a href="' + ctx.current + '">the current lesson</a> for now.</p>';
@@ -253,6 +261,16 @@ function readLesson(html, from, current) {
       html: clean(card.children.filter((x) => x !== h && x !== sub), ctx) };
   });
 
+  // Week 2 on: the project's step for the day (aside.project-progress) and the milestone close (section.project-closure)
+  const prog = first(main, (x) => has(x, "project-progress"));
+  const progB = prog && first(prog, (x) => x.tag === "b");
+  const progress = prog ? { label: progB ? textOf(progB).replace(/\s+/g, " ").trim() : "Project progress",
+    html: clean(prog.children.filter((x) => x !== progB), ctx) } : null;
+  const closures = all(main, (x) => has(x, "project-closure")).map((c) => {
+    const h = first(c, (x) => x.tag === "h2");
+    return { h: h ? clean(h.children, ctx) : "Milestone", html: clean(c.children.filter((x) => x !== h), ctx) };
+  });
+
   let diagrams = runData(html, "DIAGRAMS", html);
   if (!diagrams) { const one = runData(html, "DIAGRAM", html); diagrams = one ? [one] : []; }
   return {
@@ -263,7 +281,7 @@ function readLesson(html, from, current) {
     seq,
     goals: listItems((x) => has(x, "goals-list")),
     deliverable: listItems((x) => has(x, "deliv-list")),
-    deepDives,
+    deepDives, progress, closures,
     quiz: runData(html, "QUIZ", html),
     diagrams: diagrams.filter((d) => !/check your understanding/i.test(d.title || "")),
   };
