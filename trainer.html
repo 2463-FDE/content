@@ -127,9 +127,10 @@
 </main>
 
 <script src="assets/js/roster.js?v=20260706"></script>
-<script src="assets/js/auth.js?v=20261203-p"></script>
+<script src="assets/js/auth.js?v=20261203-e"></script>
 <script src="assets/js/trainer-ui.js"></script>
 <script src="assets/js/trainer-desk.js?v=20261203-q"></script>
+<script src="assets/js/trainer-email-signin.js?v=20261203-e"></script>
 <script>
 /* Trainer-only login management. auth.js gates the page (shows the access-code
    overlay if logged out); this script then checks the resolved role. Only a
@@ -247,11 +248,23 @@
               '<button class="btn tr-revoke copy" id="r-copy" type="button" style="border-color:var(--line);background:#fff;color:var(--ink)">Copy</button>' +
             '</div>' +
           '</div>' +
+          '<div class="tr-card" id="ei-card" hidden>' +
+            '<h2>Email sign-in</h2>' +
+            '<p class="tr-sub">Paste one learner per line as <b>Name, email</b>. Each gets a link that works once, for 7 days. On first click they type their access code once; after that they sign in with just their email. If a link fails or expires, use <b>Resend</b> below.</p>' +
+            '<label class="lc-label" for="ei-list">Learners</label>' +
+            '<textarea id="ei-list" rows="5" spellcheck="false" placeholder="Ada Lovelace, ada@example.com" style="width:100%;font:inherit;font-size:14px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);resize:vertical"></textarea>' +
+            '<div class="tr-form" style="margin-top:10px"><button class="btn" id="ei-go" type="button">Send invites</button></div>' +
+            '<div class="tr-err" id="ei-err" role="status" aria-live="polite"></div>' +
+            '<ul id="ei-results" class="tr-msg" aria-live="polite"></ul>' +
+            '<h3 style="margin:18px 0 6px;font-size:15px">Invites not used yet</h3>' +
+            '<div id="ei-msg" class="tr-msg">Loading…</div>' +
+            '<table class="tr-list" id="ei-tbl" style="display:none"><thead><tr><th>Name</th><th>Email</th><th>Sent</th><th>State</th><th></th></tr></thead><tbody id="ei-body"></tbody></table>' +
+          '</div>' +
           '<div class="tr-card">' +
             '<h2>Existing logins</h2>' +
             '<p class="tr-sub">Forgot a code? <b>Reset code</b> issues a fresh one and disables the old. Codes are one-way — they can\'t be recovered, only reissued.</p>' +
             '<div id="list-msg" class="tr-msg">Loading…</div>' +
-            '<table class="tr-list" id="list-tbl" style="display:none"><thead><tr><th>Name</th><th>Role</th><th>Cohort</th><th>Source</th><th></th></tr></thead><tbody id="list-body"></tbody></table>' +
+            '<table class="tr-list" id="list-tbl" style="display:none"><thead><tr><th>Name</th><th>Role</th><th>Cohort</th><th>Source</th><th class="ei-col" hidden>Email</th><th></th></tr></thead><tbody id="list-body"></tbody></table>' +
           '</div>' +
           '<div class="tr-card">' +
             '<h2>Revoked logins</h2>' +
@@ -326,6 +339,12 @@
     document.getElementById("au-load").addEventListener("click", loadAudit);
     // Cohorts load first so the add-login + filter selects are populated before use.
     loadCohorts().then(() => { loadList(); loadOverview(); });
+    if (window.FDETrainerEmail) {
+      window.FDETrainerEmail.mount({ run: RUN, headers: authHeaders, reload: loadList }).then(on => {
+        document.querySelectorAll(".ei-col").forEach(th => { th.hidden = !on; });
+        if (on) loadList();
+      });
+    }
   }
 
   // ---- trainer desk (assets/js/trainer-desk.js): pace map, Needs you, learner dialog ----
@@ -645,6 +664,7 @@
           '<td><span class="tr-pill role">' + esc(l.role) + (l.owner ? " · owner" : "") + '</span></td>' +
           '<td>' + cohortCell + '</td>' +
           '<td><span class="tr-pill role">' + esc(l.source) + '</span></td>' +
+          (emailOn() ? '<td>' + window.FDETrainerEmail.emailCell(l) + '</td>' : '') +
           '<td style="text-align:right">' + actions + '</td></tr>';
       }).join("");
       msg.style.display = "none"; tbl.style.display = "table";
@@ -654,11 +674,14 @@
         b.addEventListener("click", () => resetCode(b.getAttribute("data-id"))));
       body.querySelectorAll(".tr-cohort[data-id]").forEach(s =>
         s.addEventListener("change", () => setLoginCohort(s.getAttribute("data-id"), s.value)));
+      if (emailOn()) window.FDETrainerEmail.bindRows(body, nameOf);
     } catch (e) {
       msg.textContent = "Roster service is temporarily unavailable. Your changes were not saved. Check your connection and try again.";
     }
   }
 
+  // Email sign-in (assets/js/trainer-email-signin.js); hidden while it's switched off.
+  function emailOn() { return !!(window.FDETrainerEmail && window.FDETrainerEmail.isOn()); }
   function nameOf(id) { const l = LOGINS.find(x => x.id === id); return l ? l.name : "this login"; }
 
   async function revoke(id) {
