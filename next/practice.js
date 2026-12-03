@@ -805,9 +805,31 @@
       save("survey-w" + PR.week, vals); sync();
       $("#sv-msg").textContent = "";
     }
-    $("#sv-submit").addEventListener("click", function () {
-      vals._submitted = new Date().toISOString(); save("survey-w" + PR.week, vals); sync();
-      $("#sv-msg").textContent = "Saved in this browser. The live survey sends it to the program.";
+    // Submit sends the same record the current survey page sends, to the program's /track,
+    // through next/live.js. Answers stay saved in this browser either way.
+    var btn = $("#sv-submit"), msg = $("#sv-msg");
+    btn.addEventListener("click", function () {
+      var live = window.FDE_LIVE, trainee = live ? live.code() : "";
+      save("survey-w" + PR.week, vals);
+      if (!live || !live.ready()) { msg.textContent = "Saved in this browser. Sending isn't available right now, so try again later."; return; }
+      if (!trainee) { msg.textContent = "Sign in first, then submit, so your answers reach the program. They're saved in this browser meanwhile."; return; }
+      // The id carries no access code: the service files the record under the login it resolves from
+      // trainee, which travels only in the body and is dropped before the record is stored.
+      var rec = {
+        id: "survey-w" + PR.week, type: "survey", trainee: trainee, week: PR.week,
+        topics: topics.map(function (t, i) {
+          return { topic: t, minutes: Number(vals["min" + i] || 0), difficulty: vals["diff" + i] || null, confidence: vals["conf" + i] || null };
+        }),
+        hours: vals.hours || "", pace: vals.pace || "", quota: vals.quota || "", stuck: vals.stuck || "", feedback: vals.feedback || "",
+        ts: new Date().toISOString()
+      };
+      btn.disabled = true; msg.textContent = "Sending…";
+      function notSent() { msg.textContent = "It didn't send. Your answers are saved here, so try again in a moment."; }
+      live.post("/track", rec).then(function (r) {
+        if (!r.ok || (r.data && r.data.ok === false)) return notSent();
+        vals._submitted = rec.ts; save("survey-w" + PR.week, vals); sync();
+        msg.textContent = "Sent to the program. Thank you.";
+      }, notSent).then(function () { btn.disabled = false; });
     });
     sync();
   }
