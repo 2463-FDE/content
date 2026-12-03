@@ -43,11 +43,11 @@ test("live.js is the one way resource pages send, to the program's service and l
   const calls = js.match(/fetch\(([^,)]*)/g) || [];
   assert.deepEqual(calls, ["fetch(RUN + path"], "one fetch, to the service");
   assert.match(js, /if \(PATHS\.indexOf\(path\) < 0\) return Promise\.reject/, "unlisted paths are refused");
-  assert.deepEqual(JSON.parse((js.match(/var PATHS = (\[[^\]]*\]);/) || [])[1]), ["/track", "/coach/brief", "/coach/start", "/coach/message"], "listed paths");
+  assert.deepEqual(JSON.parse((js.match(/var PATHS = (\[[^\]]*\]);/) || [])[1]), ["/track", "/coach/brief", "/coach/start", "/coach/message", "/design/assignment"], "listed paths");
   assert.doesNotMatch(js, /\?code=|[?&]code=/, "the code never goes in the address");
-  for (const f of ["live.js", "practice.js"]) assert.doesNotMatch(read(f), /console\./, f + " logs nothing");
+  for (const f of ["live.js", "practice.js", "sd-brief.js"]) assert.doesNotMatch(read(f), /console\./, f + " logs nothing");
   // the resource pages' own scripts send nothing themselves (the top bar and lesson pages have their own checks)
-  for (const f of ["practice.js", "news.js", "news-data.js"]) assert.doesNotMatch(read(f), /\bfetch\(/, f + " sends nothing itself");
+  for (const f of ["practice.js", "news.js", "news-data.js", "sd-brief.js"]) assert.doesNotMatch(read(f), /\bfetch\(/, f + " sends nothing itself");
 });
 
 test("the survey sends the current survey's record through live.js, with no preview banner left", () => {
@@ -68,4 +68,16 @@ test("the coding thinking partner talks to /coach through live.js, with the code
   for (const p of posts.filter((p) => p.includes("/coach/"))) assert.match(p, /\{ (passcode: (who\(\)|code), slug: slug|sessionId: sidFor\(slug\), text: text, code: )/, p);
   assert.doesNotMatch(js, /save\("[^"]*" \+ (who\(\)|code)|sids\[(who\(\)|code)\]/, "no stored key is built from the access code");
   assert.doesNotMatch(js, /Preview: the thinking partner/, "the preview note is gone");
+});
+
+test("System design loads each week's brief through live.js and starts challenges on the new AI interview page", () => {
+  const html = read("system-design.html"), js = read("sd-brief.js");
+  assert.doesNotMatch(html, /gauntlet\.html|Draft: no network calls/, "no old-page link or draft placeholder");
+  assert.equal((html.match(/data-sd-brief>/g) || []).length, 8, "a brief slot for weeks 1 to 8");
+  assert.equal((html.match(/href="ai-interview\.html" data-sd-start>/g) || []).length, 8);
+  assert.match(html, /<script src="live\.js"><\/script>\n<script src="sd-brief\.js"><\/script>/);
+  assert.match(js, /L\.post\("\/design\/assignment", body\)/);
+  assert.match(js, /var body = \{ w: w \}, code = L\.code\(\);\n\s+if \(code\) body\.code = code;/, "the code goes only in the body");
+  assert.match(js, /x\.protocol === "https:"/, "a source link from the service must be https");
+  assert.match(js, /target="_blank" rel="noopener"/);
 });
