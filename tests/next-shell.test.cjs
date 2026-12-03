@@ -107,3 +107,14 @@ test("the Day 1 page keeps its demos native and its live call honest", () => {
     assert.ok(fs.existsSync(path.join(dir, "media", "w01d1-lesson-poster.jpg")), "the poster ships with the page");
   }
 });
+
+test("stepping the flow from its play-by-play or the arrow keys brings the Flow tab back", () => {
+  const js = read("lesson.js");
+  const fn = /function showFlow\(\) \{([\s\S]*?)\n  \}/.exec(js);
+  assert.ok(fn, "lesson.js defines showFlow()");
+  assert.match(fn[1], /sheetMq\.matches/, "below 1024px the flow already sits in its step, so showFlow leaves the tabs alone");
+  assert.match(fn[1], /showTab\("board"/, "showFlow switches to the Flow tab");
+  assert.match(js, /closest\("\[data-play\]"\);\s*if \(b && board\) \{ showFlow\(\); board\.goTo/, "a pressed step shows the Flow before it moves the flow");
+  assert.match(js, /board\.step\(1\)\) showFlow\(\)/, "the right arrow on the flow step shows the Flow");
+  assert.match(js, /board\.step\(-1\)\) showFlow\(\)/, "the left arrow on the flow step shows the Flow");
+});
