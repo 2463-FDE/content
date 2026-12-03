@@ -1212,6 +1212,64 @@ html[data-theme="dark"] .cd-repo { background:#2b313a; }
 .run-note[hidden] { display:none; }
 
 
+/* ---------- AI mark: the one look for AI on the site (assets/js/ai-kit.js) ----------
+   A drawn spark glyph plus a worded label, in the info family so AI never borrows
+   the orange signal. Both themes follow the info tokens. */
+.ai-mark { display:inline-flex; align-items:center; gap:5px; font-size:var(--label-size); font-weight:700; letter-spacing:var(--label-track); text-transform:uppercase; color:var(--ink-soft); white-space:nowrap; }
+.ai-mark-ic { width:16px; height:16px; flex:none; color:var(--info); }
+
+/* AI pause notice: floats under the topbar, clear of the bottom FABs. */
+.ai-pause { position:fixed; top:64px; right:16px; z-index:210; width:min(360px, calc(100vw - 32px)); background:var(--surface); border:1px solid var(--info-line); border-left:3px solid var(--info); border-radius:var(--r-panel); padding:12px 14px; box-shadow:var(--shadow-3); }
+.ai-pause[hidden] { display:none; }
+.ai-pause-title { margin:6px 0 2px; font-weight:650; font-size:15px; color:var(--ink); }
+.ai-pause-msg, .ai-pause-wait { margin:0 0 6px; font-size:14px; line-height:1.45; color:var(--ink-soft); }
+.ai-pause-wait[hidden] { display:none; }
+.ai-pause-close { min-height:36px; }
+
+/* ---------- Notifications bell + trainer banners (assets/js/notifications.js) ---------- */
+.nb { position:relative; display:inline-flex; }
+.nb[hidden] { display:none; }
+.nb-bell { position:relative; display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; border:1px solid var(--line); border-radius:var(--r-ctl); background:var(--surface); color:var(--ink-soft); cursor:pointer; }
+.nb-bell:hover { color:var(--ink); border-color:var(--accent); }
+.nb-bell[aria-expanded="true"] { color:var(--ink); border-color:var(--accent); }
+.nb-ic { width:20px; height:20px; }
+.nb-count { position:absolute; top:-6px; right:-6px; min-width:18px; height:18px; padding:0 5px; border-radius:999px; background:var(--accent-fill); color:#fff; font-size:11px; font-weight:700; line-height:18px; text-align:center; font-variant-numeric:tabular-nums; }
+.nb-count[hidden] { display:none; }
+.nb-panel { position:absolute; top:calc(100% + 8px); right:0; z-index:220; width:min(380px, calc(100vw - 24px)); max-height:min(70vh, 560px); overflow:auto; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-panel); box-shadow:var(--shadow-3); padding:10px 0; text-align:left; }
+.nb-panel[hidden] { display:none; }
+.nb-panel:focus { outline:none; }
+.nb-panel:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+.nb-head { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:0 14px 8px; border-bottom:1px solid var(--line); }
+.nb-title { margin:0; font-size:15px; font-weight:650; }
+.nb-all { font-size:13px; padding:6px 10px; }
+.nb-status { margin:10px 14px; font-size:14px; color:var(--ink-soft); }
+.nb-status:empty { display:none; }
+.nb-list { list-style:none; margin:0; padding:0; }
+.nb-item { padding:10px 14px; border-bottom:1px solid var(--line); }
+.nb-item.is-new { background:var(--accent-soft); }
+.nb-meta { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; font-size:var(--label-size); font-weight:700; letter-spacing:var(--label-track); text-transform:uppercase; color:var(--dim); }
+.nb-new { color:var(--accent-ink); }
+.nb-time { margin-left:auto; font-weight:600; letter-spacing:0; text-transform:none; font-size:12px; font-variant-numeric:tabular-nums; }
+.nb-item-title { margin:4px 0 2px; font-weight:650; font-size:14.5px; color:var(--ink); overflow-wrap:anywhere; }
+.nb-item-body { margin:0 0 6px; font-size:14px; line-height:1.45; color:var(--ink-soft); white-space:pre-line; overflow-wrap:anywhere; }
+.nb-acts { display:flex; gap:14px; align-items:center; }
+.nb-open { color:var(--accent-ink); font-weight:650; font-size:13.5px; }
+.nb-hide { border:none; background:none; padding:4px 0; font:inherit; font-size:13.5px; color:var(--ink-soft); cursor:pointer; text-decoration:underline; }
+.nb-hide:hover { color:var(--ink); }
+.nb-more { margin:10px 14px 2px; }
+.nb-more[hidden] { display:none; }
+.nb-banners { max-width:1560px; margin:10px auto 0; padding:0 28px; display:grid; gap:8px; }
+.nb-banner { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:10px 16px; background:var(--info-soft); border:1px solid var(--info-line); border-radius:var(--r-panel); padding:10px 14px; }
+.nb-banner-words { flex:1 1 280px; min-width:0; }
+.nb-banner-title { margin:0; font-weight:650; color:var(--ink); overflow-wrap:anywhere; }
+.nb-banner-body { margin:2px 0 0; font-size:14.5px; line-height:1.45; color:var(--ink-soft); white-space:pre-line; overflow-wrap:anywhere; }
+.nb-banner-link { display:inline-block; margin-top:4px; color:var(--accent-ink); font-weight:650; font-size:14px; }
+@media (max-width: 700px) {
+  .nb-banners { padding:0 16px; }
+  .nb-panel { position:fixed; top:60px; right:12px; left:12px; width:auto; }
+}
+@media print { .nb, .nb-banners, .ai-pause { display:none !important; } }
+
 /* ===================== Dark mode ===================== */
 html[data-theme="dark"] {
   color-scheme: dark;

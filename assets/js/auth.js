@@ -63,6 +63,22 @@
     a.textContent = "Trainer Dashboard";
     center.appendChild(a);
   }
+  // Client lead link for any signed-in session, next to the other program pages.
+  // The page itself says plainly when the cohort's lead isn't open yet.
+  function leadNav(idt) {
+    if (!idt) return;
+    const center = document.querySelector(".topbar-center");
+    if (!center || center.querySelector(".lead-nav")) return;
+    let href = "client-lead.html";
+    const root = document.querySelector('.topbar a[href$="index.html"]');
+    if (root) href = root.getAttribute("href").replace(/index\.html$/, "client-lead.html");
+    const a = document.createElement("a");
+    a.className = "topnav lead-nav";
+    a.href = href;
+    a.textContent = "Client Lead";
+    if (/(^|\/)client-lead\.html$/.test(location.pathname)) a.setAttribute("aria-current", "page");
+    center.appendChild(a);
+  }
   function badge(idt) {
     // Mount into the navbar's right zone when present (3-zone topbar); fall
     // back to the bar itself on pages with the older single-row topbar.
@@ -191,12 +207,23 @@
     }
   }
 
+  // Shared AI look + pause notice (every page), then the bell for signed-in people.
+  async function initAiAndBell(idt) {
+    try { if (!window.FDEAI) await loadScriptOnce(AUTH_BASE + "ai-kit.js", () => !!window.FDEAI); } catch (e) { /* AI notice is optional */ }
+    if (!idt) return;
+    try {
+      if (!window.FDENotifications) await loadScriptOnce(AUTH_BASE + "notifications.js", () => !!window.FDENotifications);
+      window.FDENotifications.init(document);
+    } catch (e) { /* the bell stays away; nothing else depends on it */ }
+  }
+
   window.FDE_getIdentity = get;
   window.FDE_ensureSession = ensureSession;
   document.addEventListener("DOMContentLoaded", () => {
     initBatchContext();
     const idt = get();
-    if (idt) { window.FDE_IDENTITY = idt; if (idt.role === "trainer") document.body.classList.add("is-trainer"); trainerNav(idt); badge(idt); }
+    if (idt) { window.FDE_IDENTITY = idt; if (idt.role === "trainer") document.body.classList.add("is-trainer"); trainerNav(idt); leadNav(idt); badge(idt); }
     else overlay();
+    initAiAndBell(idt);
   });
 })();
