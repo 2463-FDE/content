@@ -315,9 +315,10 @@ test("the curriculum page follows the approved hub draft: Today, week tabs, the 
   assert.match(hub, /window\.CLIENT\b/);
   assert.match(hub, /client-delivery\.html\?w=/);
   for (const s of ["This week with the client", "The ask", "Talking to", "Next steps", "Ask about this week", "data-ask-week", "Milestone", "fde-learner-progress"]) assert.ok(hub.includes(s), s);
-  // one uniform look: shell tokens only, the draft's 1240px column
+  // one uniform look: shell tokens only, and the same 1240px column as every page
   assert.doesNotMatch(hcss, /#[0-9a-f]{3,8}\b/i, "colours come from shell tokens only");
-  assert.match(hcss, /--hub-max: 1240px/);
+  assert.match(hcss, /--hub-max: var\(--maxw\)/);
+  assert.match(read("shell.css"), /--maxw: 1240px/);
   assert.match(hcss, /\.wk-tab:focus-visible/);
   execFileSync(process.execPath, [path.join(dir, "tools", "build-hub-core.cjs"), "--check"], { stdio: "pipe" });
 });

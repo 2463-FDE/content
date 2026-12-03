@@ -99,7 +99,7 @@
     steps += "<li" + cls + '><span class="step-n num" aria-hidden="true">2</span><span class="step-t">' + lab +
       '<span class="sr-only">, </span><span class="step-s">' + esc(sub) + "</span></span></li>";
     if (cw.deliverable) {
-      steps += '<li><span class="step-n num" aria-hidden="true">3</span><span class="step-t"><span class="step-due">Due next Monday</span>' +
+      steps += '<li><span class="step-n num" aria-hidden="true">3</span><span class="step-t"><span class="step-due">Due Friday</span>' +
         '<span class="sr-only">. </span><a class="step-s" href="client-delivery.html?w=' + w + '">What to deliver</a></span></li>';
     }
     h += '<h4 class="cl-sub" id="w' + w + '-next">Next steps</h4><ol class="steps" aria-labelledby="w' + w + '-next">' + steps + "</ol>";
