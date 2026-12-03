@@ -70,7 +70,7 @@ window.PAGES = [
   { file: "fde-insights.html", group: "Think and reflect", title: "FDE insights", need: "required",
     when: "Weekly, five runs", purpose: "Turn Claude Code's report on your own sessions into an FDE self-assessment, once a week for five weeks." },
   { file: "persona-communications.html", group: "Delivery", title: "Persona communications", need: "",
-    when: "", purpose: "This practice moved to the client workspace: chat with the client's leads and email the sponsor there." },
+    when: "", purpose: "Practise with a local, scripted technical lead and stakeholder inbox for Juniper Vale and Morrowfield, with formative coaching. Not graded." },
   { file: "news.html", group: "News", title: "News: the weekly AI market brief", need: "",
     when: "Weekly", purpose: "What changed in AI tools, practice and compliance this week, and which lessons it touches." },
   { file: "ai-interview.html", group: "Interview prep", title: "AI interview", need: "",

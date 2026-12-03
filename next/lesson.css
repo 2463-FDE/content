@@ -362,12 +362,13 @@ html:not(.js) .js-only { display: none !important; }
 @keyframes step-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
 @keyframes step-in-back { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
 
-.step-nav { display: grid; gap: 14px; margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--hairline); }
+.step-nav { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--hairline); }
 .lesson[data-mode="scroll"] .step-nav { display: none; }
 .nav-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .nav-row .btn-primary, .nav-row .nav-next { margin-left: auto; }
-.nav-row .btn { max-width: 100%; }
-.nav-row .btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-row { min-width: 0; }
+.nav-row .btn { max-width: 100%; min-width: 0; }
+.nav-row .btn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .deeper-h { font-size: var(--t-small); font-weight: 650; }
 /* Go deeper: optional reading opens in place, under its chapter (Charles, Dec 3). Template: viz/registry.json deep-dive. */
 .deeper { max-width: var(--measure); margin-top: 28px; }
@@ -389,6 +390,13 @@ html:not(.js) .js-only { display: none !important; }
 .deep-dive > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-ctl); }
 .dd-body { padding: 0 0 16px 22px; }
 .dd-body > .prose { margin-top: 4px; }
+/* one click to go deeper: a chapter's single Go deeper holds its topics, each under its own heading, and nothing
+   inside it collapses again (Charles, Dec 3, 5:10 PM) */
+.dd-sep { color: var(--text-muted); font-weight: 400; }
+.dd-sub { margin: 20px 0 6px; font-size: 1.05rem; line-height: 1.35; }
+.dd-body > .dd-sub:first-child { margin-top: 4px; }
+.dd-inset { margin: 0 0 1em; }
+.dd-inset-h { margin: 1.2em 0 0.4em; font-size: var(--t-small); font-weight: 650; }
 @media (max-width: 599px) {
   .deep-dive > summary { flex-wrap: wrap; row-gap: 2px; }
   .dd-m { flex-basis: 100%; padding-left: 26px; }

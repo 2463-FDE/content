@@ -280,9 +280,19 @@ sections.forEach((s, i) => {
       '<h2 id="' + id + '-h" class="step-h">' + s.h2 + "</h2>" +
       '<div class="prose">' + s.html + "</div>" + extra + "</section>";
   } else {
-    steps = lib.addDeepDive(steps, { id: id, fig: s.step, title: s.h2, mins: secMinutes(i), body: s.html, extra: extra });
+    let ddExtra = extra;
+    if (lib.isRewritten("w01d1") && ATLAS[id]) {
+      // one click to go deeper: a Go deeper never links away, so the Mindset Atlas pointer sits in the chapter itself
+      ddExtra = checksIn(QS_IN[id] || []);
+      const at = steps.lastIndexOf("<section "), dv = steps.indexOf('<div class="deeper">', at);
+      const cut = dv >= 0 ? dv : steps.length - "</section>".length;
+      steps = steps.slice(0, cut) + atlasLink(ATLAS[id]) + steps.slice(cut);
+    }
+    steps = lib.addDeepDive(steps, { id: id, fig: s.step, title: s.h2, mins: secMinutes(i), body: s.html, extra: ddExtra });
   }
 });
+// a rewritten day: one click to go deeper under each chapter (lesson-lib oneClick)
+if (lib.isRewritten("w01d1")) steps = lib.oneClick(steps);
 
 const boardLegend = '<div class="nojs-only board-legend"><h3 class="sub-h">What is in the flow</h3><dl class="legend">' + SPEC.nodes.map((n) =>
   "<div><dt>" + esc(n.name) + "</dt><dd>" + esc(n.does) + "</dd>" + (n.fails ? '<dd class="legend-fails">' + esc(n.fails) + "</dd>" : "") + "</div>").join("") +

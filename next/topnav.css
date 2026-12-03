@@ -90,5 +90,19 @@
   }
   .nm .id-badge .id-name { max-width: 9ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+/* Tablet and small laptop: the links stay in one row, so Search keeps only its icon. */
+@media (min-width: 640px) and (max-width: 959px) {
+  .nm .search-btn .lbl, .nm .search-btn kbd { display: none; }
+  .nm .search-btn { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%; border-color: transparent; background: transparent; }
+}
+/* 760-859px: the signed-in links do not fit beside the brand, so they take their own row, as under 760px. */
+@media (min-width: 760px) and (max-width: 859px) {
+  :root:has(.topbar.nm) { --header-h: 96px; }
+  .nm .topbar-in { flex-wrap: wrap; row-gap: 0; }
+  .nm .topbar-in > .brand { min-height: 52px; margin-right: auto; }
+  .nm .topbar-in .search-btn { margin-left: 0; }
+  .nm .topnav { order: 3; flex: 1 0 100%; margin: 0 0 0 -10px; overflow-x: auto; scrollbar-width: none; }
+  .nm .topnav::-webkit-scrollbar { display: none; }
+}
 @media (prefers-reduced-motion: reduce) { .nav-trigger svg.chev, .nm-sheet summary svg.chev { transition: none; } }
 @media print { .nav-menu, .nm-sheet, .menu-btn, .client-icon { display: none !important; } }

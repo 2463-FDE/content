@@ -6,9 +6,9 @@
      drawn from the source and topic), a one-line description, the lesson it touches, a link to the article and Ask.
    - Ask answers from the briefs on this page: it searches every week, cites the stories it used as [1], [2],
      carries their freshness flags, and says so when the archive doesn't cover the question.
-   No network calls. Source links are not on this page yet: Read shows a short note until the brief pipeline's
-   article links are added (follow-up). Lesson links go to the next/ lesson page when it exists (pages.js),
-   otherwise to that week on the curriculum. */
+   No network calls. A story links to its article (its first source's url, https only, new tab, rel=noopener) when
+   the brief data has one; otherwise the headline is plain text and there is no Read link. Lesson links go to the
+   next/ lesson page when it exists (pages.js), otherwise to that week on the curriculum. */
 (function () {
   "use strict";
   /* today on the learner's own clock, as YYYY-MM-DD, so "Coming up" and "passed" move with the calendar */
@@ -87,16 +87,9 @@
   sel.addEventListener("change", function () { state.cw = +sel.value; render(); });
 
   /* ---------- clicks ---------- */
-  var toast = $("#nw-toast"), tt;
   root.addEventListener("click", function (e) {
     var c = e.target.closest("[data-f]");
     if (c) { state[c.getAttribute("data-f")] = c.getAttribute("data-v"); render(); return; }
-    var a = e.target.closest("[data-read]");
-    if (a) {
-      e.preventDefault();
-      toast.textContent = "Article links are coming soon. For now, look for this headline on " + a.getAttribute("data-read") + "'s own site.";
-      toast.hidden = false; clearTimeout(tt); tt = setTimeout(function () { toast.hidden = true; }, 3200);
-    }
   });
   function syncChips() {
     root.querySelectorAll("[data-f]").forEach(function (c) {
@@ -135,23 +128,32 @@
   function meta(it, withOrg) {
     var org = it.sources[0] ? it.sources[0].org : "";
     return '<p class="nw-meta">' + (it.badge === "act_now" ? '<span class="nw-badge" data-b="' + it.badge + '">' + BADGE[it.badge] + "</span>" : "") +
-      (withOrg ? "<span>" + esc(org) + '</span><span aria-hidden="true">·</span>' : "") + "<span>" + SECT[it.section] + '</span><span aria-hidden="true">·</span><time datetime="' + it.published + '">' + md(it.published) + "</time>" +
+      (withOrg ? "<span>" + esc(org) + '</span><span aria-hidden="true">·</span>' : "") + "<span>" + SECT[it.section] + "</span>" + (it.published ? '<span aria-hidden="true">·</span><time datetime="' + it.published + '">' + md(it.published) + "</time>" : "") +
       (it.flags.length ? '<span class="nw-flag" title="' + esc(it.flags.join("; ")) + '">' + esc(it.flags[0]) + "</span>" : "") + "</p>";
   }
   function dateLine(it) {
     var k = nextDate(it);
     return k ? '<p class="nw-due"><time datetime="' + k.date + '">' + md(k.date) + "</time> " + esc(k.label) + ' <span>' + inDays(daysTo(k.date)) + "</span></p>" : "";
   }
+  // The article's own address, used only when it is https with no user name or password; otherwise no link.
+  function srcUrl(it) {
+    var u = it.sources[0] && it.sources[0].url;
+    if (!u) return "";
+    try { var x = new URL(u); return x.protocol === "https:" && !x.username && !x.password ? x.href : ""; } catch (e) { return ""; }
+  }
+  function outLink(href, cls, label, body) {
+    return '<a' + (cls ? ' class="' + cls + '"' : "") + ' href="' + esc(href) + '" target="_blank" rel="noopener"' + (label ? ' aria-label="' + label + '"' : "") + ">" + body + "</a>";
+  }
   function actions(it, big) {
-    var org = it.sources[0] ? it.sources[0].org : "the source";
+    var org = it.sources[0] ? it.sources[0].org : "the source", u = srcUrl(it);
     return '<div class="nw-acts">' +
-      '<a class="nw-read' + (big ? " btn btn-primary" : "") + '" href="#" data-read="' + esc(org) + '"' + (big ? "" : ' aria-label="Read the article on ' + esc(org) + '"') + '>' + (big ? "Read on " + esc(org) : "Read article") + ARROW + "</a>" +
+      (u ? outLink(u, "nw-read" + (big ? " btn btn-primary" : ""), big ? "" : "Read the article on " + esc(org) + " (opens in a new tab)", (big ? "Read on " + esc(org) : "Read article") + ARROW) : "") +
       '<button type="button" class="nw-ask' + (big ? " btn btn-quiet" : "") + '" data-ask-open data-ask-q="' + esc("What does this mean for me: " + it.headline) + '">' + SPARK + "Ask about this</button></div>";
   }
   function card(it) {
     return '<li class="nw-item" data-badge="' + it.badge + '">' + thumb(it) +
       '<div class="nw-body">' + meta(it) +
-      '<h3 class="nw-h"><a href="#" data-read="' + esc(it.sources[0] ? it.sources[0].org : "the source") + '">' + esc(it.headline) + "</a></h3>" +
+      '<h3 class="nw-h">' + (srcUrl(it) ? outLink(srcUrl(it), "", "", esc(it.headline)) : '<span class="nw-ht">' + esc(it.headline) + "</span>") + "</h3>" +
       '<p class="nw-sum">' + esc(dek(it)) + "</p>" + dateLine(it) +
       '<div class="nw-tail">' + placeTag(it) + actions(it, false) + "</div></div></li>";
   }
@@ -237,7 +239,7 @@
   function cite(r, i) {
     var it = r.d.it;
     var first = it.summary.split(/(?<=\.)\s/)[0];
-    return '<li><strong>[' + (i + 1) + "] " + esc(it.headline) + "</strong> <span class=\"nw-ac-m\">" + esc(it.sources[0] ? it.sources[0].org : "") + ", " + md(it.published) + "</span><br>" + esc(first) +
+    return '<li><strong>[' + (i + 1) + "] " + esc(it.headline) + "</strong> <span class=\"nw-ac-m\">" + esc(it.sources[0] ? it.sources[0].org : "") + (it.published ? ", " + md(it.published) : "") + "</span><br>" + esc(first) +
       (it.flags.length ? ' <em>' + esc(it.flags.join("; ")) + ".</em>" : "") +
       (it.links.length ? '<br><span class="nw-ac-m">Touches ' + it.links.map(function (l) { return esc(l.label + " " + l.t); }).join(", ") + "</span>" : "") + "</li>";
   }
