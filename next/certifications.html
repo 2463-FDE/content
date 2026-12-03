@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17191d" media="(prefers-color-scheme: dark)">
+<script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("fde-d:theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="stylesheet" href="shell.css">
+<meta name="fde-shell" content="next">
+<meta name="fde-root" content="../">
+<title>Cloud Paths and Certifications | FDE program</title>
+<meta name="description" content="Pick one cloud and follow it; the other cloud stays as optional comparison.">
+<link rel="stylesheet" href="reading.css">
+</head>
+<body class="rd-page">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar material">
+  <div class="wrap topbar-in">
+    <a class="brand" href="index.html" aria-label="FDE program, curriculum">
+      <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false"><rect x="1" y="1" width="20" height="20" rx="6"/><path d="M7 15.5V6.5h7M7 11h5.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="brand-text">FDE program</span>
+    </a>
+    <nav class="topnav" aria-label="Primary">
+      <a href="index.html">Curriculum</a>
+      <a href="index.html#resources" data-nav="resources" aria-current="true">Resources</a>
+      <a href="client-delivery.html">Client</a>
+      <a href="../market-brief.html" data-nav="news">News</a>
+    </nav>
+    <button type="button" class="search-btn" data-palette-open aria-keyshortcuts="Control+K Meta+K /"><span data-icon="search"></span><span class="lbl">Search</span><kbd>/</kbd></button>
+    <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch theme"></button>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <div class="wrap">
+    <div class="page-head rd-head">
+      <h1>Cloud paths and certifications</h1>
+      <p class="page-sub">Pick one cloud and follow it. Your chosen cloud is your <strong>primary implementation plane</strong>; the
+    other cloud appears as the <strong>comparison substrate</strong> in optional depth. Shared concepts are written
+    once for both paths, and every lesson's required path fits inside <strong>Core 30</strong> on whichever cloud you
+    choose. <strong>Both</strong> shows everything and runs longer.</p>
+      <div class="rd-pathbar"><p class="rd-pathbar-l" id="rd-path-l">Your path</p><fieldset class="rd-seg js-only" data-cloud-switch><legend class="vh">Your cloud path</legend><label><input type="radio" name="cloud" value="aws" checked><span>AWS</span></label><label><input type="radio" name="cloud" value="gcp"><span>GCP</span></label><label><input type="radio" name="cloud" value="both"><span>Both</span></label></fieldset></div>
+    </div>
+    <div class="rd-guide" data-guide="cloud">
+      <div class="rd-side">
+        <div class="rd-progress js-only" aria-hidden="true"><span class="rd-meter"><i></i></span></div>
+        <nav class="rd-rail" aria-label="Cloud path sections"><ol><li><a href="#step-how" data-step-link="step-how"><span class="rd-rail-n num">1</span><span class="rd-rail-t">How the paths work</span></a></li><li><a href="#step-project" data-step-link="step-project"><span class="rd-rail-n num">2</span><span class="rd-rail-t">Project progression</span></a></li><li><a href="#step-handover" data-step-link="step-handover"><span class="rd-rail-n num">3</span><span class="rd-rail-t">Week 6 handover</span><span class="rd-rail-tag">Team</span></a></li><li><a href="#step-lessons" data-step-link="step-lessons"><span class="rd-rail-n num">4</span><span class="rd-rail-t">Lessons with cloud blocks</span></a></li><li><a href="#step-certs" data-step-link="step-certs"><span class="rd-rail-n num">5</span><span class="rd-rail-t">Certifications</span></a></li><li><a href="#step-adjacent" data-step-link="step-adjacent"><span class="rd-rail-n num">6</span><span class="rd-rail-t">Adjacent credentials</span><span class="rd-rail-tag">Optional</span></a></li></ol></nav>
+      </div>
+      <div class="rd-stage">
+<section class="rd-step" id="step-how" data-title="How the paths work" tabindex="-1">
+<h2 id="how-title">How the paths work</h2>
+<ul class="rx-points">
+<li><strong>One cloud is the expected route.</strong> Lessons with provider content show your cloud's block
+      open and the other cloud's block collapsed as an optional comparison. Nothing is removed.</li>
+<li><strong>Core 30 holds per path.</strong> Each lesson publishes one pacing label per cloud, measured on that
+      cloud's required path: reading, one or two interactions, and the check.</li>
+<li><strong>Links keep the path.</strong> Add <code>?cloud=aws</code>, <code>?cloud=gcp</code> or
+      <code>?cloud=both</code> to any lesson link to share a view; it applies to that browser tab and does not change
+      the viewer's saved choice.</li>
+<li><strong>Works without JavaScript.</strong> Every provider block is open and labelled AWS or GCP, and both
+      pacing labels are visible.</li>
+<li><strong>No cloud accounts are used.</strong> Provider labs in this curriculum are in-page simulations and
+      read-only code — nothing is provisioned, billed, or deployed.</li>
+</ul>
+</section>
+<section class="rd-step" id="step-project" data-title="Project progression" tabindex="-1">
+<h2 id="project-title">Project progression by path</h2>
+<div class="rx-table-wrap">
+<table class="rx-table">
+<caption>Primary implementation plane and comparison substrate for each project phase</caption>
+<thead>
+<tr><th scope="col">Phase</th><th data-col="aws" scope="col">AWS path</th><th data-col="gcp" scope="col">GCP path</th></tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">Weeks 1–5, solo project<br/><span class="rx-sub">local-first; cloud use is model APIs</span></th>
+<td data-col="aws">Amazon Bedrock is the model plane. Gemini Enterprise Agent Platform appears as the comparison.</td>
+<td data-col="gcp">Gemini Enterprise Agent Platform is the model plane. Amazon Bedrock appears as the comparison.</td>
+</tr>
+<tr>
+<th scope="row">Weeks 6–10, teams of 2–3<br/><span class="rx-sub">inherits the solo project's decisions and artifacts</span></th>
+<td colspan="2">Each team records <strong>one team-primary cloud</strong> in an ADR at the Week 6 handover.
+            The team implementation, the shared repository, deployment examples, and the required Core-30 work follow
+            that cloud; the other provider is the comparison substrate and optional depth. Members keep their personal AWS,
+            GCP, or Both view for reading — views do not need to match, and a team never splits its primary
+            architecture across clouds. A GCP-primary team does not inherit an AWS-primary topology.</td>
+</tr>
+<tr>
+<th scope="row">Cross-cloud judgement days</th>
+<td colspan="2">Required on both paths: placement, egress, identity federation, and the final
+            workload-placement memo are judgements across two clouds, so they are written once for everyone.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="rx-note">Infrastructure as code stays in its later week; nothing here moves it earlier.</p>
+</section>
+<section class="rd-step" id="step-handover" data-title="Week 6 handover" tabindex="-1">
+<h2 id="team-title">Week 6 handover: negotiate the team-primary cloud</h2>
+<p class="rx-lede">A required team exercise at the Project 2 kickoff. It practises the same skills the curriculum
+    assesses: an architecture decision recorded with lock-vs-defer reasoning, requirements read from the client's
+    request cards (the client's written Project 2 asks — requested feature, constraints, and acceptance criteria),
+    and a position defended with evidence rather than preference.</p>
+<ol class="rd-check rd-check-ol" data-checks="h6">
+<li><label><input data-dig="h6-0" type="checkbox"/><span><strong>Bring your evidence.</strong> Each member states their personal view and what their Project 1 build ran
+      on, with one number — an eval score, a latency, or a cost note from their own work.</span></label></li>
+<li><label><input data-dig="h6-1" type="checkbox"/><span><strong>Read the client constraints.</strong> Separate hard constraints in the request cards from negotiable
+      preferences; a stated client constraint outranks anyone's familiarity.</span></label></li>
+<li><label><input data-dig="h6-2" type="checkbox"/><span><strong>Compare both options.</strong> Fill the options table for AWS and GCP as the team primary, including the
+      cost of re-platforming each member's Project 1 work.</span></label></li>
+<li><label><input data-dig="h6-3" type="checkbox"/><span><strong>Decide one primary.</strong> One cloud for the team implementation, shared repository, deployment
+      examples, and required Core-30 work. No split primary architecture; the other provider stays as comparison.</span></label></li>
+<li><label><input data-dig="h6-4" type="checkbox"/><span><strong>Record it.</strong> Commit a concise ADR using the
+      team-primary cloud ADR template,
+      including the negotiation record, and cite it in the team's first readout.</span></label></li>
+</ol><p class="rd-count num js-only" data-count="h6"></p>
+<p class="rx-note">Curriculum ties: ADRs and lock-vs-defer decisions
+    (<a href="index.html#week-5">Week 5, Day 2</a>), requirements synthesis
+    (<a href="w01d3.html">Week 1, Day 3</a>), and the Project 2 handover that inherits Project 1's decisions.
+    Individual learners keep their own curriculum view; only the team's build follows the recorded cloud.</p>
+</section>
+<section class="rd-step" id="step-lessons" data-title="Lessons with cloud blocks" tabindex="-1">
+<h2 id="lessons-title">Lessons with AWS and GCP blocks</h2>
+<ul class="rx-lessons" id="provider-pages">
+<li><a href="index.html">Week 1, Day 2 — Model selection &amp; API patterns</a></li>
+<li><a href="index.html">Week 1, Day 4 — Token optimization &amp; guardrails</a></li>
+<li><a href="index.html">Week 2, Day 2 — Embeddings &amp; vector stores</a></li>
+<li><a href="index.html">Week 2, Day 3 — Retrieval strategies</a></li>
+<li><a href="index.html">Week 3, Day 2 — Tools &amp; MCP</a></li>
+<li><a href="index.html">Week 3, Day 3 — Agent framework landscape</a></li>
+<li><a href="index.html">Week 3, Day 4 — Agent memory</a></li>
+<li><a href="index.html">Week 3, Day 5 — Production single agent and tracing</a></li>
+<li><a href="index.html">Week 4, Day 3 — Multi-agent framework landscape</a></li>
+<li><a href="index.html">Week 4, Day 4 — Knowledge graphs &amp; Cypher</a></li>
+<li><a href="index.html">Week 9, Day 3: Governance, compliance, and federated trust</a></li>
+<li><a href="index.html">Week 9, Day 4: Security audit, red team, and guardrail normalization</a></li>
+<li><a href="index.html">Week 9, Day 5: Hardening package and certification decision</a></li>
+<li><a href="index.html">Week 10, Day 1: Rollout and workload-placement memo</a></li>
+<li><a href="index.html">Week 10, Day 5: Handoff and cloud-placement defense</a></li>
+</ul>
+</section>
+<section class="rd-step" id="step-certs" data-title="Certifications" tabindex="-1">
+<h2>Certifications</h2>
+<p class="rd-note">Shows the certification for your path. Each domain lists the lessons that teach it.</p>
+<div data-col="aws"><p class="rd-lede">Aligned to AWS&#x27;s Professional generative-AI certification. Each objective lists the live
+    lessons that teach it.</p><article class="rd-cert" data-col="aws"><h3>AWS Certified Generative AI Developer – Professional</h3><p class="rd-note">180 min, 75 questions (65 scored), 300 USD, pass 750/1000</p><p class="rd-links"><a href="https://aws.amazon.com/certification/certified-generative-ai-developer-professional/" target="_blank" rel="noopener">Certification page</a> <a href="https://docs.aws.amazon.com/aws-certification/latest/ai-professional-01/ai-professional-01.html" target="_blank" rel="noopener">Official exam guide</a></p><details class="rd-dom"><summary><span class="rd-dom-t">Foundation Model Integration, Data Management, and Compliance</span><span class="rd-dom-m"><span class="rd-wbar" aria-hidden="true"><i style="--w:31%"></i></span><span class="num">31% of the exam</span><span class="num">6 of 6 taught</span></span></summary><ol class="rd-objs"><li><span class="rd-obj-id num">1.1</span> Analyze requirements and design GenAI solutions<span class='rd-obj-l'><a href="w01d3.html">Week 1, Day 3</a></span></li><li><span class="rd-obj-id num">1.2</span> Select and configure FMs<span class='rd-obj-l'><a href="w01d2.html">Week 1, Day 2</a>, <a href="w01d1.html">Week 1, Day 1</a>, <a href="w02d2.html">Week 2, Day 2</a></span></li><li><span class="rd-obj-id num">1.3</span> Implement data validation and processing pipelines for FM consumption<span class='rd-obj-l'><a href="w02d1.html">Week 2, Day 1</a></span></li><li><span class="rd-obj-id num">1.4</span> Design and implement vector store solutions<span class='rd-obj-l'><a href="w02d2.html">Week 2, Day 2</a>, <a href="w02d5.html">Week 2, Day 5</a>, <a href="w02d2.html">Week 2, Day 2</a></span></li><li><span class="rd-obj-id num">1.5</span> Design retrieval mechanisms for FM augmentation<span class='rd-obj-l'><a href="w02d1.html">Week 2, Day 1</a>, <a href="w02d2.html">Week 2, Day 2</a>, <a href="w02d3.html">Week 2, Day 3</a>, <a href="w02d3.html">Week 2, Day 3</a></span></li><li><span class="rd-obj-id num">1.6</span> Implement prompt engineering strategies and governance for FM interactions<span class='rd-obj-l'><a href="w01d3.html">Week 1, Day 3</a>, <a href="w01d4.html">Week 1, Day 4</a></span></li></ol></details><details class="rd-dom"><summary><span class="rd-dom-t">Implementation and Integration</span><span class="rd-dom-m"><span class="rd-wbar" aria-hidden="true"><i style="--w:26%"></i></span><span class="num">26% of the exam</span><span class="num">5 of 5 taught</span></span></summary><ol class="rd-objs"><li><span class="rd-obj-id num">2.1</span> Implement agentic AI solutions and tool integrations<span class='rd-obj-l'><a href="index.html#week-3">Week 3, Day 1</a>, <a href="index.html#week-3">Week 3, Day 2</a>, <a href="index.html#week-3">Week 3, Day 5</a>, <a href="index.html#week-3">Week 3, Day 2</a>, <a href="index.html#week-3">Week 3, Day 3</a>, <a href="index.html#week-3">Week 3, Day 4</a>, <a href="index.html#week-4">Week 4, Day 3</a></span></li><li><span class="rd-obj-id num">2.2</span> Implement model deployment strategies<span class='rd-obj-l'><a href="w01d2.html">Week 1, Day 2</a>, <a href="w01d2.html">Week 1, Day 2</a>, <a href="index.html#week-4">Week 4, Day 3</a>, <a href="index.html#week-10">Week 10, Day 1</a></span></li><li><span class="rd-obj-id num">2.3</span> Design and implement enterprise integration architectures<span class='rd-obj-l'><a href="index.html#week-3">Week 3, Day 2</a>, <a href="index.html#week-6">Week 6, Day 1</a>, <a href="index.html#week-6">Week 6, Day 4</a>, <a href="index.html#week-3">Week 3, Day 2</a>, <a href="index.html#week-4">Week 4, Day 4</a></span></li><li><span class="rd-obj-id num">2.4</span> Implement FM API integrations<span class='rd-obj-l'><a href="w01d2.html">Week 1, Day 2</a>, <a href="w01d2.html">Week 1, Day 2</a>, <a href="w01d5.html">Week 1, Day 5</a></span></li><li><span class="rd-obj-id num">2.5</span> Implement application integration patterns and development tools<span class='rd-obj-l'><a href="w01d1.html">Week 1, Day 1</a>, <a href="index.html#week-3">Week 3, Day 3</a></span></li></ol></details><details class="rd-dom"><summary><span class="rd-dom-t">AI Safety, Security, and Governance</span><span class="rd-dom-m"><span class="rd-wbar" aria-hidden="true"><i style="--w:20%"></i></span><span class="num">20% of the exam</span><span class="num">4 of 4 taught</span></span></summary><ol class="rd-objs"><li><span class="rd-obj-id num">3.1</span> Implement input and output safety controls<span class='rd-obj-l'><a href="w01d4.html">Week 1, Day 4</a>, <a href="w01d4.html">Week 1, Day 4</a>, <a href="index.html#week-8">Week 8, Day 2</a>, <a href="index.html#week-9">Week 9, Day 4</a></span></li><li><span class="rd-obj-id num">3.2</span> Implement data security and privacy controls<span class='rd-obj-l'><a href="index.html#week-8">Week 8, Day 4</a>, <a href="index.html#week-3">Week 3, Day 4</a>, <a href="index.html#week-4">Week 4, Day 4</a>, <a href="index.html#week-9">Week 9, Day 3</a>, <a href="index.html#week-9">Week 9, Day 4</a></span></li><li><span class="rd-obj-id num">3.3</span> Implement AI governance and compliance mechanisms<span class='rd-obj-l'><a href="index.html#week-8">Week 8, Day 4</a>, <a href="index.html#week-9">Week 9, Day 3</a>, <a href="index.html#week-9">Week 9, Day 5</a></span></li><li><span class="rd-obj-id num">3.4</span> Implement responsible AI principles<span class='rd-obj-l'><a href="index.html#week-8">Week 8, Day 4</a>, <a href="index.html#week-9">Week 9, Day 5</a></span></li></ol></details><details class="rd-dom"><summary><span class="rd-dom-t">Operational Efficiency and Optimization for GenAI Applications</span><span class="rd-dom-m"><span class="rd-wbar" aria-hidden="true"><i style="--w:12%"></i></span><span class="num">12% of the exam</span><span class="num">3 of 3 taught</span></span></summary><ol class="rd-objs"><li><span class="rd-obj-id num">4.1</span> Implement cost optimization and resource efficiency strategies<span class='rd-obj-l'><a href="w01d4.html">Week 1, Day 4</a>, <a href="index.html#week-10">Week 10, Day 1</a>, <a href="index.html#week-10">Week 10, Day 5</a></span></li><li><span class="rd-obj-id num">4.2</span> Optimize application performance<span class='rd-obj-l'><a href="w01d2.html">Week 1, Day 2</a>, <a href="w01d2.html">Week 1, Day 2</a></span></li><li><span class="rd-obj-id num">4.3</span> Implement monitoring systems for GenAI applications<span class='rd-obj-l'><a href="index.html#week-7">Week 7, Day 1</a>, <a href="index.html#week-7">Week 7, Day 4</a>, <a href="index.html#week-3">Week 3, Day 5</a></span></li></ol></details><details class="rd-dom"><summary><span class="rd-dom-t">Testing, Validation, and Troubleshooting</span><span class="rd-dom-m"><span class="rd-wbar" aria-hidden="true"><i style="--w:11%"></i></span><span class="num">11% of the exam</span><span class="num">2 of 2 taught</span></span></summary><ol class="rd-objs"><li><span class="rd-obj-id num">5.1</span> Implement evaluation systems for GenAI<span class='rd-obj-l'><a href="w02d4.html">Week 2, Day 4</a>, <a href="index.html#week-7">Week 7, Day 2</a></span></li><li><span class="rd-obj-id num">5.2</span> Troubleshoot GenAI applications<span class='rd-obj-l'><a href="w02d4.html">Week 2, Day 4</a>, <a href="index.html#week-7">Week 7, Day 1</a></span></li></ol></details></article></div>
+<div data-col="gcp"><p class="rd-lede">Aligned to Google&#x27;s AI Professional Certificate. Each of its courses lists the live lessons
+    that teach the same theme.</p><p class="rd-callout"><strong>What this certificate is.</strong> A Google career certificate
+    for using AI at work — "no previous experience is required" — taught through Gemini, Gemini Notebook, Gemini in
+    Google Workspace, and Google AI Studio, with 20+ hands-on activities and graded assessments. It is not an exam and
+    publishes no domains or weights. This program covers the overlapping themes at engineering depth; three of its courses
+    (content creation; data analysis in Sheets; app deployment) have no lesson here. Google's page lists eight courses but also says
+    seven; the list below follows the eight named courses.</p><article class="rd-cert" data-col="gcp"><h3>Google AI Professional Certificate</h3><p class="rd-note">20+ hands-on activities and graded assessments, self-paced, about an hour per module, US$49/month subscription in the U.S. and Canada, on Coursera, Google Skills, and Udemy</p><p class="rd-links"><a href="https://grow.google/enroll-certificates/ai-professional-certificate-mid/" target="_blank" rel="noopener">Certification page</a></p><details class="rd-dom"><summary><span class="rd-dom-t">AI Fundamentals</span><span class="rd-dom-m"><span class="num">1 of 1 taught</span></span></summary><ol class="rd-objs"><li><span class="rd-obj-id num">1</span> AI Fundamentals<span class='rd-obj-l'><a href="w01d1.html">Week 1, Day 1</a>, <a href="w01d3.html">Week 1, Day 3</a></span></li></ol></details><details class="rd-dom"><summary><span class="rd-dom-t">AI for Brainstorming and Planning</span><span class="rd-dom-m"><span class="num">1 of 1 taught</span></span></summary><ol class="rd-objs"><li><span class="rd-obj-id num">2</span> AI for Brainstorming and Planning<span class='rd-obj-l'><a href="w01d3.html">Week 1, Day 3</a></span></li></ol></details><details class="rd-dom"><summary><span class="rd-dom-t">AI for Research and Insights</span><span class="rd-dom-m"><span class="num">1 of 1 taught</span></span></summary><ol class="rd-objs"><li><span class="rd-obj-id num">3</span> AI for Research and Insights<span class='rd-obj-l'><a href="w02d1.html">Week 2, Day 1</a>, <a href="index.html#week-4">Week 4, Day 3</a></span></li></ol></details><details class="rd-dom"><summary><span class="rd-dom-t">AI for Writing and Communicating</span><span class="rd-dom-m"><span class="num">1 of 1 taught</span></span></summary><ol class="rd-objs"><li><span class="rd-obj-id num">4</span> AI for Writing and Communicating<span class='rd-obj-l'><a href="w01d3.html">Week 1, Day 3</a>, <a href="index.html#week-6">Week 6, Day 5</a></span></li></ol></details><details class="rd-dom"><summary><span class="rd-dom-t">AI for Content Creation</span><span class="rd-dom-m"><span class="num">0 of 1 taught</span></span></summary><ol class="rd-objs"><li><span class="rd-obj-id num">5</span> AI for Content Creation<span class='rd-obj-l'>No lesson yet</span></li></ol></details><details class="rd-dom"><summary><span class="rd-dom-t">AI for Data Analysis</span><span class="rd-dom-m"><span class="num">0 of 1 taught</span></span></summary><ol class="rd-objs"><li><span class="rd-obj-id num">6</span> AI for Data Analysis<span class='rd-obj-l'>No lesson yet</span></li></ol></details><details class="rd-dom"><summary><span class="rd-dom-t">AI for App Building</span><span class="rd-dom-m"><span class="num">1 of 1 taught</span></span></summary><ol class="rd-objs"><li><span class="rd-obj-id num">7</span> AI for App Building<span class='rd-obj-l'><a href="w01d1.html">Week 1, Day 1</a></span></li></ol></details><details class="rd-dom"><summary><span class="rd-dom-t">AI for App Deployment</span><span class="rd-dom-m"><span class="num">0 of 1 taught</span></span></summary><ol class="rd-objs"><li><span class="rd-obj-id num">8</span> AI for App Deployment<span class='rd-obj-l'>No lesson yet</span></li></ol></details></article></div>
+</section>
+<section class="rd-step" id="step-adjacent" data-title="Adjacent credentials" tabindex="-1">
+<h2 id="adjacent-title">Adjacent credentials (optional)</h2>
+<ul class="rx-lessons" id="cert-adjacent">
+<li><a href="https://aws.amazon.com/certification/certified-machine-learning-engineer-associate/" target="_blank" rel="noopener">AWS Certified Machine Learning Engineer – Associate</a></li>
+<li><a href="https://cloud.google.com/learn/certification/generative-ai-leader" target="_blank" rel="noopener">Google Cloud Generative AI Leader</a></li>
+</ul>
+</section>
+        <div class="rd-pager js-only"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap"><p>FDE program.</p><p><a class="linkish" href="index.html#resources">All resources</a></p></div>
+</footer>
+<p class="vh" id="rd-live" aria-live="polite"></p>
+
+<script src="data.js"></script>
+<script src="pages.js"></script>
+<script src="shell.js"></script>
+<script src="reading.js"></script>
+</body>
+</html>

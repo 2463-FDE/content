@@ -50,10 +50,35 @@ test("focus, reduced motion and print are handled", () => {
   assert.match(read("ask.css"), /prefers-reduced-motion:\s*reduce/);
 });
 
+// Outside source links a learner clicks are allowed in pages (Charles, Dec 3: "Yes, allow source links"), but only
+// as a plain <a href="https://..."> that opens in a new tab with rel="noopener". Anything else that names an outside
+// address (a script, a style, a fetch, a link without those attributes) still fails the test below.
+const OUTSIDE_LINK = /<a\s[^>]*>/g;
+const isOutsideSourceLink = (tag) =>
+  /\shref="https:\/\/[^"\s<>]+"/.test(tag) && /\starget="_blank"/.test(tag) && /\srel="[^"]*\bnoopener\b[^"]*"/.test(tag) &&
+  (tag.match(/https?:\/\//g) || []).length === 1;
+const withoutSourceLinks = (html) => html.replace(OUTSIDE_LINK, (tag) => (isOutsideSourceLink(tag) ? "<a>" : tag));
+
+test("outside source links pass only as new-tab, noopener anchors", () => {
+  const ok = '<a href="https://en.wikipedia.org/wiki/Planning_fallacy" target="_blank" rel="noopener">Planning fallacy</a>';
+  assert.doesNotMatch(withoutSourceLinks(ok), /https?:\/\//, "a new-tab noopener source link is allowed");
+  for (const bad of [
+    '<a href="https://example.org/x">no new tab</a>',
+    '<a href="https://example.org/x" target="_blank">no rel</a>',
+    '<a href="https://example.org/x" rel="noopener">no target</a>',
+    '<a href="http://example.org/x" target="_blank" rel="noopener">plain http</a>',
+    '<a href="https://example.org/x" target="_blank" rel="noopener" data-x="https://two.example">two addresses</a>',
+    '<script src="https://example.org/x.js"></script>',
+    '<link rel="stylesheet" href="https://example.org/x.css">',
+    '<img src="https://example.org/x.png" alt="">',
+  ]) assert.match(withoutSourceLinks(bad), /https?:\/\//, "still caught: " + bad);
+});
+
 test("no outside hosts and no network calls beyond same-folder files", () => {
   for (const f of files) {
     // the one outside host allowed is where the day videos are hosted, named in tools/media.json
-    const s = read(f).replace(/http:\/\/www\.w3\.org\/[^"']*/g, "").split(mediaBase || "\u0000").join("");
+    let s = read(f).replace(/http:\/\/www\.w3\.org\/[^"']*/g, "").split(mediaBase || "\u0000").join("");
+    if (f.endsWith(".html")) s = withoutSourceLinks(s);
     assert.doesNotMatch(s, /https?:\/\//, f + " names an outside address");
     assert.doesNotMatch(s, /XMLHttpRequest|WebSocket|sendBeacon|EventSource/, f + " opens a network channel");
   }

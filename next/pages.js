@@ -36,5 +36,13 @@ window.PAGES = [
   { file: "alt-research-example.html", group: "Delivery", title: "Alternative research, worked example", need: "",
     when: "", purpose: "A full worked example of an alternative-research brief: the shape and depth expected before you write your own." },
   { file: "system-design.html", group: "Interview prep", title: "System design challenge", need: "required",
-    when: "Weekly, released Tuesday", purpose: "One system-design challenge a week, tied to the curriculum, defended in the AI interview." }
+    when: "Weekly, released Tuesday", purpose: "One system-design challenge a week, tied to the curriculum, defended in the AI interview." },
+  { file: "estimating-delivery.html", group: "Delivery", title: "Estimating delivery", need: "",
+    when: "", purpose: "Size a whole feature with Claude, turn it into a date you hand a client, and carry the right buffer." },
+  { file: "alt-research.html", group: "Delivery", title: "Alternative research", need: "required",
+    when: "Every Wednesday, presented Friday", purpose: "Research the alternatives in the week's content space and defend a recommendation against real constraints." },
+  { file: "certifications.html", group: "Delivery", title: "Cloud paths and certifications", need: "",
+    when: "", purpose: "Pick one cloud and follow it: how the paths work, the lessons with cloud blocks, and the certifications." },
+  { file: "atlas.html", group: "Think and reflect", title: "FDE mindset atlas", need: "",
+    when: "", purpose: "A map of the FDE mindset: open a branch, then read a node's notes and their sources." }
 ];
