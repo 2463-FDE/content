@@ -79,7 +79,7 @@ const DAYS = {
     next: { label: "Day 5: GraphRAG model review", href: "w05d5.html", note: "Week 5, Friday. In the new design." } }, WEEK5),
   w05d5: Object.assign({ week: 5, day: 5, weekday: "Friday", short: "GraphRAG model review",
     video: "Review the Graph Model and Defend the GraphRAG Service", boards: GRAPH_BOARD("review"),
-    next: { label: "Week 6, Day 1: Kafka foundations and event-driven judgement", href: "../weeks/w06/w06d1.html", note: "Week 6, Monday. On the current site." } }, WEEK5),
+    next: { label: "Week 6, Day 1: Kafka foundations and event-driven judgement", href: "index.html#week-6", note: "Week 6, Monday. Opens soon on the curriculum page." } }, WEEK5),
 };
 /* The day's concept ids (the source lesson's fde-concepts meta): the end-of-day summary is graded against them. */
 const conceptsOf = (html) => ((html.match(/<meta\s+name="fde-concepts"\s+content="([^"]*)"/) || [])[1] || "").split(",").map((s) => s.trim()).filter((s) => /^[a-z0-9-]+$/.test(s)).join(",");

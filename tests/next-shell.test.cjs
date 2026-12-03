@@ -194,7 +194,7 @@ test("Week 5 uses the shared templates, its decision labs and the week's one flo
       assert.ok(fs.existsSync(path.join(dir, r[1].split("?")[0])), id + ": " + r[1] + " exists");
     }
   }
-  assert.match(read("w05d5.html"), /class="next" href="\.\.\/weeks\/w06\/w06d1\.html"[\s\S]*?On the current site/, "Week 5 Day 5 leads to Week 6 Day 1 on the current site");
+  assert.match(read("w05d5.html"), /class="next" href="index\.html#week-6"[\s\S]*?Opens soon/, "Week 5 Day 5 leads to Week 6 on the curriculum page, not the old site");
   const pagesSrc = read("pages.js");
   for (const [id] of W5) assert.match(pagesSrc, new RegExp('file: "' + id + '\\.html"'), id + " is in pages.js");
 });
