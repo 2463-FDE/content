@@ -48,7 +48,7 @@ test("the top bar is the curriculum page's, with Client as the current page", ()
   assert.match(mine, /<a href="client-delivery\.html" aria-current="page">Client<\/a>/);
   assert.match(mine, /<a href="index\.html">Curriculum<\/a>/);
   assert.match(mine, /<a href="index\.html#resources" data-nav="resources">Resources<\/a>/);
-  assert.match(mine, /<a href="\.\.\/market-brief\.html" data-nav="news">News<\/a>/);
+  assert.match(mine, /<a href="news\.html" data-nav="news">News<\/a>/);
   assert.equal((mine.match(/aria-current/g) || []).length, 1);
   assert.match(theirs, /<a href="client-delivery\.html">Client<\/a>/, "the curriculum page's Client link opens the new page");
   const bar = (s) => /<header class="topbar material">[\s\S]*?<nav/.exec(s)[0];
@@ -63,7 +63,7 @@ test("no link in next/ points at the old client page or an old lesson", () => {
   }
   for (const f of OWN) assert.doesNotMatch(read(f), /\.\.\/weeks\//, f + " links to an old lesson");
   const back = [...page.matchAll(/href="\.\.\/([^"#?]+)/g)].map((m) => m[1]);
-  for (const href of back) assert.ok(["market-brief.html", "persona-communications.html"].includes(href), "old page linked: " + href);
+  for (const href of back) assert.ok(["persona-communications.html"].includes(href), "old page linked: " + href);
 });
 
 test("the lessons link the client ask to that week's packet in the new page", () => {

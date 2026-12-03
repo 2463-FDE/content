@@ -71,20 +71,48 @@ const DEMO_ATTR = ["data-q", "data-a", "data-snippet"];
 // the Week 2 retrieval demos (next/viz/rag.js): their settings are short keywords, so anything else is dropped
 const RAG_DEMOS = ["ix-chunk", "ix-sim", "ix-retrieve", "ix-dims", "ix-precision", "ix-faith", "ix-ragas"];
 const RAG_ATTR = ["data-doc", "data-overlap", "data-strategy", "data-mode", "data-scenario"];
-// Week 3 practice pieces the new design doesn't draw yet: each leaves a note that points to the current lesson
-const LATER_DEMOS = { "ix-agent": "The live agent you can run and steer here needs a signed-in session, so it stays on",
-  "ix-mcp": "The tool inspector practice stays on", "ix-transport": "The transport viewer practice stays on",
-  "ix-consent": "The consent gate practice stays on", "ix-handoff": "The handoff practice stays on",
-  "ix-frameworks": "The framework picker practice stays on", "ix-compress": "The compaction practice stays on",
-  "ix-paging": "The memory paging practice stays on" };
+// Week 3 practice pieces the new design doesn't draw yet: each leaves a placeholder note on this page.
+// Nothing under next/ links to the current site's pages, so a note names the piece and says it is coming.
+const LATER_DEMOS = { "ix-agent": "The live agent you can run and steer here", "ix-mcp": "The tool inspector practice",
+  "ix-transport": "The transport viewer practice", "ix-consent": "The consent gate practice", "ix-handoff": "The handoff practice",
+  "ix-frameworks": "The framework picker practice", "ix-compress": "The compaction practice", "ix-paging": "The memory paging practice" };
+const soon = (what) => '<p class="slot-note">' + what + " is coming to this page.</p>";
 
-/* ctx: { from: "weeks/w01/d2.html", modals: {id: node}, current: "../weeks/w01/d2.html", inPre } */
+/* ctx: { from: "weeks/w01/d2.html", modals: {id: node}, inPre } */
+/* A link inside the current site: only pages that have a next/ version keep their link; the rest become text, so
+   nothing under next/ links back to the current site. */
+function nextPage(abs) {
+  let m;
+  if ((m = /^weeks\/w01\/d([1-5])\.html$/.exec(abs))) return "w01d" + m[1] + ".html";
+  if ((m = /^weeks\/w(\d\d)\/w\1d([1-5])\.html$/.exec(abs))) return "w" + m[1] + "d" + m[2] + ".html";
+  return { "weeks/w01/survey.html": "survey.html", "market-brief.html": "news.html", "atlas/index.html": "atlas.html", "atlas": "atlas.html",
+    "index.html": "index.html", "alt-research.html": "alt-research.html", "system-design.html": "system-design.html",
+    "coding-prep.html": "coding-prep.html", "persona-communications.html": "persona-communications.html" }[abs] || null;
+}
 function rebase(href, ctx) {
   if (!href || /^(javascript|data|vbscript):/i.test(href.trim())) return null;
   if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith("//")) return null; // outside the staged site: text only
   if (href.startsWith("#")) return null; // an anchor on the old page: no target here
-  const abs = path.posix.normalize(path.posix.join(path.posix.dirname(ctx.from), href));
-  return path.posix.relative("next", abs);
+  const abs = path.posix.normalize(path.posix.join(path.posix.dirname(ctx.from), href.replace(/[?#].*$/, ""))).replace(/\/$/, "");
+  if (abs.startsWith("next/")) return path.posix.relative("next", abs);
+  return nextPage(abs);
+}
+/* the day's Sources section, as a list: outside https links open in a new tab, everything else is text */
+function sources(html, from) {
+  const root = parse(html);
+  const sec = first(root, (x) => has(x, "reading-sources"));
+  if (!sec) return [];
+  const ctx = { from, modals: {} };
+  return all(sec, (x) => x.tag === "li").map((li) => li.children.map((c) => {
+    if (c.tag === "a") {
+      let u = null;
+      try { u = new URL(decode(c.attrs.href || "")); } catch (e) { /* not a full address */ }
+      const text = kids(c, ctx).trim();
+      return u && u.protocol === "https:" && !u.username && !u.password
+        ? '<a href="' + escAttr(u.href) + '" target="_blank" rel="noopener">' + text + "</a>" : text;
+    }
+    return xf(c, ctx);
+  }).join("").replace(/\s+/g, " ").trim()).filter(Boolean);
 }
 
 function kids(n, ctx) {
@@ -164,10 +192,53 @@ function xf(n, ctx) {
     return '<div class="' + rag + '"' + RAG_ATTR.filter((a) => /^[a-z0-9]{1,24}$/.test(n.attrs[a] || ""))
       .map((a) => " " + a + '="' + n.attrs[a] + '"').join("") + "></div>";
   }
+  // MAP (Week 5): div.w5-lab, a one-pick decision whose answer and feedback live in the week's script (ctx.lab),
+  // -> the shared single-choice practice, div.ix-cloud; without ctx.lab it leaves a placeholder note
+  if (has(n, "w5-lab")) {
+    const legend = first(n, (x) => x.tag === "legend");
+    const opts = all(n, (x) => x.tag === "label").map((l) => ({ input: first(l, (x) => x.tag === "input"), text: textOf(l).replace(/\s+/g, " ").trim() }));
+    const lab = ctx.lab;
+    if (!lab || !legend || !opts.length || !opts.some((o) => o.input && o.input.attrs.value === lab.answer))
+      return soon("This decision practice");
+    const k = first(n, (x) => has(x, "ix-k"));
+    const kick = k ? textOf(k).replace(/^.*·\s*/, "").trim() : "";
+    return '<div class="ix-cloud">' + (kick ? '<p class="ix-cloud-k">' + escText(kick) + "</p>" : "") +
+      '<p class="ix-cloud-q">' + kids(legend, ctx).replace(/\s+/g, " ").trim() + '</p><ol class="ix-cloud-options">' +
+      opts.map((o) => "<li" + (o.input && o.input.attrs.value === lab.answer ? " data-correct" : "") + ' data-why="' + escAttr(lab.feedback) + '">' + escText(o.text) + "</li>").join("") +
+      "</ol></div>";
+  }
+  // MAP (Week 5): figure.fde-diagram is a hand-drawn SVG, which is not carried over: its caption stays, with a pointer
+  if (tag === "figure" && has(n, "fde-diagram")) {
+    const cap = first(n, (x) => x.tag === "figcaption");
+    return '<p class="slot-note">' + (cap ? kids(cap, ctx).trim() + " " : "") + "The drawn figure is coming to this page.</p>";
+  }
+  // MAP: div.core-practice (Week 4 on) is a static "pick, then reveal" check: its fieldset becomes the question and a
+  // list of the choices (the inputs are dropped), and its details the reveal
+  if (has(n, "core-practice")) {
+    return n.children.filter((x) => x.tag).map((x) => {
+      if (x.tag !== "fieldset") return xf(x, ctx);
+      const lg = first(x, (y) => y.tag === "legend");
+      const opts = all(x, (y) => y.tag === "label").map((l) => "<li>" + kids(l, ctx).trim() + "</li>").join("");
+      return (lg ? "<p><b>" + kids(lg, ctx).trim() + "</b></p>" : "") + (opts ? "<ul>" + opts + "</ul>" : "");
+    }).join("");
+  }
+  // MAP: div.lesson-activity-host (Week 4 on): the interactive activity needs the current site's script, so only its
+  // static path (details.activity-fallback) comes over, as a details.more, with a pointer to the interactive version
+  if (has(n, "lesson-activity-host")) {
+    const fb = first(n, (x) => x.tag === "details" && has(x, "activity-fallback"));
+    if (!fb) return "";
+    const sum = first(fb, (x) => x.tag === "summary");
+    const title = sum ? kids(sum, ctx).replace(/\s*·\s*static path\s*$/i, "").replace(/^\s*Required practice\s*·\s*/i, "Required practice: ").trim() : "Required practice";
+    return '<details class="more"><summary>' + title + '</summary><div class="more-body">' +
+      kids({ children: fb.children.filter((x) => x !== sum) }, ctx) +
+      soon("The interactive version of this practice") + "</div></details>";
+  }
+  // MAP: div.ix-checkpoint (Week 4) is the crash-and-resume simulator, a script of the current site's own
+  if (has(n, "ix-checkpoint")) return soon("The crash-and-resume simulator");
   const later = Object.keys(LATER_DEMOS).find((d) => c.includes(d));
-  if (later) return '<p class="slot-note">' + escText(LATER_DEMOS[later]) + ' <a href="' + ctx.current + '">the current lesson</a> for now.</p>';
+  if (later) return soon(escText(LATER_DEMOS[later]));
   // MAP: div.ix-run is the live call, which needs the signed-in backend the new site doesn't have yet
-  if (has(n, "ix-run")) return '<p class="slot-note">The live try-it here needs a signed-in session, so it stays on <a href="' + ctx.current + '">the current lesson</a> for now.</p>';
+  if (has(n, "ix-run")) return soon("The live try-it, which runs a real call once you are signed in,");
   if (has(n, "ix-cloud")) {
     return '<div class="ix-cloud">' + kids(n, ctx) + "</div>";
   }
@@ -216,7 +287,9 @@ const clean = (nodes, ctx) => kids({ children: nodes }, ctx).replace(/\s+(<\/(p|
 
 /* ---------- reading one lesson ---------- */
 function runData(src, name, html) {
-  const m = html.match(new RegExp("window\\." + name + "\\s*=\\s*[\\[{][\\s\\S]*?\\n[\\]}];"));
+  // the data block either closes on a line of its own, or (Week 4 on) sits on one line
+  const m = html.match(new RegExp("window\\." + name + "\\s*=\\s*[\\[{][\\s\\S]*?\\n[\\]}];")) ||
+    html.match(new RegExp("window\\." + name + "\\s*=\\s*[\\[{].*[\\]}];[ \\t]*$", "m"));
   if (!m) return null;
   const ctx = { window: {} };
   vm.createContext(ctx);
@@ -224,6 +297,8 @@ function runData(src, name, html) {
   return JSON.parse(JSON.stringify(ctx.window[name]));
 }
 
+/* opts (optional): data a week keeps in its own script rather than in the page, as Week 5 does
+   (assets/js/curriculum-week5.js): { quiz, diagrams, lab: { answer, feedback } }, and depthSteps (see below) */
 /* opts.optionalDepth: steps inside a <details class="deep" data-core="optional"> wrapper are optional depth, as the
    current lesson shows them (Week 3 on; Weeks 1 and 2 keep their pages as built). */
 function readLesson(html, from, current, opts) {
@@ -231,7 +306,7 @@ function readLesson(html, from, current, opts) {
   const root = parse(html);
   const modals = {};
   for (const m of all(root, (x) => has(x, "modal-overlay") && x.attrs.id)) modals[m.attrs.id] = m;
-  const ctx = { from, modals, current };
+  const ctx = { from, modals, lab: opts.lab || null };
   const main = first(root, (x) => x.tag === "main") || root;
   const lede = first(main, (x) => has(x, "lede"));
   const h1 = lede && first(lede, (x) => x.tag === "h1");
@@ -244,6 +319,11 @@ function readLesson(html, from, current, opts) {
   (function walk(n, inOpt) {
     for (const c of n.children || []) {
       if (!c.tag) continue;
+      // Week 4 on: a required practice between steps belongs to the step before it
+      if (has(c, "lesson-activity-host") && seq.length && seq[seq.length - 1].kind === "step") {
+        seq[seq.length - 1].html += clean([c], ctx);
+        continue;
+      }
       // Week 3 on: a section.source-bridge is a short required brief between steps (a comparison, a lab, a milestone)
       if (c.tag === "section" && has(c, "source-bridge")) {
         const h = first(c, (x) => x.tag === "h2");
@@ -253,6 +333,18 @@ function readLesson(html, from, current, opts) {
       } else if (has(c, "w1-core-brief")) {
         const h = first(c, (x) => x.tag === "h2");
         seq.push({ kind: "brief", h: h ? clean(h.children, ctx) : "", html: clean(c.children.filter((x) => x !== h), ctx) });
+      } else if (has(c, "lesson-activity-host") || c.tag === "figure" && has(c, "fde-diagram")) {
+        // a practice or figure between two steps belongs to the step before it
+        const last = seq.filter((x) => x.kind === "step").pop();
+        if (last) last.html += clean([c], ctx);
+      } else if (opts.depthSteps && c.tag === "details" && has(c, "deep") && c.attrs["data-step"] === undefined && seq.some((x) => x.kind === "step")) {
+        // opts.depthSteps (Week 5): optional depth blocks after the steps, outside any step, each become a "Go deeper"
+        // step on the last part. Off by default, so earlier weeks' pages stay as they were built.
+        const last = seq.filter((x) => x.kind === "step").pop();
+        const sum = c.children.find((x) => x.tag === "summary");
+        seq.push({ kind: "step", part: last.part, step: last.step, optional: true, extra: false, tag: "",
+          h: sum ? SUMMARY_TRIM(clean(sum.children, ctx)).replace(/\s*·\s*optional depth\s*$/i, "") : "Go deeper",
+          html: clean(c.children.filter((x) => x !== sum), ctx) });
       } else if (has(c, "step") && c.attrs["data-step"] !== undefined) {
         const sum = c.tag === "details" ? c.children.find((x) => x.tag === "summary") : null;
         const tagEl = first(c, (x) => has(x, "tag"));
@@ -281,15 +373,22 @@ function readLesson(html, from, current, opts) {
   // Week 2 on: the project's step for the day (aside.project-progress) and the milestone close (section.project-closure)
   const prog = first(main, (x) => has(x, "project-progress"));
   const progB = prog && first(prog, (x) => x.tag === "b");
-  const progress = prog ? { label: progB ? textOf(progB).replace(/\s+/g, " ").trim() : "Project progress",
+  let progress = prog ? { label: progB ? textOf(progB).replace(/\s+/g, " ").trim() : "Project progress",
     html: clean(prog.children.filter((x) => x !== progB), ctx) } : null;
+  // Week 5: the project line is p.project-context in the lede, led by a <strong>
+  const pctx = !prog && lede && first(lede, (x) => has(x, "project-context"));
+  if (pctx) {
+    const lead = first(pctx, (x) => x.tag === "strong" || x.tag === "b");
+    progress = { label: lead ? textOf(lead).replace(/\s+/g, " ").replace(/\.\s*$/, "").trim() : "Project",
+      html: "<p>" + clean(pctx.children.filter((x) => x !== lead), ctx) + "</p>" };
+  }
   const closures = all(main, (x) => has(x, "project-closure")).map((c) => {
     const h = first(c, (x) => x.tag === "h2");
     return { h: h ? clean(h.children, ctx) : "Milestone", html: clean(c.children.filter((x) => x !== h), ctx) };
   });
 
   let diagrams = runData(html, "DIAGRAMS", html);
-  if (!diagrams) { const one = runData(html, "DIAGRAM", html); diagrams = one ? [one] : []; }
+  if (!diagrams) { const one = runData(html, "DIAGRAM", html); diagrams = one ? [one] : (opts.diagrams || []); }
   return {
     title: h1 ? textOf(h1).replace(/\s+/g, " ").trim() : "",
     subtitle: metaSpans[1] ? textOf(metaSpans[1]).trim() : "",
@@ -299,9 +398,25 @@ function readLesson(html, from, current, opts) {
     goals: listItems((x) => has(x, "goals-list")),
     deliverable: listItems((x) => has(x, "deliv-list")),
     deepDives, progress, closures,
-    quiz: runData(html, "QUIZ", html),
+    quiz: runData(html, "QUIZ", html) || opts.quiz || null,
+    sources: sources(html, from),
     diagrams: diagrams.filter((d) => !/check your understanding/i.test(d.title || "")),
   };
 }
 
-module.exports = { parse, all, first, has, textOf, decode, escText, escAttr, xf, clean, inlineClean, readLesson };
+
+/* A "Go deeper" block opens in place under the chapter it belongs to (Charles, Dec 3): it is written into the end of
+   its parent chapter's section as a <details class="deep-dive">, never as a step of its own. html must end with the
+   parent's </section>; the first deep dive opens a "Go deeper, optional" list, later ones join it. */
+function addDeepDive(html, d) {
+  const END = "</section>", LIST_END = "</div></section>";
+  if (!html.endsWith(END)) throw new Error("a deep dive (" + d.id + ") has no chapter before it");
+  const dd = '<details class="deep-dive" id="' + d.id + '" data-fig="' + d.fig + '"><summary><span class="dd-t">' + d.title +
+    '</span><span class="dd-m">' + (d.kind || "Go deeper") + ', <span class="num">about ' + d.mins + " min</span></span></summary>" +
+    '<div class="dd-body"><div class="prose">' + d.body + "</div>" + (d.extra || "") + "</div></details>";
+  const last = html.slice(html.lastIndexOf("<section "));
+  if (last.includes('<div class="deeper">')) return html.slice(0, -LIST_END.length) + dd + LIST_END;
+  return html.slice(0, -END.length) + '<div class="deeper"><h3 class="deeper-h">Go deeper, optional</h3>' + dd + "</div>" + END;
+}
+
+module.exports = { addDeepDive, sources, parse, all, first, has, textOf, decode, escText, escAttr, xf, clean, inlineClean, readLesson };

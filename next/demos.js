@@ -5,7 +5,7 @@
      <div class="ix-predict" data-q data-a></div>              make a call, then compare with the answer
      <div class="ix-cost"></div>                               cost per call, day and month from token counts and prices
      <div class="ix-retry"></div>                              a flaky call retried with capped backoff and full jitter
-     <div class="ix-cloud" data-cloud> q, ol > li[data-correct][data-why], details.reveal </div>   pick an answer, see why
+     <div class="ix-cloud" data-cloud> p.ix-cloud-k?, q, ol > li[data-correct][data-why], details.reveal </div>   pick an answer, see why
    Numbers and rules match assets/js/interactive.js, so the current lessons and the new design teach the same thing.
    Without JavaScript the boxes stay empty and the prose around them still reads whole. */
 (function () {
@@ -134,6 +134,9 @@
     var k = document.createElement("p");
     k.className = "demo-k";
     k.innerHTML = "Practice <span>Read the provider&rsquo;s answer</span>";
+    // a practice can name its own kind in p.ix-cloud-k (Week 5's decision labs), shown as text
+    var own = el.querySelector(".ix-cloud-k");
+    if (own) { k.querySelector("span").textContent = own.textContent.trim(); own.remove(); }
     el.insertBefore(k, el.firstChild);
     var items = Array.prototype.slice.call(list.children);
     var fs = document.createElement("fieldset");
