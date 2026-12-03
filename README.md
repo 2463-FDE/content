@@ -2,7 +2,7 @@
 
 Reading content + live diagrams + comprehension checks for the **2463-FDE Forward Deployed Engineer** 10-week program. Served as a GitHub Pages site.
 
-**Live:** https://2463-fde.github.io/content/
+**Live:** https://fde-program.github.io/content/
 
 Learners pick an **AWS · GCP · Both** path on the hub (shareable as `?cloud=aws|gcp|both`); `certifications.html` maps each path to its certification target. Design and authoring contract: [`docs/cloud-paths.md`](docs/cloud-paths.md).
 
