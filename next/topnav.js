@@ -10,12 +10,11 @@
 (function () {
   "use strict";
   if (window.FDE_TOPNAV_READY) return;
-  var ROOT = (document.querySelector('meta[name="fde-root"]') || {}).content || "../";
   var RUN = String(window.FDE_RUN_URL || "").replace(/\/$/, "");
   var PHONE = window.matchMedia ? window.matchMedia("(max-width: 639px)") : { matches: false, addEventListener: function () {} };
   var REFRESH_MS = 60000;
 
-  // The program pages, grouped. Paths are from the site root (ROOT is "../" inside next/).
+  // The program pages, grouped. Every one is a page in next/, beside this file.
   var RES = [
     { h: "Delivery", items: [
       ["Estimating delivery", "estimating-delivery.html", "Sizing work you can stand behind"],
@@ -23,16 +22,16 @@
       ["Persona communications", "persona-communications.html", "Practise talking to each kind of stakeholder"]
     ] },
     { h: "Interview prep", items: [
-      ["AI interview", "gauntlet.html", "Interview and system design practice"],
+      ["AI interview", "ai-interview.html", "Interview and system design practice"],
       ["System design", "system-design.html", "The weekly design challenge"],
       ["Coding prep", "coding-prep.html", "Practice problems for the coding round"],
       ["Cloud paths and certifications", "certifications.html", "Which certifications fit your path"]
     ] },
     { h: "Think and reflect", items: [
-      ["Mindset atlas", "atlas/index.html", "How an FDE thinks through a client problem"],
+      ["Mindset atlas", "atlas.html", "How an FDE thinks through a client problem"],
       ["Alternative research", "alt-research.html", "Other tools and approaches worth knowing"],
       ["FDE insights", "fde-insights.html", "Your weekly self-assessment"],
-      ["Weekly feedback", "weeks/w01/survey.html", "Tell us how the week went"]
+      ["Weekly feedback", "survey.html", "Tell us how the week went"]
     ] }
   ];
   var RES_COUNT = RES.reduce(function (n, c) { return n + c.items.length; }, 0);
@@ -78,7 +77,7 @@
     RES.forEach(function (col) {
       var c = el("div", "nm-col");
       c.appendChild(el("h3", null, col.h));
-      col.items.forEach(function (it) { c.appendChild(link("nm-item", ROOT + it[1], it[0], it[2])); });
+      col.items.forEach(function (it) { c.appendChild(link("nm-item", it[1], it[0], it[2])); });
       p.appendChild(c);
     });
     var foot = el("div", "nm-foot");
@@ -149,7 +148,7 @@
     if (key === "client") clientItems(true).forEach(function (n) { g.appendChild(n); });
     else RES.forEach(function (col) {
       g.appendChild(el("h3", null, col.h));
-      col.items.forEach(function (it) { g.appendChild(link("nm-item", ROOT + it[1], it[0])); });
+      col.items.forEach(function (it) { g.appendChild(link("nm-item", it[1], it[0])); });
     });
     d.appendChild(g);
     return d;
