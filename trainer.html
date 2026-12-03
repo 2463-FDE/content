@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trainer Dashboard | 2463-FDE</title>
 <link rel="stylesheet" href="assets/css/style.css?v=20261202-2">
+<link rel="stylesheet" href="assets/css/trainer-desk.css?v=20261203">
 <script src="assets/js/theme.js"></script>
 <style>
   /* ---- trainer page (reuses site design language) ---- */
@@ -128,6 +129,7 @@
 <script src="assets/js/roster.js?v=20260706"></script>
 <script src="assets/js/auth.js"></script>
 <script src="assets/js/trainer-ui.js"></script>
+<script src="assets/js/trainer-desk.js?v=20261203"></script>
 <script>
 /* Trainer-only login management. auth.js gates the page (shows the access-code
    overlay if logged out); this script then checks the resolved role. Only a
@@ -174,16 +176,18 @@
     app.innerHTML =
       '<div class="tr-wrap tr-wide">' +
         '<div class="tr-hero">' +
-          '<h1>Trainer · <b>Dashboard</b></h1>' +
-          '<p>Cohort progress and weekly reports, plus login management — all in one place.</p>' +
+          '<h1>Trainer · <b>Desk</b></h1>' +
+          '<p>Who is on pace, who needs you, and the tools to help them, for one cohort at a time.</p>' +
         '</div>' +
+        '<section class="tr-card tr-desk" id="tr-desk" aria-labelledby="dk-title"><p class="tr-msg">Loading the pace map…</p></section>' +
         '<section class="tr-card tr-curriculum" data-curriculum-surface aria-labelledby="tr-run-title">' +
           '<div><h2 id="tr-run-title">Run the accepted Week 1–10 map</h2><p><span data-client-name>Client curriculum</span> · Batch <b data-batch-value>loading</b> · Week 1 is launch-ready from the authoritative v3 source. The next-batch number is not provided and is not configured. Week 5 solo Juniper Vale Mutual insurance Neo4j/context engineering · Week 6 Morrowfield payments team handover + Kafka · Week 7 Terraform + Ansible &amp; AI CI/CD · Week 8 AI Observability, SRE &amp; Reliability Guardrails.</p></div>' +
           '<div class="tr-curriculum-actions"><a href="index.html#trainer-start">Open launchpad</a><a href="weeks/w01/d1.html">Start Week 1</a><a href="weeks/w01/d2.html">Tuesday</a><a href="weeks/w01/d3.html">Wednesday</a><a href="weeks/w01/d4.html">Thursday</a><a href="weeks/w01/d5.html">Friday readout</a><a href="weeks/w01/survey.html">Feedback form</a><a href="weeks/w02/w02d5.html">Demo RAG evidence</a><a href="weeks/w03/w03d5.html">Demo traced agent</a><a href="weeks/w04/w04d5.html">Demo architecture defense</a><a href="weeks/w05/w05d1.html">Demo Neo4j</a><a href="weeks/w06/w06d1.html">Demo team handover + Kafka</a><a href="weeks/w07/w07d1.html">Demo IaC controls</a><a href="weeks/w08/w08d1.html">Demo reliability</a><a href="weeks/w09/w09d1.html">Demo hardening</a><a href="weeks/w10/w10d5.html">Demo showcase</a></div>' +
         '</section>' +
         '<div class="tr-tabs" role="tablist" aria-label="Trainer dashboard sections">' +
-          '<button class="tr-tab on" id="tab-reports" role="tab" aria-selected="true" aria-controls="panel-reports" data-tab="reports" tabindex="0" type="button">Reports</button>' +
+          '<button class="tr-tab on" id="tab-reports" role="tab" aria-selected="true" aria-controls="panel-reports" data-tab="reports" tabindex="0" type="button">Roster</button>' +
           '<button class="tr-tab" id="tab-logins" role="tab" aria-selected="false" aria-controls="panel-logins" data-tab="logins" tabindex="-1" type="button">Logins</button>' +
+          '<button class="tr-tab" id="tab-admin" role="tab" aria-selected="false" aria-controls="panel-admin" data-tab="admin" tabindex="-1" type="button">Admin</button>' +
         '</div>' +
         // ----- Reports panel -----
         '<div class="tr-tabpanel" id="panel-reports" role="tabpanel" aria-labelledby="tab-reports" data-panel="reports">' +
@@ -255,6 +259,9 @@
             '<div id="rv-msg" class="tr-msg">Nothing revoked.</div>' +
             '<table class="tr-list" id="rv-tbl" style="display:none"><thead><tr><th>Name</th><th>Role</th><th>Revoked</th><th></th></tr></thead><tbody id="rv-body"></tbody></table>' +
           '</div>' +
+        '</div>' +
+        // ----- Admin panel -----
+        '<div class="tr-tabpanel" id="panel-admin" role="tabpanel" aria-labelledby="tab-admin" data-panel="admin" hidden>' +
           '<div class="tr-card">' +
             '<h2>Roll back reading progress</h2>' +
             '<p class="tr-sub">Progress is saved once a day. Rolling back one learner keeps a copy of what it replaced, so you can undo it from the same list.</p>' +
@@ -297,6 +304,7 @@
     // tab switching follows the ARIA tabs pattern: one tab stop, arrow/Home/End
     // movement, and selection synchronized with the visible panel.
     window.FDETrainerUI.bindTabs(app);
+    mountDesk();
     document.getElementById("f-go").addEventListener("click", addLogin);
     document.getElementById("c-go").addEventListener("click", addCohort);
     document.getElementById("c-num").addEventListener("input", event => {
@@ -318,6 +326,50 @@
     document.getElementById("au-load").addEventListener("click", loadAudit);
     // Cohorts load first so the add-login + filter selects are populated before use.
     loadCohorts().then(() => { loadList(); loadOverview(); });
+  }
+
+  // ---- trainer desk (assets/js/trainer-desk.js): pace map, Needs you, learner dialog ----
+  let OV_TODAY = "";
+  function showTab(name, target) {
+    const tab = document.getElementById("tab-" + name);
+    if (tab) window.FDETrainerUI.activateTab(app, tab, false);
+    const el = target && document.getElementById(target);
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: "start", behavior: "smooth" });
+  }
+  function selectValue(sel, value) {
+    if (!sel || !Array.from(sel.options || []).some(o => o.value === value)) return false;
+    sel.value = value; return true;
+  }
+  function mountDesk() {
+    const el = document.getElementById("tr-desk");
+    if (!el || !window.FDETrainerDesk) { if (el) el.remove(); return; }
+    window.FDETrainerDesk.mount(el, {
+      api: async function (path, opts) {
+        const r = await fetch(RUN + path, Object.assign({ headers: authHeaders() }, opts || {}));
+        let data = null; try { data = await r.json(); } catch (e) { /* empty body */ }
+        return { ok: !!(r.ok && data && data.ok), status: r.status, data };
+      },
+      reloadCohorts: loadCohorts,
+      roster: function (cohort) {
+        if (selectValue(document.getElementById("ov-cohort"), cohort)) renderOverview();
+        showTab("reports", "tab-reports");
+      },
+      report: function (id) {
+        const sel = document.getElementById("rep-name");
+        if (!selectValue(sel, id) && selectValue(document.getElementById("ov-cohort"), "__all")) { renderOverview(); selectValue(sel, id); }
+        showTab("reports", "rep-body");
+        viewReport(id);
+      },
+      snaps: function (id) {
+        selectValue(document.getElementById("sn-who"), id);
+        showTab("admin", "sn-who");
+        loadSnapshots(id);
+      },
+      login: function () { showTab("logins", "list-msg"); }
+    });
+  }
+  function deskUpdate() {
+    if (window.FDETrainerDesk && document.getElementById("tr-desk")) window.FDETrainerDesk.update({ learners: OV_LEARNERS, cohorts: COHORTS, today: OV_TODAY });
   }
 
   // ---- cohorts ----
@@ -342,6 +394,7 @@
     const bc = document.getElementById("bk-cohort");
     if (bc) { const cur = bc.value || ""; bc.innerHTML = cohortOptions(cur, {}); }
     renderCohortList();
+    deskUpdate();
   }
 
   function renderCohortList() {
@@ -414,7 +467,9 @@
       const data = await r.json();
       if (!(r.ok && data && data.ok)) { msg.textContent = r.status === 403 ? "Your trainer session has expired. Sign in again to view the roster." : "The roster could not be loaded. Your curriculum links still work; try Refresh again."; return; }
       OV_LEARNERS = data.learners || [];
+      OV_TODAY = data.today || "";
       renderOverview();
+      deskUpdate();
     } catch (e) {
       msg.textContent = "Roster service is temporarily unavailable. Your changes were not saved. Check your connection and try again.";
     }
@@ -452,7 +507,7 @@
         : (l.weeklyInterviewDone
             ? '<span class="tr-pill mastered">✓</span>'
             : '<span class="tr-pill notmastered">due</span>');
-      return '<tr><td class="who">' + esc(l.name) + '</td>' +
+      return '<tr><td class="who"><button type="button" class="ov-who" data-open="' + esc(l.id) + '">' + esc(l.name) + '</button></td>' +
         '<td>' + cohortPill(l.cohort) + '</td>' +
         '<td><span class="tr-pill role">' + esc(l.role) + '</span></td>' +
         '<td class="num">' + days + '</td>' +
@@ -463,6 +518,9 @@
         '<td>' + mastery + '</td>' +
         '<td>' + weak + '</td></tr>';
     }).join("");
+    body.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => {
+      if (window.FDETrainerDesk) window.FDETrainerDesk.openLearner(b.getAttribute("data-open"), b);
+    }));
     msg.style.display = "none"; tbl.style.display = "table";
     count.textContent = rows.length + " of " + OV_LEARNERS.length + " shown";
     // Report picker follows the same filter (learners in the shown cohort only).
