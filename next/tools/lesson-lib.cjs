@@ -158,6 +158,29 @@ function xf(n, ctx) {
     return '<div class="' + rag + '"' + RAG_ATTR.filter((a) => /^[a-z0-9]{1,24}$/.test(n.attrs[a] || ""))
       .map((a) => " " + a + '="' + n.attrs[a] + '"').join("") + "></div>";
   }
+  // MAP: div.core-practice (Week 4 on) is a static "pick, then reveal" check: its fieldset becomes the question and a
+  // list of the choices (the inputs are dropped), and its details the reveal
+  if (has(n, "core-practice")) {
+    return n.children.filter((x) => x.tag).map((x) => {
+      if (x.tag !== "fieldset") return xf(x, ctx);
+      const lg = first(x, (y) => y.tag === "legend");
+      const opts = all(x, (y) => y.tag === "label").map((l) => "<li>" + kids(l, ctx).trim() + "</li>").join("");
+      return (lg ? "<p><b>" + kids(lg, ctx).trim() + "</b></p>" : "") + (opts ? "<ul>" + opts + "</ul>" : "");
+    }).join("");
+  }
+  // MAP: div.lesson-activity-host (Week 4 on): the interactive activity needs the current site's script, so only its
+  // static path (details.activity-fallback) comes over, as a details.more, with a pointer to the interactive version
+  if (has(n, "lesson-activity-host")) {
+    const fb = first(n, (x) => x.tag === "details" && has(x, "activity-fallback"));
+    if (!fb) return "";
+    const sum = first(fb, (x) => x.tag === "summary");
+    const title = sum ? kids(sum, ctx).replace(/\s*·\s*static path\s*$/i, "").replace(/^\s*Required practice\s*·\s*/i, "Required practice: ").trim() : "Required practice";
+    return '<details class="more"><summary>' + title + '</summary><div class="more-body">' +
+      kids({ children: fb.children.filter((x) => x !== sum) }, ctx) +
+      '<p class="slot-note">The interactive version of this practice stays on <a href="' + ctx.current + '">the current lesson</a> for now.</p></div></details>';
+  }
+  // MAP: div.ix-checkpoint (Week 4) is the crash-and-resume simulator, a script of the current site's own
+  if (has(n, "ix-checkpoint")) return '<p class="slot-note">The crash-and-resume simulator stays on <a href="' + ctx.current + '">the current lesson</a> for now.</p>';
   // MAP: div.ix-run is the live call, which needs the signed-in backend the new site doesn't have yet
   if (has(n, "ix-run")) return '<p class="slot-note">The live try-it here needs a signed-in session, so it stays on <a href="' + ctx.current + '">the current lesson</a> for now.</p>';
   if (has(n, "ix-cloud")) {
@@ -208,7 +231,9 @@ const clean = (nodes, ctx) => kids({ children: nodes }, ctx).replace(/\s+(<\/(p|
 
 /* ---------- reading one lesson ---------- */
 function runData(src, name, html) {
-  const m = html.match(new RegExp("window\\." + name + "\\s*=\\s*[\\[{][\\s\\S]*?\\n[\\]}];"));
+  // the data block either closes on a line of its own, or (Week 4 on) sits on one line
+  const m = html.match(new RegExp("window\\." + name + "\\s*=\\s*[\\[{][\\s\\S]*?\\n[\\]}];")) ||
+    html.match(new RegExp("window\\." + name + "\\s*=\\s*[\\[{].*[\\]}];[ \\t]*$", "m"));
   if (!m) return null;
   const ctx = { window: {} };
   vm.createContext(ctx);
@@ -216,7 +241,8 @@ function runData(src, name, html) {
   return JSON.parse(JSON.stringify(ctx.window[name]));
 }
 
-function readLesson(html, from, current) {
+/* opts.deepSteps (Week 4 on): steps inside an optional depth (details.deep) are optional too. Weeks 1 and 2 leave it off. */
+function readLesson(html, from, current, opts) {
   const root = parse(html);
   const modals = {};
   for (const m of all(root, (x) => has(x, "modal-overlay") && x.attrs.id)) modals[m.attrs.id] = m;
@@ -230,9 +256,14 @@ function readLesson(html, from, current) {
 
   // reading order: part briefs and steps, as they come
   const seq = [];
-  (function walk(n) {
+  (function walk(n, inDeep) {
     for (const c of n.children || []) {
       if (!c.tag) continue;
+      // Week 4 on: a practice or a short core section between steps belongs to the step before it
+      if ((has(c, "lesson-activity-host") || has(c, "source-bridge")) && seq.length && seq[seq.length - 1].kind === "step") {
+        seq[seq.length - 1].html += clean([c], ctx);
+        continue;
+      }
       if (has(c, "w1-core-brief")) {
         const h = first(c, (x) => x.tag === "h2");
         seq.push({ kind: "brief", h: h ? clean(h.children, ctx) : "", html: clean(c.children.filter((x) => x !== h), ctx) });
@@ -244,13 +275,13 @@ function readLesson(html, from, current) {
         const strip = (nodes) => nodes.map((x) => x.tag && has(x, "w1-optional-body") ? { tag: "div", attrs: {}, children: x.children.filter((y) => y !== h2) } : x).filter((x) => x !== h2);
         seq.push({
           kind: "step", part: +(c.attrs["data-diagram"] || 0), step: +c.attrs["data-step"],
-          optional: has(c, "deep") || has(c, "w1-optional"), extra: has(c, "extra"),
+          optional: !!inDeep || has(c, "deep") || has(c, "w1-optional"), extra: has(c, "extra"),
           tag: tagEl ? textOf(tagEl).trim() : "", h: h2 ? clean(h2.children, ctx) : (sum ? SUMMARY_TRIM(clean(sum.children, ctx)) : ""),
           html: clean(strip(body), ctx),
         });
-      } else walk(c);
+      } else walk(c, inDeep || !!(opts && opts.deepSteps && c.tag === "details" && has(c, "deep")));
     }
-  })(main);
+  })(main, false);
 
   const goals = modals["goals-modal"];
   const listItems = (sel) => goals ? all(goals, sel).flatMap((ul) => ul.children.filter((x) => x.tag === "li").map((li) => clean(li.children, ctx))) : [];

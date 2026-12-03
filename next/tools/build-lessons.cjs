@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /* Builds the redesigned lessons after Week 1 Day 1: next/w01d2.html to next/w01d5.html, next/w02d1.html to
-   next/w02d5.html, and their -data.js files.
+   next/w02d5.html, next/w04d1.html to next/w04d5.html, and their -data.js files.
    Run from the repository root:  node next/tools/build-lessons.cjs          (write the files)
                                   node next/tools/build-lessons.cjs --check  (exit 1 if any is out of date)
                                   node next/tools/build-lessons.cjs w01d3    (one day only)
 
-   One source of truth, as for Day 1: each page is rebuilt from the current lesson (weeks/w01/dN.html, weeks/w02/w02dN.html) every time,
+   One source of truth, as for Day 1: each page is rebuilt from the current lesson (weeks/w01/dN.html, weeks/w0N/w0NdN.html) every time,
    through next/tools/lesson-lib.cjs, which keeps only clean, known markup. The layout is next/tools/lesson.tpl.html,
    shared with Day 1. What a day adds is listed in DAYS below; the shared visual templates it uses are listed in
    next/viz/registry.json. Day 1 keeps its own builder (build-w01d1.cjs) because its window figure is hand-made. */
@@ -25,9 +25,13 @@ const WEEK1 = Object.assign({ weekTitle: "Production LLM Engineering on Bedrock 
 const WEEK2 = Object.assign({ weekTitle: "RAG & Knowledge Retrieval", rag: true }, PROJECT);
 /* Week 2 shares one flow, the RAG pipeline the Week 2 videos play; each day opens on its own run. */
 const RAG_BOARD = (start) => [{ spec: "w02-rag-pipeline.js", name: "The RAG pipeline", start }];
+const WEEK4 = Object.assign({ weekTitle: "Multi-Agent Systems & Architecture Defense", deepSteps: true }, PROJECT, { phase: "Agentic Systems" });
+/* Week 4 shares one flow, the claims triage flow split into agents; each day opens on its own run. */
+const TEAM_BOARD = (start) => [{ spec: "w04-multi-agent-triage.js", name: "The multi-agent triage flow", start }];
 /* One entry per day. boards: the flow specs for the Flow tab (start: the run a shared flow opens on).
    next: where the page's "Next day" card goes. video: the title the day's video carries.
-   rag: the day uses the Week 2 retrieval demos (next/viz/rag.js). */
+   rag: the day uses the Week 2 retrieval demos (next/viz/rag.js). deepSteps: steps inside the lesson's optional depth
+   (details.deep) stay optional, outside Core 30 (Week 4). */
 const DAYS = {
   w01d2: Object.assign({ week: 1, day: 2, weekday: "Tuesday", short: "Model selection & API patterns",
     video: "Model Selection & API Patterns",
@@ -60,6 +64,21 @@ const DAYS = {
   w02d5: Object.assign({ week: 2, day: 5, weekday: "Friday", short: "The RAG eval harness, end to end",
     video: "RAG Eval Harness + End-to-End", boards: RAG_BOARD("harness"),
     next: { label: "Week 3, Day 1: Agent architectures & the ReAct loop", href: "../weeks/w03/w03d1.html", note: "Week 3, Monday. Still in the current design." } }, WEEK2),
+  w04d1: Object.assign({ week: 4, day: 1, weekday: "Monday", short: "Multi-agent orchestration patterns",
+    video: "Multi-Agent Orchestration Patterns", boards: TEAM_BOARD("handoff"),
+    next: { label: "Day 2: LangGraph state & persistence", href: "w04d2.html", note: "Week 4, Tuesday. In the new design." } }, WEEK4),
+  w04d2: Object.assign({ week: 4, day: 2, weekday: "Tuesday", short: "LangGraph state & persistence",
+    video: "LangGraph State & Persistence", boards: TEAM_BOARD("resume"),
+    next: { label: "Day 3: Multi-agent framework landscape", href: "w04d3.html", note: "Week 4, Wednesday. In the new design." } }, WEEK4),
+  w04d3: Object.assign({ week: 4, day: 3, weekday: "Wednesday", short: "Multi-agent framework landscape",
+    video: "Multi-Agent Framework Landscape", boards: TEAM_BOARD("port"),
+    next: { label: "Day 4: Operating multi-agent systems", href: "w04d4.html", note: "Week 4, Thursday. In the new design." } }, WEEK4),
+  w04d4: Object.assign({ week: 4, day: 4, weekday: "Thursday", short: "Operating multi-agent systems",
+    video: "Operating Multi-Agent Systems", boards: TEAM_BOARD("fanout"),
+    next: { label: "Day 5: Multi-agent architecture defense", href: "w04d5.html", note: "Week 4, Friday. In the new design." } }, WEEK4),
+  w04d5: Object.assign({ week: 4, day: 5, weekday: "Friday", short: "Multi-agent architecture defense",
+    video: "Multi-Agent Architecture Defense", boards: TEAM_BOARD("defend"),
+    next: { label: "Week 5, Day 1: Property-graph domain model", href: "w05d1.html", note: "Week 5, Monday. In the new design." } }, WEEK4),
 };
 const srcOf = (D) => D.week === 1 ? "weeks/w01/d" + D.day + ".html" : "weeks/w0" + D.week + "/w0" + D.week + "d" + D.day + ".html";
 
@@ -138,7 +157,7 @@ function build(id) {
   const src = srcOf(D);
   const dayN = (D.week - 1) * 5 + D.day;
   const current = "../" + src;
-  const R = lib.readLesson(read(src), src, current);
+  const R = lib.readLesson(read(src), src, current, { deepSteps: D.deepSteps });
   if (!R.title || !R.seq.length || !R.quiz) throw new Error(src + ": could not read the lesson");
   // sanitize the diagram data: plain strings and numbers only, as the step diagram draws text, never markup
   const diagrams = JSON.parse(JSON.stringify(R.diagrams, (k, v) => typeof v === "string" ? v.replace(/<[^>]+>/g, "") : v));

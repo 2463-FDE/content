@@ -26,5 +26,15 @@ window.PAGES = [
   { file: "w02d4.html", group: "Curriculum", title: "Week 2, Day 4: RAG evaluation", need: "required",
     when: "Week 2, Thursday", purpose: "Score retrieval and generation separately, and name the failure point." },
   { file: "w02d5.html", group: "Curriculum", title: "Week 2, Day 5: The RAG eval harness, end to end", need: "required",
-    when: "Week 2, Friday", purpose: "Wire the pipeline end to end and prove a change helped with a harness run." }
+    when: "Week 2, Friday", purpose: "Wire the pipeline end to end and prove a change helped with a harness run." },
+  { file: "w04d1.html", group: "Curriculum", title: "Week 4, Day 1: Multi-agent orchestration patterns", need: "required",
+    when: "Week 4, Monday", purpose: "Decide when a split earns its agents, route handoffs, and keep writes single-threaded." },
+  { file: "w04d2.html", group: "Curriculum", title: "Week 4, Day 2: LangGraph state & persistence", need: "required",
+    when: "Week 4, Tuesday", purpose: "Make a run survive a crash and wait for a human, with a checkpointer and a thread id." },
+  { file: "w04d3.html", group: "Curriculum", title: "Week 4, Day 3: Multi-agent framework landscape", need: "required",
+    when: "Week 4, Wednesday", purpose: "Compare LangGraph, CrewAI and Agent Framework on how much of the routing you can see." },
+  { file: "w04d4.html", group: "Curriculum", title: "Week 4, Day 4: Operating multi-agent systems", need: "required",
+    when: "Week 4, Thursday", purpose: "Bound fan-out, cost, approval and tracing in an operable decision sheet." },
+  { file: "w04d5.html", group: "Curriculum", title: "Week 4, Day 5: Multi-agent architecture defense", need: "required",
+    when: "Week 4, Friday", purpose: "Trace one scenario end to end and defend why each agent exists, with evidence." }
 ];
