@@ -412,11 +412,11 @@
     var flowEl = $("#iv-flow");
     var FLOWS = {
       interview: { steps: ["Customize", "Questions", "Scoring", "Results"], at: { lobby: 0, question: 1, scoring: 2, results: 3 } },
-      design: { steps: ["Track", "Scope and design", "Explain", "Adapt", "Results"], at: { track: 0, design: 1, explain: 2, reviewing: 3, adapt: 3, dresults: 4 } },
+      design: { steps: ["Track", "Scope and design", "Explain", "Adapt", "Results"], at: { track: 0, scen: 0, design: 1, explain: 2, reviewing: 3, adapt: 3, dresults: 4 } },
       collab: { steps: ["Pick material", "Chat", "Feedback"], at: { collab: 0, cchat: 1, cresults: 2 } }
     };
     var iv = { week: 1, days: [], cum: false, count: 10, qi: 0, qs: [], recs: [], id: null, queue: null, done: null };
-    var sd = { track: null, start: 0, end: 0, asks: [], explain: "", follow: "" };
+    var sd = { track: null, pick: null, clar: [] };
     var cb = { week: 1, days: [], id: null, who: "", left: 0, canFinish: false, closed: false, busy: false, log: [], res: null };
     var timers = [];
     function clearTimers() { timers.forEach(function (t) { clearInterval(t); clearTimeout(t); }); timers = []; }
@@ -424,11 +424,13 @@
     var curRec = null;
     function show(name) {
       clearTimers();
+      unmountEx();
       if (curRec) { try { curRec.stop(); } catch (e) { /* already stopped */ } curRec = null; }
       hush();
       var el = screen(name);
       if (RENDER[name]) RENDER[name](el);
-      $$(".iv-screen", root).forEach(function (s) { s.hidden = s !== el; });
+      // a drawn screen is drawn again each time it opens, so empty the one being left: no second #iv-ans behind it
+      $$(".iv-screen", root).forEach(function (s) { if (s !== el && !s.hidden && RENDER[s.getAttribute("data-screen")]) s.innerHTML = ""; s.hidden = s !== el; });
       if (!reduced()) enter(el, "fwd");
       var flow = null;
       Object.keys(FLOWS).forEach(function (k) { if (name in FLOWS[k].at) flow = FLOWS[k]; });
@@ -443,9 +445,71 @@
     root.addEventListener("click", function (e) {
       var b = e.target.closest("[data-mode],[data-track],[data-show]"); if (!b) return;
       if (b.hasAttribute("data-mode")) { var m = b.getAttribute("data-mode"); show(m === "interview" ? "lobby" : m === "design" ? "track" : "collab"); }
-      else if (b.hasAttribute("data-track")) { sd = { track: b.getAttribute("data-track"), start: Date.now(), end: 0, asks: [], explain: "", follow: "" }; show("design"); }
+      else if (b.hasAttribute("data-track")) { sd = { track: b.getAttribute("data-track"), pick: null, clar: [] }; show("scen"); }
       else show(b.getAttribute("data-show"));
     });
+    /* the drawing canvas: React, ReactDOM and Excalidraw are served from this site (assets/vendor/, each with a SOURCE.md)
+       and load only when a design session opens */
+    var exLoad = null;
+    function loadEx() {
+      if (window.ExcalidrawLib && window.React && window.ReactDOM) return Promise.resolve();
+      if (exLoad) return exLoad;
+      var base = new URL("../assets/vendor/", document.baseURI).href;
+      window.EXCALIDRAW_ASSET_PATH = base + "excalidraw/0.17.6/";
+      function one(src) {
+        return new Promise(function (res, rej) {
+          var s = document.createElement("script"); s.src = base + src; s.onload = res; s.onerror = rej; document.head.appendChild(s);
+        });
+      }
+      exLoad = one("react/18.2.0/react.production.min.js").then(function () { return one("react-dom/18.2.0/react-dom.production.min.js"); })
+        .then(function () { return one("excalidraw/0.17.6/excalidraw.production.min.js"); })
+        .then(function () { if (!(window.ExcalidrawLib && window.ExcalidrawLib.Excalidraw)) throw new Error("canvas"); }, function (e) { exLoad = null; throw e; });
+      return exLoad;
+    }
+    function dark() { var t = document.documentElement.getAttribute("data-theme"); return t ? t === "dark" : !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches); }
+    function mountEx(host) {
+      try {
+        host.innerHTML = "";
+        var R = window.React, Lib = window.ExcalidrawLib, root = window.ReactDOM.createRoot(host);
+        root.render(R.createElement(Lib.Excalidraw, {
+          theme: dark() ? "dark" : "light",
+          initialData: sd.sceneData || null,
+          excalidrawAPI: function (api) { sd.api = api; },
+          UIOptions: { canvasActions: { loadScene: false, saveToActiveFile: false, export: false, saveAsImage: false }, tools: { image: false } }
+        }));
+        sd.ex = root;
+      } catch (e) { host.innerHTML = '<p class="pr-hint">The drawing canvas didn\'t load. You can still scope with the client and describe your design out loud in the next step.</p>'; }
+    }
+    function unmountEx() {
+      if (sd.api) { try { sd.sceneData = { elements: sd.api.getSceneElements() }; } catch (e) { /* keep the last copy */ } }
+      if (sd.ex) { try { sd.ex.unmount(); } catch (e) { /* already gone */ } }
+      sd.ex = null; sd.api = null;
+    }
+    function sceneJson() {
+      if (!sd.api) return sd.scene || null;
+      try { return JSON.stringify({ type: "excalidraw", version: 2, elements: sd.api.getSceneElements() || [], appState: { viewBackgroundColor: "#ffffff" }, files: {} }); } catch (e) { return null; }
+    }
+    function pngOf() {
+      var Lib = window.ExcalidrawLib;
+      if (!sd.api || !Lib || !Lib.exportToBlob) return Promise.resolve(null);
+      try {
+        var els = sd.api.getSceneElements() || []; if (!els.length) return Promise.resolve(null);
+        return Lib.exportToBlob({
+          elements: els, files: sd.api.getFiles ? sd.api.getFiles() : {}, mimeType: "image/png", quality: 0.8,
+          appState: { exportBackground: true, viewBackgroundColor: "#ffffff", exportWithDarkMode: false },
+          getDimensions: function (w, h) { var k = Math.min(1, 1400 / Math.max(w, h)); return { width: Math.round(w * k), height: Math.round(h * k), scale: k }; }
+        }).then(function (blob) {
+          return new Promise(function (res) { var r = new FileReader(); r.onloadend = function () { res(r.result); }; r.onerror = function () { res(null); }; r.readAsDataURL(blob); });
+        }, function () { return null; });
+      } catch (e) { return Promise.resolve(null); }
+    }
+    function thumb() { return sd.png && /^data:image\/png;base64,/.test(sd.png) ? '<div class="iv-panel"><h3>Your design</h3><img class="sd-thumb" src="' + sd.png + '" alt="Your diagram, as you left it"></div>' : ""; }
+    function srcLine(s) {
+      var u = null; try { u = s.sourceUrl ? new URL(s.sourceUrl) : null; } catch (e) { u = null; }
+      var ok = u && u.protocol === "https:" && !u.username && !u.password;
+      if (!s.liveSystem && !ok) return "";
+      return '<p class="pr-hint">Grounded in: ' + (ok ? '<a href="' + esc0(u.href) + '" target="_blank" rel="noopener">' + esc(s.liveSystem || u.hostname) + "</a>" : esc(s.liveSystem || "")) + "</p>";
+    }
     function trackTitle() { return (PR.tracks.filter(function (t) { return t.id === sd.track; })[0] || {}).t || ""; }
     function scopeMin() { return iv.days.length ? 2 : 10; }
     function est(n) { var m = n * 3 + 15; return m >= 60 ? Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : "") : m + " min"; }
@@ -679,29 +743,109 @@
           setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
         };
       },
+      /* System design simulator: scenarios, the client, both critics and the final score come from the program,
+         through live.js. The access code goes only in the body of /design/scenarios and /design/start; the rest
+         carry the session id. The drawing canvas is Excalidraw, served from this site (assets/vendor/). */
+      scen: function (el) {
+        var L = live(), code = L ? L.code() : "";
+        el.innerHTML = '<h2 id="iv-sc-h">' + esc(trackTitle()) + " scenarios</h2>" + '<p class="iv-lede">' + esc(C.sdScope || "") + "</p>" +
+          '<p class="pr-hint" id="sd-msg" role="status">Loading scenarios…</p><ul class="iv-cards iv-cards-2 sd-cards" id="sd-list"></ul>' +
+          '<p class="iv-row"><button type="button" class="btn btn-quiet" data-show="track">Back</button><button type="button" class="btn btn-quiet" data-show="playbook">Playbook</button></p>';
+        var msg = $("#sd-msg", el), list = $("#sd-list", el);
+        if (!L) { msg.textContent = "The simulator isn't available right now. Try again later."; return; }
+        if (!code) { msg.textContent = "Sign in to run a scored design session."; return; }
+        L.post("/design/scenarios", { passcode: code, track: sd.track }).then(function (r) {
+          var x = r.data || {};
+          if (!r.ok || !x.ok) { msg.textContent = x.error === "bad_passcode" ? "Your sign-in wasn't recognized. Log out and sign in again." : "Couldn't load the scenarios. Go back and pick the track again."; return; }
+          var done = {}; (x.completed || []).forEach(function (id) { done[id] = true; });
+          var scs = (x.scenarios || []).slice();
+          scs.sort(function (a, b) { return (b.id === sd.pick) - (a.id === sd.pick); });
+          msg.textContent = scs.length ? "" : "No scenarios for this track yet.";
+          list.innerHTML = scs.map(function (s) {
+            return '<li class="iv-panel sd-card"><h3>' + esc(s.title || "") + (s.id === sd.pick ? ' <span class="chip">This week’s brief</span>' : "") + (done[s.id] ? ' <span class="chip">Done before</span>' : "") + "</h3>" +
+              '<p class="sd-brief-t">' + esc(s.clientBrief || "") + "</p>" + srcLine(s) +
+              '<p class="iv-row"><button type="button" class="btn btn-primary" data-sc="' + esc(s.id || "") + '">' + (done[s.id] ? "Practice again" : "Start, about 20 min") + "</button></p></li>";
+          }).join("");
+        }, function () { msg.textContent = "Couldn't reach the program. Check your connection and go back to try again."; });
+        el.onclick = function (e) {
+          var b = e.target.closest("[data-sc]"); if (!b || b.disabled) return;
+          b.disabled = true; msg.textContent = "Opening the session…";
+          L.post("/design/start", { passcode: L.code(), scenarioId: b.getAttribute("data-sc") }).then(function (r) {
+            var x = r.data || {};
+            if (r.ok && x.ok && x.sessionId) {
+              sd = { track: sd.track, pick: sd.pick, id: x.sessionId, sc: x.scenario || {}, start: Date.now(), deadline: +x.deadlineAt || Date.now() + 1200000, end: 0, clar: [], scene: null, png: null, explain: "", delivery: null, sub: null, fu: [], fi: 0, res: null };
+              show("design"); return;
+            }
+            b.disabled = false;
+            msg.textContent = x.error === "cap_reached" ? "You've used today's System design attempt. Come back tomorrow; your best this week counts."
+              : x.error === "bad_passcode" ? "Your sign-in wasn't recognized. Log out and sign in again." : "Couldn't open the session. Try again in a moment.";
+          }, function () { b.disabled = false; msg.textContent = "Couldn't reach the program. Try again."; });
+        };
+      },
       design: function (el) {
-        var ph = PR.phases.slice(0, 3);
-        el.innerHTML = '<h2 id="iv-d-h">System Design Simulator</h2><p class="iv-lede">' + esc(C.sdSub || "") + "</p>" +
+        var L = live(), ph = PR.phases.slice(0, 3), s = sd.sc || {};
+        el.innerHTML = '<h2 id="iv-d-h">' + esc(s.title || "System Design Simulator") + '</h2><p class="iv-lede">' + esc(C.sdSub || "") + "</p>" +
           '<div class="iv-panel"><div class="iv-phases" aria-hidden="true">' + ph.map(function (p, i) { return '<span class="iv-phase" data-ph="' + i + '"><i></i>' + esc(p[0].replace(/^\d\.\s*/, "")) + ", " + esc(p[2]) + "</span>"; }).join("") + "</div>" +
-          '<p class="pr-hint num" id="iv-elapsed" role="timer" aria-live="off">Design budget: 0:00 of 20:00</p></div>' +
-          '<div class="iv-design"><div class="iv-canvas" role="img" aria-label="Diagram canvas placeholder"><b>Diagram canvas</b><span>The live simulator embeds a drawing canvas here, where you sketch boxes and arrows. This draft does not load it.</span></div>' +
-          '<div class="iv-panel iv-panel-flush"><h3>Client brief</h3><div class="iv-slot"><b>' + esc(trackTitle()) + "</b><span>The brief comes from the scenario service on the live site.</span></div>" +
+          '<p class="pr-hint num" id="iv-elapsed" role="timer" aria-live="off"></p></div>' +
+          '<div class="iv-design"><div class="sd-canvas" id="sd-canvas" aria-label="Diagram canvas"><p class="pr-hint">Loading the drawing canvas…</p></div>' +
+          '<div class="iv-panel iv-panel-flush"><h3>Client brief</h3><p class="sd-brief-t">' + esc(s.clientBrief || "") + "</p>" + srcLine(s) +
           '<p class="pr-hint">' + esc(C.brief1 || "") + '</p><p class="pr-hint">' + esc(C.brief2 || "") + "</p>" +
-          '<h3>Clarify with the client</h3><p class="pr-hint">' + esc(C.clarify || "") + '</p><ul class="iv-chatlog" id="iv-clog"></ul>' +
-          '<form class="pc-row" id="iv-clar"><label class="sr-only" for="iv-clar-in">Question for the client</label><textarea class="pr-input" id="iv-clar-in" rows="2" placeholder="' + esc(C.clarifyPh || "") + '"></textarea><button type="submit" class="btn btn-outline">Ask</button></form></div></div>' +
-          '<p class="iv-row"><button type="button" class="btn btn-quiet" data-show="track">Back</button><button type="button" class="btn btn-primary" data-show="explain">Done, explain and submit</button></p>';
+          '<h3>Clarify with the client</h3><p class="pr-hint">' + esc(C.clarify || "") + '</p><ul class="iv-chatlog" id="iv-clog" aria-label="Your questions and the client’s answers"></ul><p class="pc-typing" id="sd-ctyping"></p>' +
+          '<form class="pc-row" id="iv-clar"><label class="sr-only" for="iv-clar-in">Question for the client</label><textarea class="pr-input" id="iv-clar-in" rows="2" maxlength="1000" placeholder="' + esc(C.clarifyPh || "") + '"></textarea>' +
+          (STT && STT.supported && STT.supported() ? '<button type="button" class="btn btn-quiet" id="sd-mic" aria-pressed="false">Speak</button>' : "") +
+          '<button type="submit" class="btn btn-outline" id="sd-ask">Ask</button></form></div></div>' +
+          '<p class="iv-row"><button type="button" class="btn btn-primary" id="sd-done">Done, explain and submit</button><button type="button" class="btn btn-quiet" id="sd-leave">Leave without scoring</button></p>';
+        var log = $("#iv-clog", el), typing = $("#sd-ctyping", el), inp = $("#iv-clar-in", el), ask = $("#sd-ask", el), micBtn = $("#sd-mic", el), mode = "typed", asking = false;
         function drawLog() {
-          $("#iv-clog", el).innerHTML = sd.asks.map(function (q) { return "<li data-me>" + esc(q) + "</li><li>Draft: the client answers on the live site. Your question is kept for the report.</li>"; }).join("");
+          log.innerHTML = sd.clar.map(function (t) { return t.role === "learner" ? "<li data-me>" + esc(t.text) + "</li>" : "<li>" + esc(t.text) + "</li>"; }).join("");
+          log.scrollTop = log.scrollHeight;
         }
+        function stopMic() { if (curRec) { try { curRec.stop(); } catch (e) { /* already stopped */ } curRec = null; } if (micBtn) { micBtn.setAttribute("aria-pressed", "false"); micBtn.textContent = "Speak"; } }
         el.onsubmit = function (e) {
           e.preventDefault();
-          var inp = $("#iv-clar-in", el), q = inp.value.trim(); if (!q) return;
-          sd.asks.push(q); inp.value = ""; drawLog(); say("Question kept. " + sd.asks.length + " clarifying questions so far.");
+          var q = inp.value.trim(); if (!q || asking) return;
+          stopMic(); asking = true; ask.disabled = true;
+          sd.clar.push({ role: "learner", text: q }); inp.value = ""; drawLog(); typing.textContent = "The client is typing…";
+          L.post("/design/clarify", { sessionId: sd.id, question: q, mode: mode }).then(function (r) {
+            var x = r.data || {}; asking = false; ask.disabled = false; mode = "typed"; typing.textContent = "";
+            if (r.ok && x.ok) { sd.clar.push({ role: "client", text: String(x.answer || "") }); drawLog(); say("The client answered: " + String(x.answer || "").slice(0, 300)); }
+            else { sd.clar.pop(); inp.value = q; drawLog(); typing.textContent = "The client didn't answer. Ask again."; }
+          }, function () { asking = false; ask.disabled = false; sd.clar.pop(); inp.value = q; drawLog(); typing.textContent = "Couldn't reach the program. Ask again."; });
+        };
+        inp.onkeydown = function (e) { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); el.onsubmit(e); } };
+        if (micBtn) micBtn.onclick = function () {
+          if (curRec) { stopMic(); inp.focus(); return; }
+          curRec = STT.createRecorder({
+            onUpdate: function (t) { inp.value = t.slice(0, 1000); mode = "speech"; },
+            onError: function (k) { stopMic(); if (k !== "no-speech" && k !== "aborted") typing.textContent = "Speech capture isn't working in this browser right now, so type your question."; },
+            onEnd: function () { curRec = null; if (micBtn) { micBtn.setAttribute("aria-pressed", "false"); micBtn.textContent = "Speak"; } }
+          });
+          micBtn.setAttribute("aria-pressed", "true"); micBtn.textContent = "Stop";
+          try { curRec.start(); } catch (e) { stopMic(); }
         };
         drawLog();
+        var leave = $("#sd-leave", el), armed = 0;
+        leave.onclick = function () {
+          if (armed && Date.now() - armed < 5000) { show("track"); return; }
+          armed = Date.now(); leave.textContent = "Press again to leave. This attempt won't be scored.";
+          timers.push(setTimeout(function () { armed = 0; leave.textContent = "Leave without scoring"; }, 5000));
+        };
+        $("#sd-done", el).onclick = function () {
+          var b = this; b.disabled = true; b.textContent = "Saving your diagram…";
+          sd.end = sd.end || Date.now(); sd.scene = sceneJson();
+          pngOf().then(function (p) { sd.png = p; show("explain"); });
+        };
+        var host = $("#sd-canvas", el);
+        loadEx().then(function () { if (el.hidden || sd.ex) return; mountEx(host); }, function () {
+          host.innerHTML = '<p class="pr-hint">The drawing canvas didn\'t load. You can still scope with the client and describe your design out loud in the next step.</p>';
+        });
+        timers.push(setInterval(function () {
+          var j = sceneJson(); if (!j || j.length === sd.snapLen) return;
+          sd.snapLen = j.length; L.post("/design/snapshot", { sessionId: sd.id, sceneJson: j }).then(null, function () {});
+        }, 25000));
         function frame() {
-          var ms = Date.now() - sd.start, m = ms / 60000, bounds = [[0, 5], [5, 15], [15, 20]];
-          $("#iv-elapsed", el).textContent = "Design budget: " + clockText(ms) + " of 20:00";
+          var ms = Date.now() - sd.start, m = ms / 60000, bounds = [[0, 5], [5, 15], [15, 20]], left = sd.deadline - Date.now();
+          $("#iv-elapsed", el).textContent = left >= 0 ? "Design budget: " + clockText(ms) + " of 20:00" : "Over the 20-minute target by " + clockText(-left) + ". Each extra minute costs a point.";
           $$(".iv-phase", el).forEach(function (p, i) {
             var b = bounds[i], f = Math.max(0, Math.min(1, (m - b[0]) / (b[1] - b[0])));
             p.style.setProperty("--p", f.toFixed(3));
@@ -711,29 +855,58 @@
         frame(); timers.push(setInterval(frame, 1000));
       },
       explain: function (el) {
-        sd.end = sd.end || Date.now();
-        el.innerHTML = '<h2 id="iv-x-h">Explain your design</h2><p class="iv-lede">' + esc(C.explain || "") + "</p>" +
+        el.innerHTML = '<h2 id="iv-x-h">Explain your design</h2><p class="iv-lede">' + esc(C.explain || "") + "</p>" + thumb() +
           '<div class="iv-panel"><p class="pr-hint">' + esc(C.explainHint || "") + '</p><div id="iv-x-box"></div></div>';
-        answerBox($("#iv-x-box", el), 600000, "Submit design for review", function (t) { sd.explain = t.trim(); show("reviewing"); });
+        answerBox($("#iv-x-box", el), 600000, "Submit design for review", function (t, d) { sd.explain = t.trim(); sd.delivery = d; show("reviewing"); });
       },
       reviewing: function (el) {
-        el.innerHTML = '<h2 id="iv-v-h">Two experts are reviewing your design</h2><p class="iv-lede" role="status">' + esc(C.reviewing || "") + "</p>";
-        timers.push(setTimeout(function () { show("adapt"); }, 1600));
+        el.innerHTML = '<h2 id="iv-v-h">Two experts are reviewing your design</h2><p class="iv-lede" role="status" id="sd-rv">' + esc(C.reviewing || "") + '</p><p class="iv-row" id="sd-rv-retry" hidden><button type="button" class="btn btn-primary">Try again</button></p>';
+        var L = live(), retry = $("#sd-rv-retry", el);
+        function go() {
+          retry.hidden = true; $("#sd-rv", el).textContent = C.reviewing || "";
+          L.post("/design/submit", { sessionId: sd.id, sceneJson: sd.scene, scenePng: sd.png, explanation: sd.explain, delivery: sd.delivery, designElapsedMs: (sd.end || Date.now()) - sd.start }).then(function (r) {
+            var x = r.data || {};
+            if (r.ok && x.ok) { sd.sub = x; sd.fu = (x.followups || []).map(function (f) { return { question: String((f && f.question) || f || ""), transcript: "", delivery: null }; }); sd.fi = 0; show("adapt"); return; }
+            $("#sd-rv", el).textContent = "The review didn't come back. Your design is kept here; try again."; retry.hidden = false;
+          }, function () { $("#sd-rv", el).textContent = "Couldn't reach the program. Your design is kept here; try again."; retry.hidden = false; });
+        }
+        $("button", retry).onclick = go; go();
       },
       adapt: function (el) {
-        el.innerHTML = '<h2 id="iv-a-h">Design submitted, one more round</h2><p class="iv-lede">' + esc(C.adaptLede || "") + "</p>" +
+        var n = sd.fu.length, f = sd.fu[sd.fi] || null;
+        el.innerHTML = '<h2 id="iv-a-h">Design submitted, one more round</h2><p class="iv-lede">' + esc(C.adaptLede || "") + "</p>" + thumb() +
           '<div class="iv-panel"><h3>Re-think your design (adaptability round)</h3><p class="pr-hint">' + esc(C.adaptHow || "") + "</p>" +
-          '<div class="iv-slot"><b>Follow-up question</b><span>The two critics write the follow-ups on the live site, from your own design.</span></div><div id="iv-a-box"></div></div>';
-        answerBox($("#iv-a-box", el), 120000, "Submit and reveal my feedback", function (t) { sd.follow = t.trim(); show("dresults"); });
+          (f ? '<p class="iv-q"><span class="chip">Follow-up ' + (sd.fi + 1) + " of " + n + '</span></p><p class="iv-q-t">' + esc(f.question) + '</p><div id="iv-a-box"></div>' : '<p class="pr-hint">No follow-ups this time.</p><div id="iv-a-box"></div>') +
+          '</div><p class="pr-hint" id="sd-fmsg" role="status"></p><p class="iv-row" id="sd-fretry" hidden><button type="button" class="btn btn-primary">Try again</button></p>';
+        var L = live(), msg = $("#sd-fmsg", el), retry = $("#sd-fretry", el);
+        function finish() {
+          retry.hidden = true; msg.textContent = "Scoring and revealing your feedback…";
+          L.post("/design/followup", { sessionId: sd.id, answers: sd.fu }).then(function (r) {
+            var x = r.data || {};
+            if (r.ok && x.ok) { sd.res = x; show("dresults"); return; }
+            msg.textContent = "Your feedback didn't come back. Your answers are kept here; try again."; retry.hidden = false;
+          }, function () { msg.textContent = "Couldn't reach the program. Your answers are kept here; try again."; retry.hidden = false; });
+        }
+        $("button", retry).onclick = finish;
+        if (!f) { $("#iv-a-box", el).innerHTML = '<p class="iv-row"><button type="button" class="btn btn-primary">See my feedback</button></p>'; $("#iv-a-box button", el).onclick = finish; return; }
+        answerBox($("#iv-a-box", el), 120000, sd.fi < n - 1 ? "Next follow-up" : "Submit and reveal my feedback", function (t, d) {
+          f.transcript = t.trim(); f.delivery = d;
+          if (sd.fi < n - 1) { sd.fi++; show("adapt"); } else { $("#iv-a-box", el).innerHTML = ""; finish(); }
+        });
       },
       dresults: function (el) {
-        var mins = Math.max(1, Math.round(((sd.end || Date.now()) - sd.start) / 60000));
+        var x = sd.res || {}, dm = x.dims || {};
+        function li(a) { return (a || []).map(function (t) { return "<li>" + esc(t) + "</li>"; }).join(""); }
+        function list(h, a) { var s = li(a); return s ? "<h4>" + h + "</h4><ul>" + s + "</ul>" : ""; }
+        var tp = typeof x.timePenalty === "number" ? x.timePenalty : 0, asks = sd.clar.filter(function (t) { return t.role === "learner"; });
         el.innerHTML = '<h2 id="iv-dr-h">Design complete</h2>' +
-          '<div class="iv-panel"><p class="iv-score"><b>—</b><span class="pr-hint">/100</span></p><p class="pr-hint">A systems-design expert and a senior FDE score the live run. This draft has no critics, so only your delivery time is real.</p>' +
-          '<div class="iv-dims">' + [["Systems-design expert", "—"], ["Senior FDE", "—"], ["Adaptability", "—"], ["Delivery time", mins + " min (target 20)"]].map(function (d) { return '<p class="iv-dim"><span>' + d[0] + "</span><b>" + d[1] + "</b></p>"; }).join("") + "</div></div>" +
-          '<div class="iv-panel"><h3>Clarifying questions (' + sd.asks.length + ")</h3>" + (sd.asks.length ? "<ol class=\"iv-how\">" + sd.asks.map(function (q) { return "<li>" + esc(q) + "</li>"; }).join("") + "</ol>" : '<p class="pr-hint">None asked. Scoping is graded on the live site.</p>') +
-          "<h3>Your spoken explanation</h3><p>" + (sd.explain ? esc(sd.explain) : '<span class="pr-hint">(none captured)</span>') + "</p>" +
-          "<h3>Adaptability round</h3><p>" + (sd.follow ? esc(sd.follow) : '<span class="pr-hint">(none captured)</span>') + "</p></div>" +
+          '<div class="iv-panel"><p class="iv-score"><b class="num">' + (typeof x.finalScore === "number" ? x.finalScore : "—") + '</b><span class="pr-hint">/100</span>' + (x.personalBestToday ? '<span class="chip">Personal best today</span>' : "") + (x.mastered ? '<span class="chip">Clears the mastery bar</span>' : "") + "</p>" +
+          (x.summary ? '<p class="iv-sum">' + esc(x.summary) + "</p>" : "") +
+          '<div class="iv-dims">' + [["Completeness", dm.completeness], ["Design quality", dm.design_quality], ["Scoping", dm.scoping], ["Deliverability (the why)", dm.deliverability], ["Adaptability", dm.adaptability]].map(function (d) { return '<p class="iv-dim"><span>' + d[0] + '</span><b class="num">' + (typeof d[1] === "number" ? d[1] : "—") + "</b></p>"; }).join("") + "</div>" +
+          (typeof x.elapsedMin === "number" ? '<p class="pr-hint">Design time: ' + x.elapsedMin + " min, target " + (x.timeTarget || 20) + ". " + (tp > 0 ? tp + " point" + (tp > 1 ? "s" : "") + " off for running over." : "On target, no time penalty.") + "</p>" : "") +
+          (x.adaptabilityNote ? '<p class="pr-hint">Adaptability: ' + esc(x.adaptabilityNote) + "</p>" : "") + "</div>" +
+          '<div class="iv-panel">' + list("What you did well", x.topStrengths) + list("Focus areas", x.focusAreas) + list("Questions you should have asked", x.questionsYouShouldHaveAsked) + list("Next time", x.actionableItems) + "</div>" +
+          '<div class="iv-panel"><h3>Your clarifying questions (' + asks.length + ")</h3>" + (asks.length ? '<ol class="iv-how">' + asks.map(function (t) { return "<li>" + esc(t.text) + "</li>"; }).join("") + "</ol>" : '<p class="pr-hint">None asked.</p>') + "</div>" +
           '<p class="iv-row"><button type="button" class="btn btn-primary" data-show="track">Another scenario</button><button type="button" class="btn btn-quiet" data-show="arena">Back to the arena</button></p>';
       },
       /* Collaborator Chat: the teammate and the grade come from the program, through live.js. The access code goes
@@ -883,6 +1056,9 @@
           '<p class="iv-row"><button type="button" class="btn btn-quiet" data-show="arena">Back</button></p>';
       }
     };
+    /* ai-interview.html?sd=<scenario id> (from the System design brief) opens that scenario's track with it first */
+    var want = null; try { want = new URLSearchParams(location.search).get("sd"); } catch (e) { want = null; }
+    if (want && /^[a-z0-9-]{1,80}$/.test(want)) { sd = { track: /^ag-/.test(want) ? "agentic" : "fullstack", pick: want, clar: [] }; show("scen"); }
   }
 
   /* =================================================================== coding */
