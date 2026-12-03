@@ -969,7 +969,8 @@
       .then(function (m) {
         SPEC = m[1].default;
         var saved = ls().board;                          // read before mount: mounting reports its first run, which is saved
-        if (saved && !SPEC.scenarios.some(function (x) { return x.id === saved.s; })) saved = null;
+        // only a run saved by this version counts (p: 1); earlier pages saved the mount's first run as if it were picked
+        if (saved && (!saved.p || !SPEC.scenarios.some(function (x) { return x.id === saved.s; }))) saved = null;
         SPEC.nodes.forEach(function (n) { NODE[n.id] = n; });
         boardHost.innerHTML = "";
         boardHost.classList.add("board-calm");          // fewer labels on the board; the steps beside it carry the words
@@ -1011,7 +1012,7 @@
   }
   function onBoardVariant(info) {
     variantNow = info;
-    setLs(function (st) { st.board = { s: info.scenario, v: info.variant }; });
+    setLs(function (st) { st.board = { s: info.scenario, v: info.variant, p: 1 }; });
     var split = info.split;
     playsWrap.innerHTML =
       '<div class="plays-head">' +

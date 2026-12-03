@@ -400,4 +400,6 @@ test("a week-long flow opens on the day's own run: the saved run is read before 
   const saved = js.indexOf("var saved = ls().board;"), mount = js.indexOf("board = m[0].mount(");
   assert.ok(saved > 0 && mount > 0 && saved < mount, "saved run read before the board mounts");
   assert.match(js, /else if \(BOARDS\[boardIdx\]\.start\) board\.useVariant\(BOARDS\[boardIdx\]\.start\)/);
+  assert.match(js, /st\.board = \{ s: info\.scenario, v: info\.variant, p: 1 \}/, "a run is saved with the marker");
+  assert.match(js, /if \(saved && \(!saved\.p \|\|/, "a run saved before the marker is ignored");
 });
