@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-/* Builds the redesigned lessons after Day 1: next/w01d2.html to next/w01d5.html and their -data.js files.
+/* Builds the redesigned lessons after Week 1 Day 1: next/w01d2.html to next/w01d5.html, next/w02d1.html to
+   next/w02d5.html, and their -data.js files.
    Run from the repository root:  node next/tools/build-lessons.cjs          (write the files)
                                   node next/tools/build-lessons.cjs --check  (exit 1 if any is out of date)
                                   node next/tools/build-lessons.cjs w01d3    (one day only)
 
-   One source of truth, as for Day 1: each page is rebuilt from the current lesson (weeks/wNN/dN.html) every time,
+   One source of truth, as for Day 1: each page is rebuilt from the current lesson (weeks/w01/dN.html, weeks/w02/w02dN.html) every time,
    through next/tools/lesson-lib.cjs, which keeps only clean, known markup. The layout is next/tools/lesson.tpl.html,
    shared with Day 1. What a day adds is listed in DAYS below; the shared visual templates it uses are listed in
    next/viz/registry.json. Day 1 keeps its own builder (build-w01d1.cjs) because its window figure is hand-made. */
@@ -19,12 +20,14 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
 const esc = lib.escAttr;
 const words = (html) => html.replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length;
 
-const WEEK1 = {
-  weekTitle: "Production LLM Engineering on Bedrock & Claude Code",
-  phase: "Foundation AI Engineering", project: "Juniper Vale Mutual Loss Desk, solo, Weeks 1 to 5",
-};
-/* One entry per day. boards: the flow specs for the Flow tab (from the Week 1 interactive workflows).
-   next: where the page's "Next day" card goes. video: the title the day's video carries. */
+const PROJECT = { phase: "Foundation AI Engineering", project: "Juniper Vale Mutual Loss Desk, solo, Weeks 1 to 5" };
+const WEEK1 = Object.assign({ weekTitle: "Production LLM Engineering on Bedrock & Claude Code" }, PROJECT);
+const WEEK2 = Object.assign({ weekTitle: "RAG & Knowledge Retrieval", rag: true }, PROJECT);
+/* Week 2 shares one flow, the RAG pipeline the Week 2 videos play; each day opens on its own run. */
+const RAG_BOARD = (start) => [{ spec: "w02-rag-pipeline.js", name: "The RAG pipeline", start }];
+/* One entry per day. boards: the flow specs for the Flow tab (start: the run a shared flow opens on).
+   next: where the page's "Next day" card goes. video: the title the day's video carries.
+   rag: the day uses the Week 2 retrieval demos (next/viz/rag.js). */
 const DAYS = {
   w01d2: Object.assign({ week: 1, day: 2, weekday: "Tuesday", short: "Model selection & API patterns",
     video: "Model Selection & API Patterns",
@@ -41,18 +44,34 @@ const DAYS = {
   w01d5: Object.assign({ week: 1, day: 5, weekday: "Friday", short: "Build the LLM API client",
     video: "Build the LLM API Client",
     boards: [{ spec: "w01d5-llm-client.js", name: "The client, built in layers" }],
-    next: { label: "Week 2, Day 1: RAG fundamentals & chunking", href: "../weeks/w02/w02d1.html", note: "Week 2, Monday. Still in the current design." } }, WEEK1),
+    next: { label: "Week 2, Day 1: RAG fundamentals & chunking", href: "w02d1.html", note: "Week 2, Monday. In the new design." } }, WEEK1),
+  w02d1: Object.assign({ week: 2, day: 1, weekday: "Monday", short: "RAG fundamentals & chunking",
+    video: "RAG: A Library Card for the Model", boards: RAG_BOARD("ingest"),
+    next: { label: "Day 2: Embeddings & vector stores", href: "w02d2.html", note: "Week 2, Tuesday. In the new design." } }, WEEK2),
+  w02d2: Object.assign({ week: 2, day: 2, weekday: "Tuesday", short: "Embeddings & vector stores",
+    video: "Embeddings & Vector Stores", boards: RAG_BOARD("dims"),
+    next: { label: "Day 3: Retrieval strategies", href: "w02d3.html", note: "Week 2, Wednesday. In the new design." } }, WEEK2),
+  w02d3: Object.assign({ week: 2, day: 3, weekday: "Wednesday", short: "Retrieval strategies",
+    video: "Retrieval Strategies", boards: RAG_BOARD("hybrid"),
+    next: { label: "Day 4: RAG evaluation", href: "w02d4.html", note: "Week 2, Thursday. In the new design." } }, WEEK2),
+  w02d4: Object.assign({ week: 2, day: 4, weekday: "Thursday", short: "RAG evaluation",
+    video: "RAG Evaluation", boards: RAG_BOARD("faith"),
+    next: { label: "Day 5: The RAG eval harness, end to end", href: "w02d5.html", note: "Week 2, Friday. In the new design." } }, WEEK2),
+  w02d5: Object.assign({ week: 2, day: 5, weekday: "Friday", short: "The RAG eval harness, end to end",
+    video: "RAG Eval Harness + End-to-End", boards: RAG_BOARD("harness"),
+    next: { label: "Week 3, Day 1: Agent architectures & the ReAct loop", href: "../weeks/w03/w03d1.html", note: "Week 3, Monday. Still in the current design." } }, WEEK2),
 };
+const srcOf = (D) => D.week === 1 ? "weeks/w01/d" + D.day + ".html" : "weeks/w0" + D.week + "/w0" + D.week + "d" + D.day + ".html";
 
 const LINKS = { hub: "../index.html", hubWeek1: "../index.html#curriculum", resources: "../index.html#curriculum",
   client: "../client-delivery.html", news: "../market-brief.html" };
 const MATCH_TEXT = { item: "answer", items: "answers", target: "situation" };
 
-/* the Week 1 client ask, shared with Day 1 */
-function clientAsk() {
+/* the week's client ask, as Day 1 shows it */
+function clientAsk(week) {
   const cd = read("client-delivery.html");
-  const w1 = cd.match(/\n\s*1:\s*\{[\s\S]*?\bask:\s*"((?:[^"\\]|\\.)*)"/);
-  if (!w1) throw new Error("no Week 1 ask in client-delivery.html");
+  const w1 = cd.match(new RegExp(String.raw`\n\s*${week}:\s*\{[\s\S]*?\bask:\s*"((?:[^"\\]|\\.)*)"`));
+  if (!w1) throw new Error("no Week " + week + " ask in client-delivery.html");
   const ask = JSON.parse('"' + w1[1] + '"');
   const firstSentence = (t) => { const f = ((t.match(/^.*?[.!?](\s|$)/) || [t])[0]).trim(); return f.length > 96 ? f.slice(0, 96).replace(/\s+\S*$/, "") : f; };
   return "This week&rsquo;s client ask, from Juniper Vale Mutual Loss Desk: " +
@@ -116,7 +135,8 @@ function checksHtml(qs) {
 
 function build(id) {
   const D = DAYS[id];
-  const src = "weeks/w0" + D.week + "/d" + D.day + ".html";
+  const src = srcOf(D);
+  const dayN = (D.week - 1) * 5 + D.day;
   const current = "../" + src;
   const R = lib.readLesson(read(src), src, current);
   if (!R.title || !R.seq.length || !R.quiz) throw new Error(src + ": could not read the lesson");
@@ -132,7 +152,7 @@ function build(id) {
 
   const steps = R.seq.filter((s) => s.kind === "step");
   const briefs = R.seq.filter((s) => s.kind === "brief");
-  const launch = briefs[0] || { h: "Before you start", html: "" };
+  const launch = briefs[0] || { h: "Start here", html: "<p>Watch today&rsquo;s video first, then read the Core 30 path step by step.</p>", none: true };
 
   // the video, when media.json names where this day's file is hosted
   let media = {};
@@ -153,8 +173,10 @@ function build(id) {
     '<section class="step" id="start" data-zone="window" data-fig="0.0" data-path aria-labelledby="start-h">' +
     '<div class="start-grid"><div class="start-text"><p class="summary">' + R.summary + "</p>" +
     '<ul class="facts"><li><span>Phase</span> ' + lib.escText(D.phase) + "</li><li><span>Client project</span> " + lib.escText(D.project) + "</li>" +
-    '<li><span>Core 30, required</span> <span class="num">about ' + REQ_MIN + " min</span></li></ul></div>" + introFigure + "</div>" +
-    '<div class="launch"><h2 id="start-h" class="step-h">' + launch.h + '</h2><p class="step-sub">Start here, before the Core 30 path.</p>' +
+    '<li><span>Core 30, required</span> <span class="num">about ' + REQ_MIN + " min</span></li></ul>" +
+    (R.progress ? '<aside class="mindset"><p class="mindset-k">' + lib.escText(R.progress.label) + "</p>" + R.progress.html + "</aside>" : "") +
+    "</div>" + introFigure + "</div>" +
+    '<div class="launch"><h2 id="start-h" class="step-h">' + launch.h + '</h2>' + (launch.none ? "" : '<p class="step-sub">Start here, before the Core 30 path.</p>') +
     '<div class="prose">' + launch.html + "</div></div></section>";
 
   const coreSteps = steps.filter((s) => !s.optional);
@@ -217,6 +239,7 @@ function build(id) {
     '<h3 class="sub-h">Check your understanding</h3>' + checksHtml(R.quiz.questions) +
     '<div class="finish-grid"><div><h3 class="sub-h">By the end of today you can</h3><ul class="goal-list">' + R.goals.map((g) => "<li>" + g + "</li>").join("") + "</ul></div>" +
     '<div><h3 class="sub-h">Today’s deliverable</h3><p>Commit this to your project repo.</p><ul class="deliv">' + R.deliverable.map((d) => "<li>" + d + "</li>").join("") + "</ul></div></div>" +
+    R.closures.map((c) => '<h3 class="sub-h">' + c.h + '</h3><div class="prose">' + c.html + "</div>").join("") +
     (deep ? '<h3 class="sub-h">Deep dives, optional</h3>' + deep : "") +
     '<p class="slot-note">The sources and further reading for today are listed at the end of <a href="' + current + '">the current lesson</a>.</p>' +
     '<div class="finish js-only"><h3 class="sub-h">Finish Day ' + D.day + '</h3><ul class="status-list" id="finish-list"></ul><div class="row" id="finish-row"></div></div>' +
@@ -229,10 +252,10 @@ function build(id) {
     '<p class="stepper-cap"><span>Core 30 path, about ' + REQ_MIN + ' min</span><span id="step-pos" class="num"></span></p>';
 
   const LESSON = {
-    id, week: D.week, day: D.day, dayOf: "Day " + D.day + " of 50", dayTitle: D.short, weekTitle: D.weekTitle,
+    id, week: D.week, day: D.day, dayOf: "Day " + dayN + " of 50", dayTitle: D.short, weekTitle: D.weekTitle,
     phase: D.phase, project: D.project, title: R.title, where: "Week " + D.week + ", Day " + D.day,
     viz: "diagram", diagrams, links: {}, atlas: {},
-    boards: specs.map((b) => ({ spec: b.spec, name: b.name })),
+    boards: specs.map((b) => Object.assign({ spec: b.spec, name: b.name }, b.start ? { start: b.start } : {})),
     text: { match: MATCH_TEXT },
     core: { words: meta.words, readMin: READ_MIN, text: meta.text },
     goals: R.goals, deliverable: R.deliverable, next: { label: D.next.label, href: D.next.href },
@@ -253,8 +276,8 @@ function build(id) {
     .replace("@DESCRIPTION@", () => lib.escAttr(R.title + ": Week " + D.week + ", Day " + D.day + " of the FDE program."))
     .split("@DAY_ID@").join(id)
     .replace("@FOOTER_DAY@", "Week " + D.week + " Day " + D.day)
-    .replace("@EXTRA_CSS@", '<link rel="stylesheet" href="viz/stepdiagram.css">\n<link rel="stylesheet" href="viz/cloudpath.css">')
-    .replace("@EXTRA_JS@", '<script src="viz/stepdiagram.js"></script>\n<script src="viz/cloudpath.js"></script>')
+    .replace("@EXTRA_CSS@", '<link rel="stylesheet" href="viz/stepdiagram.css">\n<link rel="stylesheet" href="viz/cloudpath.css">' + (D.rag ? '\n<link rel="stylesheet" href="viz/rag.css">' : ""))
+    .replace("@EXTRA_JS@", '<script src="viz/stepdiagram.js"></script>\n<script src="viz/cloudpath.js"></script>' + (D.rag ? '\n<script src="viz/rag.js"></script>' : ""))
     .split("@HUB@#week-1").join(LINKS.hubWeek1)
     .split("@HUB@").join(LINKS.hub)
     .split("@RESOURCES@").join(LINKS.resources)
@@ -263,8 +286,8 @@ function build(id) {
     .replace("@STEPS@", () => html)
     .replace("@STEPPER@", () => stepper)
     .replace("@LESSON_TITLE@", () => lib.escText(R.title))
-    .replace("@LESSON_WHERE@", () => "Week " + D.week + ", " + D.weekday + ". Day " + D.day + " of 50.")
-    .replace("@CLIENT_ASK@", () => clientAsk())
+    .replace("@LESSON_WHERE@", () => "Week " + D.week + ", " + D.weekday + ". Day " + dayN + " of 50.")
+    .replace("@CLIENT_ASK@", () => clientAsk(D.week))
     .replace("@VIDEO_DIALOG@\n", () => video)
     .replace("@VIDEO_KEY@", () => BASE ? "    <dt><kbd>v</kbd></dt><dd>Open today's video</dd>\n" : "")
     .replace("@VIDEO_SCRIPT@", () => BASE ? '<script src="dayvideo.js"></script>\n' : "");

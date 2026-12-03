@@ -16,5 +16,15 @@ window.PAGES = [
   { file: "w01d4.html", group: "Curriculum", title: "Week 1, Day 4: Token optimization & output guardrails", need: "required",
     when: "Week 1, Thursday", purpose: "Spend fewer tokens, and never ship a model response unchecked." },
   { file: "w01d5.html", group: "Curriculum", title: "Week 1, Day 5: Build the LLM API client", need: "required",
-    when: "Week 1, Friday", purpose: "Build the one client every model call goes through, review it by layer, and start a prompt library." }
+    when: "Week 1, Friday", purpose: "Build the one client every model call goes through, review it by layer, and start a prompt library." },
+  { file: "w02d1.html", group: "Curriculum", title: "Week 2, Day 1: RAG fundamentals & chunking", need: "required",
+    when: "Week 2, Monday", purpose: "Decide where knowledge lives, then chunk a corpus so retrieval can find it." },
+  { file: "w02d2.html", group: "Curriculum", title: "Week 2, Day 2: Embeddings & vector stores", need: "required",
+    when: "Week 2, Tuesday", purpose: "Pick the embedding model, vector size, metric and store, and the limits each one sets." },
+  { file: "w02d3.html", group: "Curriculum", title: "Week 2, Day 3: Retrieval strategies", need: "required",
+    when: "Week 2, Wednesday", purpose: "Fuse dense and keyword search safely, then re-rank for precision." },
+  { file: "w02d4.html", group: "Curriculum", title: "Week 2, Day 4: RAG evaluation", need: "required",
+    when: "Week 2, Thursday", purpose: "Score retrieval and generation separately, and name the failure point." },
+  { file: "w02d5.html", group: "Curriculum", title: "Week 2, Day 5: The RAG eval harness, end to end", need: "required",
+    when: "Week 2, Friday", purpose: "Wire the pipeline end to end and prove a change helped with a harness run." }
 ];
