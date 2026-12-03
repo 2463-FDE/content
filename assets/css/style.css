@@ -1857,3 +1857,7 @@ html[data-theme="dark"] .ritual.sd { color:#b197fc; border-color:rgba(132,94,247
 .privacy-page { max-width:720px; margin:0 auto; padding:32px 16px 64px; }
 .privacy-page .privacy-list { font-size:16px; }
 .privacy-meta { color:var(--ink-soft); font-size:14px; }
+
+/* trainer desk: destructive actions */
+.btn.dk-danger { background:transparent; color:var(--bad); border:1px solid var(--bad); }
+.btn.dk-danger:disabled { opacity:.5; cursor:not-allowed; }

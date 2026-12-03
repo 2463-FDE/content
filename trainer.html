@@ -350,6 +350,7 @@
         return { ok: !!(r.ok && data && data.ok), status: r.status, data };
       },
       reloadCohorts: loadCohorts,
+      reloadLearners: loadOverview,
       roster: function (cohort) {
         if (selectValue(document.getElementById("ov-cohort"), cohort)) renderOverview();
         showTab("reports", "tab-reports");

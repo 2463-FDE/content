@@ -23,9 +23,11 @@
 
   var ITEMS = [
     ["What we keep", "your name and access code, your progress, check and quiz answers, surveys, daily summaries, interview and system design results, and what you type or say to the site's assistants and client leads."],
-    ["How long", "live chat sessions expire within 6 to 48 hours, and finished design reports after 30 days. Your progress, daily summaries, scores and trainer reports stay until the program deletes them."],
+    ["How long", "your detailed data, including progress, answers, chats, scores, reports and AI call logs, is deleted 14 days after your training ends. The FDE program keeps a short summary record for later program and recruiting questions."],
     ["Who sees it", "you, your trainers and the program owner. Client leads and other learners don't see your interview or design results."],
     ["AI providers", "your messages go to Anthropic's Claude API to get a reply, and each call is logged in Langfuse, with your first name, so trainers can review and fix problems. The FDE program doesn't use your data to train AI models, and Anthropic doesn't train on API data."],
+    // PENDING: once Codex's "improve the model" setting is off for platform-triggered
+    // reviews, add that here (and in privacy.html).
     ["Your code", "your fork lives in the program's GitHub organization and is public. Code reviews on your pull requests run with OpenAI Codex."],
     ["Voice answers", "speaking an answer uses your browser's speech recognition. In Chrome, that sends the audio to Google."],
     ["Your browser", "the site keeps your sign-in and progress in your browser's local storage. It sets no cookies and runs no ads or analytics."],
