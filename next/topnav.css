@@ -1,0 +1,94 @@
+/* topnav.css: the top bar's menus (topnav.js), a shared template (see viz/registry.json).
+   Two pieces: .nav-menu (a dropdown panel; .mega has three columns) and .count (a red unread number).
+   Phone (under 640px): the links fold into .nm-sheet behind a menu button; a chat icon carries the client count. */
+:root { --count-fill: #c22a2a; --count-ink: #ffffff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --count-fill: #d63a3a; } }
+:root[data-theme="dark"] { --count-fill: #d63a3a; }
+
+.nm .topnav { align-items: center; }
+.nav-trigger {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px;
+  font: inherit; font-size: var(--t-small); color: var(--text-muted); background: transparent;
+  border: 0; border-radius: 10px; cursor: pointer; white-space: nowrap;
+}
+.nav-trigger svg.chev { width: 12px; height: 12px; transition: transform var(--dur-ui) var(--ease-out); }
+.nav-trigger[aria-expanded="true"] { color: var(--text); background: var(--surface-2); }
+.nav-trigger.is-current { color: var(--text); font-weight: 600; }
+.nav-trigger[aria-expanded="true"] svg.chev { transform: rotate(180deg); }
+@media (hover: hover) and (pointer: fine) { .nav-trigger:hover { color: var(--text); } }
+
+.count {
+  display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box;
+  border-radius: 999px; background: var(--count-fill); color: var(--count-ink);
+  font-size: 11px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
+}
+.count[hidden] { display: none; }
+
+.nav-menu {
+  position: absolute; top: calc(100% - 4px); z-index: 45;
+  background: var(--surface-1); color: var(--text); border: 1px solid var(--hairline); border-radius: var(--r-card);
+  box-shadow: var(--shadow-float); padding: 16px; box-sizing: border-box;
+}
+.nav-menu[hidden] { display: none; }
+.nav-menu.mega {
+  left: 50%; transform: translateX(-50%); width: min(var(--maxw), calc(100% - 32px));
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 20px;
+}
+.nav-menu.mega[hidden], .nav-menu.small[hidden] { display: none; }
+.nav-menu.small { right: max(16px, calc((100% - var(--maxw)) / 2)); width: 320px; max-width: calc(100% - 32px); display: grid; gap: 4px; }
+.nm-col { display: grid; gap: 2px; align-content: start; min-width: 0; }
+.nav-menu h3, .nm-sheet h3 { font-size: var(--t-label); font-weight: 600; color: var(--text-muted); letter-spacing: 0.04em; text-transform: uppercase; margin: 4px 10px 6px; }
+.nm-item {
+  display: grid; grid-template-columns: 1fr auto; gap: 1px 10px; align-items: center; padding: 9px 10px;
+  border-radius: var(--r-ctl); color: var(--text); text-decoration: none; min-height: 44px; box-sizing: border-box;
+}
+.nm-item b { font-size: var(--t-small); font-weight: 600; }
+.nm-item span.d { grid-column: 1; font-size: var(--t-label); color: var(--text-muted); line-height: 1.35; }
+.nm-item .count { grid-row: 1 / span 2; grid-column: 2; }
+@media (hover: hover) and (pointer: fine) { .nm-item:hover { background: var(--surface-2); } }
+.nm-foot {
+  grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  border-top: 1px solid var(--hairline); padding: 12px 10px 0; margin-top: 6px; font-size: var(--t-small); color: var(--text-muted);
+}
+.nm-foot a { color: var(--accent-ink); font-weight: 600; text-decoration: none; }
+.nm-who { display: flex; gap: 10px; align-items: center; padding: 6px 10px 10px; border-bottom: 1px solid var(--hairline); margin-bottom: 4px; }
+.nm-av { width: 32px; height: 32px; border-radius: 50%; background: var(--accent-wash); color: var(--accent-ink); display: grid; place-items: center; font-weight: 700; font-size: var(--t-label); flex: none; }
+.nm-who b { display: block; font-size: var(--t-small); }
+.nm-who span { font-size: var(--t-label); color: var(--text-muted); }
+
+/* Phone: the menu button and the client icon; the sheet holds every link. */
+.nm .menu-btn, .nm .client-icon { display: none; }
+.client-icon { position: relative; }
+.client-icon svg, .menu-btn svg { width: 22px; height: 22px; }
+.client-icon .count { position: absolute; top: 4px; right: 2px; }
+.nm-sheet { display: none; }
+.nm-sheet > a, .nm-sheet summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 0 10px;
+  border-radius: var(--r-ctl); color: var(--text); text-decoration: none; font-weight: 600; font-size: var(--t-body); cursor: pointer; list-style: none;
+}
+.nm-sheet > a[aria-current="page"] { color: var(--accent-ink); }
+.nm-sheet summary::-webkit-details-marker { display: none; }
+.nm-sheet .tn-right { display: flex; gap: 8px; align-items: center; }
+.nm-sheet summary svg.chev { width: 14px; height: 14px; transition: transform var(--dur-ui) var(--ease-out); }
+.nm-sheet details[open] summary svg.chev { transform: rotate(180deg); }
+.nm-sheet .grp { display: grid; padding: 0 0 8px 8px; }
+.nm-sheet .grp h3 { margin: 10px 10px 2px; }
+
+@media (max-width: 639px) {
+  :root:has(.topbar.nm) { --header-h: 52px; }
+  .nm .topnav { display: none; }
+  .nm .topbar-in { flex-wrap: nowrap; gap: 4px; }
+  .nm .topbar-in > .brand { margin-right: auto; }
+  .nm .search-btn .lbl, .nm .search-btn kbd { display: none; }
+  .nm .search-btn { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%; }
+  .nm .menu-btn, .nm .client-icon { display: inline-grid; }
+  .nm .nav-menu { display: none; }
+  .nm .nm-sheet:not([hidden]) {
+    display: grid; gap: 4px; position: absolute; left: 0; right: 0; top: 100%; z-index: 45;
+    max-height: 70vh; overflow: auto; background: var(--surface-1); border-top: 1px solid var(--hairline);
+    box-shadow: var(--shadow-sheet); padding: 8px 12px 16px;
+  }
+  .nm .id-badge .id-name { max-width: 9ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) { .nav-trigger svg.chev, .nm-sheet summary svg.chev { transition: none; } }
+@media print { .nav-menu, .nm-sheet, .menu-btn, .client-icon { display: none !important; } }

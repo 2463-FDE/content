@@ -2,6 +2,33 @@
   "about": "Every visual building block of the redesigned site, so each day reuses one look instead of inventing its own. Before you add a visual: find one here that fits, or add an entry with its template-or-one-off decision. See next/viz/README.md.",
   "components": [
     {
+      "id": "top-nav-menus",
+      "decision": "template",
+      "files": ["next/topnav.js", "next/topnav.css"],
+      "shows": "The top bar's Resources menu (three columns of program pages) and Client menu (lead chat, email and this week's ask), with a phone sheet and menu button under 640px.",
+      "inputs": "The page's own top bar links; the menu lists live in topnav.js. Loaded by shell.js on every next/ page that has a top bar.",
+      "used_in": ["every next/ page with a top bar"],
+      "could_apply": ["the trainer desk if it moves to the shell"]
+    },
+    {
+      "id": "count-badge",
+      "decision": "template",
+      "files": ["next/topnav.css"],
+      "shows": "A small red count of unread client chat or email, 9+ above nine, hidden at zero, read out as N new.",
+      "inputs": "GET /leads/unread on the backend, per channel; cleared by POST /leads/seen when the learner views that channel.",
+      "used_in": ["Client menu trigger", "phone chat icon", "Client menu Chat and Email rows"],
+      "could_apply": ["the trainer desk's needs-you list"]
+    },
+    {
+      "id": "client-lead-page",
+      "decision": "template",
+      "files": ["next/client-lead.html", "next/client-lead.css", "assets/js/client-lead.js"],
+      "shows": "The client lead conversation (chat and email in one log with All, Chat and Email filters), the week's ask, tasks and sign-off, in shell cards.",
+      "inputs": "The /leads routes on the backend; the same client-lead.js drives the old page until the switch.",
+      "used_in": ["client-lead"],
+      "could_apply": ["a team lead page in Weeks 6 to 10"]
+    },
+    {
       "id": "lesson-page",
       "decision": "template",
       "files": ["next/tools/lesson.tpl.html", "next/tools/build-lessons.cjs", "next/tools/lesson-lib.cjs", "next/lesson.js", "next/lesson.css"],

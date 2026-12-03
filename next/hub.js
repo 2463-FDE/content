@@ -66,7 +66,36 @@
     }).join("");
   }
 
+  // The welcome tour: runs once after the learner first signs in, and again from "Show the tour".
+  // Steps whose part is hidden (the phone layout swaps the menus for icons) are skipped by the walkthrough.
+  var TOUR = [
+    { target: "#hub-continue", title: "Start here each day", text: "This button always takes you to your next day. Each day is a short brief, a build and a check." },
+    { target: "#hub-weeks", title: "Your ten weeks", text: "Open weeks list their days and show what you have done. Weeks that are not open yet say what they cover and open as the program moves on." },
+    { target: function () { return document.querySelector('.nav-trigger[data-menu="client"]') || document.querySelector(".client-icon"); }, title: "Your client", text: "Chat and email with this week's client lead here, and open the week's client ask. A red number means new messages." },
+    { target: function () { return document.querySelector('.nav-trigger[data-menu="res"]') || document.querySelector(".menu-btn"); }, title: "Resources", text: "Interview prep, delivery guides, the mindset atlas and the weekly feedback form are all in this menu." },
+    { target: ".search-btn", title: "Find anything", text: "Search every page and lesson. Press / on a keyboard to open it." }
+  ];
+  function tourReady() {
+    return window.FDE_LEARNER && window.FDE_LEARNER.signedIn() && !document.querySelector('[role="dialog"][aria-modal="true"]');
+  }
+  function tour(force) {
+    var W = window.FDEViz && window.FDEViz.walkthrough;
+    if (!W) return;
+    var btn = document.getElementById("hub-tour");
+    if (btn) btn.hidden = false;
+    if (force) { W.start("welcome", TOUR); return; }
+    if (W.seen("welcome")) return;
+    var tries = 0;
+    (function wait() {                                     // let sign-in, the privacy notice and the nav settle first
+      if (tourReady() && (window.FDE_TOPNAV_READY || !window.FDE_TOPNAV)) return W.firstVisit("welcome", TOUR);
+      if (++tries < 40) setTimeout(wait, 500);
+    })();
+  }
+
   function boot() {
+    var tb = document.getElementById("hub-tour");
+    if (tb) tb.addEventListener("click", function () { tour(true); });
+    tour(false);
     var lead = document.getElementById("hub-lead");
     if (lead && window.FDE_LEAD_PAGE && window.FDE_LEARNER && window.FDE_LEARNER.signedIn()) lead.hidden = false;
     render();

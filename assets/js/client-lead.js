@@ -7,6 +7,8 @@
      POST /leads/tasks/tick     { id, done }
      POST /leads/signoff        { appeal?, note? }    -> { decision, message, criteria, conditions, missing }
      POST /leads/show-trainer   { note? }
+     POST /leads/seen           { channel }           clears the top bar's new-message count (fde-backend PR 28)
+   #chat and #email (and the All/Chat/Email filter, where the page has one) show one channel.
    The lead is played by a model, so the lead's words carry the shared AI mark.
    Everything shown here (the learner's own words, the lead's replies, trainer
    notes) is untrusted text: it is set with textContent only, never as HTML. */
@@ -46,7 +48,7 @@
     return last.decision === "changes_requested" && !last.appeal;
   }
 
-  var S = { doc: null, data: null, busy: false, timer: null, pendingEmail: false };
+  var S = { doc: null, data: null, busy: false, timer: null, pendingEmail: false, filter: "all", seen: { chat: 0, email: 0 } };
 
   function $(id) { return S.doc.getElementById(id); }
   function el(tag, cls, txt) {
@@ -209,6 +211,44 @@
     renderSignoffs(d);
     renderComposer(d);
     S.data = d;
+    markSeen(d);
+  }
+
+  /* ---- one channel at a time: #chat, #email, or the filter buttons ---- */
+  function filterFromHash() {
+    var h = String((root.location && root.location.hash) || "").replace(/^#/, "");
+    return h === "chat" || h === "email" ? h : null;
+  }
+  function setFilter(f) {
+    f = f === "chat" || f === "email" ? f : "all";
+    S.filter = f;
+    var log = $("cl-log");
+    if (log) log.setAttribute("data-filter", f);
+    S.doc.querySelectorAll("[data-cl-filter]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-cl-filter") === f)); });
+    if (f !== "all") {
+      var r = S.doc.querySelector('input[name="cl-chan"][value="' + f + '"]');
+      if (r && !r.checked) { r.checked = true; syncChannel(); }
+    }
+    if (S.data) markSeen(S.data);
+  }
+
+  // The learner has now seen the lead's messages on the channels in view: clear the top bar's count.
+  // Only when something newer than the last mark is showing, and never from a hidden tab.
+  function markSeen(d) {
+    if (S.doc.hidden) return;
+    var newest = { chat: 0, email: 0 };
+    (Array.isArray(d.messages) ? d.messages : []).forEach(function (m) {
+      if (m.sender !== "learner" && (m.channel === "chat" || m.channel === "email")) newest[m.channel] = Math.max(newest[m.channel], Number(m.at) || 0);
+    });
+    var calls = [];
+    ["chat", "email"].forEach(function (ch) {
+      if (S.filter !== "all" && S.filter !== ch) return;
+      if (newest[ch] > S.seen[ch]) { S.seen[ch] = newest[ch]; calls.push(call("/leads/seen", { channel: ch })); }
+    });
+    if (!calls.length) return null;
+    return Promise.all(calls).then(function () {
+      try { S.doc.dispatchEvent(new CustomEvent("fde-lead-seen")); } catch (e) {}
+    });
   }
 
   function showGate(kind) {
@@ -359,6 +399,16 @@
     $("cl-appeal").addEventListener("click", function () { signoff(true); });
     $("cl-flag-go").addEventListener("click", flag);
     syncChannel();
+    S.doc.querySelectorAll("[data-cl-filter]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var f = b.getAttribute("data-cl-filter");
+        if (root.history && root.history.replaceState) root.history.replaceState(null, "", f === "all" ? root.location.pathname + root.location.search : "#" + f);
+        setFilter(f);
+      });
+    });
+    setFilter(filterFromHash());
+    if (root.addEventListener) root.addEventListener("hashchange", function () { setFilter(filterFromHash()); });
+    S.doc.addEventListener("visibilitychange", function () { if (!S.doc.hidden && S.data) markSeen(S.data); });
     var idt = typeof root.FDE_getIdentity === "function" ? root.FDE_getIdentity() : null;
     if (!idt) { showGate("signin"); return true; }
     load(false);
@@ -369,7 +419,7 @@
 
   root.FDEClientLead = {
     init: init,
-    _test: { firstName: firstName, decisionOf: decisionOf, usageWord: usageWord, canAppeal: canAppeal, failWords: failWords, renderMessage: renderMessage, state: S }
+    _test: { setFilter: setFilter, markSeen: markSeen, firstName: firstName, decisionOf: decisionOf, usageWord: usageWord, canAppeal: canAppeal, failWords: failWords, renderMessage: renderMessage, state: S }
   };
   if (root.document) {
     if (root.document.readyState === "loading") root.document.addEventListener("DOMContentLoaded", function () { init(root.document); });

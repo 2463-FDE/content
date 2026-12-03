@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17191d" media="(prefers-color-scheme: dark)">
+<script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("fde-d:theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="stylesheet" href="shell.css">
+<title>Client lead | FDE program</title>
+<meta name="description" content="Chat and email with this week's client lead, track your tasks and ask for sign-off.">
+<meta name="fde-shell" content="next">
+<meta name="fde-root" content="../">
+<link rel="stylesheet" href="learner.css">
+<link rel="stylesheet" href="client-lead.css">
+</head>
+<body data-page="client-lead" data-ask-context="client-lead">
+<a class="skip" href="#cl-main">Skip to the conversation</a>
+<header class="topbar material">
+  <div class="wrap topbar-in">
+    <a class="brand" href="index.html" aria-label="FDE program, curriculum">
+      <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false"><rect x="1" y="1" width="20" height="20" rx="6"/><path d="M7 15.5V6.5h7M7 11h5.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="brand-text">FDE program</span>
+    </a>
+    <nav class="topnav" aria-label="Primary">
+      <a href="index.html">Curriculum</a>
+      <a href="index.html#resources" data-nav="resources">Resources</a>
+      <a href="client-delivery.html" aria-current="page">Client</a>
+      <a href="../market-brief.html" data-nav="news">News</a>
+    </nav>
+    <button type="button" class="search-btn" data-palette-open aria-keyshortcuts="Control+K Meta+K /"><span data-icon="search"></span><span class="lbl">Search</span><kbd>/</kbd></button>
+    <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch theme"></button>
+  </div>
+</header>
+
+<main class="wrap cl" id="cl-main" tabindex="-1">
+  <section class="cl-hero" aria-labelledby="cl-h">
+    <p class="kick">Client</p>
+    <h1 id="cl-h">Your client lead</h1>
+    <p>Work with this week's client the way you would on a real engagement: ask questions, agree scope, and ask for sign-off when your delivery is on main. The lead is played by AI and stays in character. Your trainers can read this conversation.</p>
+  </section>
+
+  <noscript><p class="cl-gate">This page needs JavaScript to reach your client lead. Turn it on, or talk the week's ask through with your trainer.</p></noscript>
+
+  <section class="cl-gate" id="cl-gate" aria-live="polite" aria-labelledby="cl-gate-title">
+    <h2 id="cl-gate-title">Loading your client lead…</h2>
+    <p id="cl-gate-body"></p>
+    <p id="cl-gate-practice" hidden><a class="btn btn-outline" href="../persona-communications.html">Practise with Persona communications</a></p>
+  </section>
+
+  <div class="cl-app" id="cl-app" hidden>
+    <section class="cl-convo" aria-labelledby="cl-convo-h">
+      <div class="cl-convo-head">
+        <h2 id="cl-convo-h">Conversation</h2>
+        <div class="cl-filter" role="group" aria-label="Show">
+          <button type="button" class="chip" data-cl-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="chip" data-cl-filter="chat" aria-pressed="false">Chat</button>
+          <button type="button" class="chip" data-cl-filter="email" aria-pressed="false">Email</button>
+        </div>
+      </div>
+      <p class="cl-muted" id="cl-log-empty" hidden>Say hello and ask what matters most this week.</p>
+      <ol class="cl-log" id="cl-log" role="log" aria-label="Messages with your client lead" tabindex="0" data-filter="all"></ol>
+
+      <form class="cl-compose" id="cl-form" novalidate>
+        <fieldset class="cl-chan">
+          <legend class="cl-label">Send as</legend>
+          <label><input type="radio" name="cl-chan" value="chat" checked> Chat</label>
+          <label><input type="radio" name="cl-chan" value="email"> Email (answered later)</label>
+        </fieldset>
+        <div class="cl-field" id="cl-subject-row" hidden>
+          <label class="cl-field-label" for="cl-subject">Subject</label>
+          <input class="cl-input" id="cl-subject" type="text" maxlength="200" autocomplete="off">
+        </div>
+        <div class="cl-field">
+          <label class="cl-field-label" for="cl-msg">Message</label>
+          <textarea class="cl-input" id="cl-msg" rows="4" maxlength="4000" aria-describedby="cl-usage cl-send-hint"></textarea>
+        </div>
+        <div class="cl-row">
+          <button type="submit" class="btn btn-primary" id="cl-send">Send</button>
+          <span class="cl-muted cl-small" id="cl-send-hint">Ctrl or Cmd + Enter sends.</span>
+          <span class="cl-muted cl-small cl-usage" id="cl-usage"></span>
+        </div>
+        <p class="cl-status" id="cl-send-status" role="status" aria-live="polite"></p>
+      </form>
+
+      <details class="cl-flag">
+        <summary>Stuck, or something feels off? Ask a trainer to look</summary>
+        <div class="cl-field">
+          <label class="cl-field-label" for="cl-flag-note">What should they look at? (optional)</label>
+          <textarea class="cl-input" id="cl-flag-note" rows="2" maxlength="800"></textarea>
+        </div>
+        <div class="cl-row"><button type="button" class="btn btn-outline" id="cl-flag-go">Ask a trainer to look</button></div>
+        <p class="cl-status" id="cl-flag-status" role="status"></p>
+      </details>
+    </section>
+
+    <aside class="cl-side" aria-label="This week">
+      <section class="cl-card" aria-labelledby="cl-client">
+        <p class="cl-label"><span id="cl-week">Week 1</span></p>
+        <h2 class="cl-client" id="cl-client">Your client</h2>
+        <p class="cl-lead"><strong id="cl-lead-name">Client lead</strong><span id="cl-lead-title"></span></p>
+        <div class="cl-ask" id="cl-ask"></div>
+        <p class="cl-more"><a class="linkish" href="client-delivery.html">The week's full client brief</a></p>
+      </section>
+
+      <section class="cl-card" aria-labelledby="cl-tasks-h">
+        <h2 class="cl-h" id="cl-tasks-h">Your tasks</h2>
+        <p class="cl-muted" id="cl-tasks-empty" hidden>Tasks from the brief and your conversation show up here.</p>
+        <ul class="cl-tasks" id="cl-tasks"></ul>
+        <p class="cl-status" id="cl-tasks-status" role="status"></p>
+      </section>
+
+      <section class="cl-card" aria-labelledby="cl-signoff-h">
+        <h2 class="cl-h" id="cl-signoff-h">Sign-off</h2>
+        <p class="cl-muted">Ask once your end-of-week PR is on your fork's main and its review is done. The lead checks it against this week's ask.</p>
+        <div class="cl-field">
+          <label class="cl-field-label" for="cl-signoff-note">Note for the lead (optional)</label>
+          <textarea class="cl-input" id="cl-signoff-note" rows="2" maxlength="2000"></textarea>
+        </div>
+        <div class="cl-row">
+          <button type="button" class="btn btn-primary" id="cl-signoff-go">Ask for sign-off</button>
+          <button type="button" class="btn btn-outline" id="cl-appeal" hidden>Appeal the decision</button>
+        </div>
+        <p class="cl-muted cl-small" id="cl-signoff-cap"></p>
+        <p class="cl-status" id="cl-signoff-status" role="status"></p>
+        <div class="cl-result" id="cl-signoff-result" tabindex="-1" hidden></div>
+        <h3 class="cl-label">This week's decisions</h3>
+        <p class="cl-muted" id="cl-signoffs-empty">No sign-off requests yet this week.</p>
+        <ul class="cl-signoffs" id="cl-signoffs"></ul>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<p class="sr-only" role="status" aria-live="polite" id="live"></p>
+
+<footer class="site-foot">
+  <div class="wrap"><p>FDE program. The client lead is played by AI; your trainers can read every conversation.</p></div>
+</footer>
+
+<script src="data.js"></script>
+<script src="pages.js"></script>
+<script src="shell.js"></script>
+<script src="../assets/js/roster.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/progress.js"></script>
+<script src="../assets/js/usage-notice.js"></script>
+<script src="learner.js"></script>
+<script src="open-weeks.js"></script>
+<script src="../assets/js/ai-kit.js"></script>
+<script src="../assets/js/client-lead.js"></script>
+</body>
+</html>
