@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /* Builds the redesigned lessons after Week 1 Day 1: next/w01d2.html to next/w01d5.html, next/w02d1.html to
-   next/w02d5.html, and their -data.js files.
+   next/w02d5.html, next/w05d1.html to next/w05d5.html, and their -data.js files.
    Run from the repository root:  node next/tools/build-lessons.cjs          (write the files)
                                   node next/tools/build-lessons.cjs --check  (exit 1 if any is out of date)
                                   node next/tools/build-lessons.cjs w01d3    (one day only)
 
-   One source of truth, as for Day 1: each page is rebuilt from the current lesson (weeks/w01/dN.html, weeks/w02/w02dN.html) every time,
+   One source of truth, as for Day 1: each page is rebuilt from the current lesson (weeks/w01/dN.html, weeks/wNN/wNNdN.html) every time,
    through next/tools/lesson-lib.cjs, which keeps only clean, known markup. The layout is next/tools/lesson.tpl.html,
    shared with Day 1. What a day adds is listed in DAYS below; the shared visual templates it uses are listed in
    next/viz/registry.json. Day 1 keeps its own builder (build-w01d1.cjs) because its window figure is hand-made. */
@@ -23,6 +23,11 @@ const words = (html) => html.replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolea
 const PROJECT = { phase: "Foundation AI Engineering", project: "Juniper Vale Mutual Loss Desk, solo, Weeks 1 to 5" };
 const WEEK1 = Object.assign({ weekTitle: "Production LLM Engineering on Bedrock & Claude Code" }, PROJECT);
 const WEEK2 = Object.assign({ weekTitle: "RAG & Knowledge Retrieval", rag: true }, PROJECT);
+/* Week 5 keeps its diagrams, checks and decision labs in its own script, not in the pages (see weekData below). */
+const WEEK5 = Object.assign({}, PROJECT, { weekTitle: "Neo4j Knowledge Graphs & Context Engineering", phase: "Agentic Systems",
+  script: "assets/js/curriculum-week5.js", depthSteps: true });
+/* Week 5 shares one flow, the governed GraphRAG service the week builds; each day opens on its own run. */
+const GRAPH_BOARD = (start) => [{ spec: "w05-graphrag-service.js", name: "The governed GraphRAG service", start }];
 /* Week 2 shares one flow, the RAG pipeline the Week 2 videos play; each day opens on its own run. */
 const RAG_BOARD = (start) => [{ spec: "w02-rag-pipeline.js", name: "The RAG pipeline", start }];
 /* One entry per day. boards: the flow specs for the Flow tab (start: the run a shared flow opens on).
@@ -60,8 +65,39 @@ const DAYS = {
   w02d5: Object.assign({ week: 2, day: 5, weekday: "Friday", short: "The RAG eval harness, end to end",
     video: "RAG Eval Harness + End-to-End", boards: RAG_BOARD("harness"),
     next: { label: "Week 3, Day 1: Agent architectures & the ReAct loop", href: "../weeks/w03/w03d1.html", note: "Week 3, Monday. Still in the current design." } }, WEEK2),
+  w05d1: Object.assign({ week: 5, day: 1, weekday: "Monday", short: "Property-graph domain model",
+    video: "Model the Client Domain as a Property Graph", boards: GRAPH_BOARD("model"),
+    next: { label: "Day 2: Governed graph schema", href: "w05d2.html", note: "Week 5, Tuesday. In the new design." } }, WEEK5),
+  w05d2: Object.assign({ week: 5, day: 2, weekday: "Tuesday", short: "Governed graph schema",
+    video: "Design a Governed Graph Schema and Import", boards: GRAPH_BOARD("import"),
+    next: { label: "Day 3: GraphRAG construction", href: "w05d3.html", note: "Week 5, Wednesday. In the new design." } }, WEEK5),
+  w05d3: Object.assign({ week: 5, day: 3, weekday: "Wednesday", short: "GraphRAG construction",
+    video: "Construct a Knowledge Graph and Choose a Retriever", boards: GRAPH_BOARD("extract"),
+    next: { label: "Day 4: Production context engineering", href: "w05d4.html", note: "Week 5, Thursday. In the new design." } }, WEEK5),
+  w05d4: Object.assign({ week: 5, day: 4, weekday: "Thursday", short: "Production context engineering",
+    video: "Engineer Production Context with Graph and Vector Retrieval", boards: GRAPH_BOARD("context"),
+    next: { label: "Day 5: GraphRAG model review", href: "w05d5.html", note: "Week 5, Friday. In the new design." } }, WEEK5),
+  w05d5: Object.assign({ week: 5, day: 5, weekday: "Friday", short: "GraphRAG model review",
+    video: "Review the Graph Model and Defend the GraphRAG Service", boards: GRAPH_BOARD("review"),
+    next: { label: "Week 6, Day 1: Kafka foundations and event-driven judgement", href: "../weeks/w06/w06d1.html", note: "Week 6, Monday. On the current site." } }, WEEK5),
 };
 const srcOf = (D) => D.week === 1 ? "weeks/w01/d" + D.day + ".html" : "weeks/w0" + D.week + "/w0" + D.week + "d" + D.day + ".html";
+
+/* a week whose diagrams, checks and labs live in its own script (D.script), read as data in a sandbox */
+const weekScripts = {};
+function weekData(D, id) {
+  if (!D.script) return { depthSteps: !!D.depthSteps };
+  if (!weekScripts[D.script]) {
+    const ctx = { module: { exports: {} } };
+    vm.createContext(ctx);
+    vm.runInContext(read(D.script), ctx, { timeout: 1000 });
+    weekScripts[D.script] = JSON.parse(JSON.stringify(ctx.module.exports.lessons || {}));
+  }
+  const L = weekScripts[D.script][id];
+  if (!L) throw new Error(D.script + ": no entry for " + id);
+  return { depthSteps: !!D.depthSteps, lab: L.lab, diagrams: L.diagram ? [L.diagram] : [],
+    quiz: { id: id + "-check", title: "Check your understanding", questions: L.checks || [] } };
+}
 
 const LINKS = { hub: "../index.html", hubWeek1: "../index.html#curriculum", resources: "../index.html#curriculum",
   client: "../client-delivery.html", news: "../market-brief.html" };
@@ -138,7 +174,7 @@ function build(id) {
   const src = srcOf(D);
   const dayN = (D.week - 1) * 5 + D.day;
   const current = "../" + src;
-  const R = lib.readLesson(read(src), src, current);
+  const R = lib.readLesson(read(src), src, current, weekData(D, id));
   if (!R.title || !R.seq.length || !R.quiz) throw new Error(src + ": could not read the lesson");
   // sanitize the diagram data: plain strings and numbers only, as the step diagram draws text, never markup
   const diagrams = JSON.parse(JSON.stringify(R.diagrams, (k, v) => typeof v === "string" ? v.replace(/<[^>]+>/g, "") : v));
@@ -152,13 +188,14 @@ function build(id) {
 
   const steps = R.seq.filter((s) => s.kind === "step");
   const briefs = R.seq.filter((s) => s.kind === "brief");
-  const launch = briefs[0] || { h: "Start here", html: "<p>Watch today&rsquo;s video first, then read the Core 30 path step by step.</p>", none: true };
 
   // the video, when media.json names where this day's file is hosted
   let media = {};
   try { media = JSON.parse(read("next/tools/media.json")); } catch (e) { /* no media yet */ }
   const key = media.lessons && media.lessons[id];
   const BASE = media.base && key ? media.base.replace(/\/?$/, "/") : "";
+  const launch = briefs[0] || { h: "Start here", none: true, html: BASE ? "<p>Watch today&rsquo;s video first, then read the Core 30 path step by step.</p>"
+    : "<p>Read the Core 30 path step by step, then walk the flow and take the check.</p>" };
   const POSTER = "media/" + id + "-lesson-poster.jpg";
   const hasPoster = fs.existsSync(path.join(ROOT, "next", POSTER));
   const introFigure = BASE

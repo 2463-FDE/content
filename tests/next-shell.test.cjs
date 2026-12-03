@@ -164,6 +164,36 @@ test("every flow spec builds without errors, and each Week 2 start run exists", 
   }
 });
 
+test("Week 5 uses the shared templates, its decision labs and the week's one flow", async () => {
+  const W5 = [["w05d1", "model"], ["w05d2", "import"], ["w05d3", "extract"], ["w05d4", "context"], ["w05d5", "review"]];
+  const core = await import(path.join(dir, "board", "flow3d-core.js"));
+  const m = core.buildModel((await import(path.join(dir, "board", "specs", "w05-graphrag-service.js"))).default);
+  assert.deepEqual(m.errors, [], "w05-graphrag-service.js");
+  for (const [id, start] of W5) {
+    const s = read(id + ".html");
+    for (const f of ["stepdiagram", "walkthrough"]) assert.match(s, new RegExp('src="viz/' + f + '\\.js"'), id + " loads viz/" + f);
+    assert.doesNotMatch(s, /curriculum-week5\.js|lesson-activities\.js|data-w5-lab|<svg[^>]*fde-archify/, id + ": no current-site scripts or hand-drawn figures");
+    assert.match(s, /<div class="ix-cloud"><p class="ix-cloud-k">[^<]+<\/p><p class="ix-cloud-q">/, id + " keeps its decision lab as a single-choice practice");
+    assert.equal((s.match(/<li data-correct /g) || []).length, 1, id + ": the lab has one right answer");
+    assert.match(s, /<summary>Required practice: /, id + " keeps its practices' static path");
+    const steps = s.slice(s.indexOf('<div class="steps"'), s.indexOf("</main>"));
+    assert.doesNotMatch(steps, /\son[a-z]+=|\sstyle=|<script|<iframe|javascript:/i, id + ": lesson content is cleaned");
+    const data = read(id + "-data.js");
+    assert.match(data, /"spec":"\.\/board\/specs\/w05-graphrag-service\.js"/, id);
+    assert.match(data, new RegExp('"start":"' + start + '"'), id + " opens the flow on its own run");
+    assert.ok(m.scenarios.some((x) => x.id === start), start + " is a run in the flow");
+    assert.match(data, /window\.QUIZ = \{"id":"w05d\d-check","title":"Check your understanding","questions":\[\{"type":"scq"/, id + ": the check comes from the week's script");
+    // every link and file the page names exists
+    for (const r of s.matchAll(/(?:href|src)="([^"#]+)/g)) {
+      if (/^[a-z]+:/i.test(r[1])) continue;
+      assert.ok(fs.existsSync(path.join(dir, r[1].split("?")[0])), id + ": " + r[1] + " exists");
+    }
+  }
+  assert.match(read("w05d5.html"), /class="next" href="\.\.\/weeks\/w06\/w06d1\.html"[\s\S]*?On the current site/, "Week 5 Day 5 leads to Week 6 Day 1 on the current site");
+  const pagesSrc = read("pages.js");
+  for (const [id] of W5) assert.match(pagesSrc, new RegExp('file: "' + id + '\\.html"'), id + " is in pages.js");
+});
+
 test("every visual is in the template registry with a decision", () => {
   const reg = JSON.parse(read(path.join("viz", "registry.json")));
   assert.ok(reg.components.length >= 10);

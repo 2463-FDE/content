@@ -26,5 +26,15 @@ window.PAGES = [
   { file: "w02d4.html", group: "Curriculum", title: "Week 2, Day 4: RAG evaluation", need: "required",
     when: "Week 2, Thursday", purpose: "Score retrieval and generation separately, and name the failure point." },
   { file: "w02d5.html", group: "Curriculum", title: "Week 2, Day 5: The RAG eval harness, end to end", need: "required",
-    when: "Week 2, Friday", purpose: "Wire the pipeline end to end and prove a change helped with a harness run." }
+    when: "Week 2, Friday", purpose: "Wire the pipeline end to end and prove a change helped with a harness run." },
+  { file: "w05d1.html", group: "Curriculum", title: "Week 5, Day 1: Property-graph domain model", need: "required",
+    when: "Week 5, Monday", purpose: "Model one client decision as a property graph, then read it with bounded Cypher." },
+  { file: "w05d2.html", group: "Curriculum", title: "Week 5, Day 2: Governed graph schema", need: "required",
+    when: "Week 5, Tuesday", purpose: "Constraints before MERGE, an idempotent import, rules with provenance, and lock or defer decisions." },
+  { file: "w05d3.html", group: "Curriculum", title: "Week 5, Day 3: GraphRAG construction", need: "required",
+    when: "Week 5, Wednesday", purpose: "Build a graph from documents as candidate structure, then pick the least complex retriever." },
+  { file: "w05d4.html", group: "Curriculum", title: "Week 5, Day 4: Production context engineering", need: "required",
+    when: "Week 5, Thursday", purpose: "Combine Chroma candidates with a bounded Neo4j path into a sourced, budgeted context pack." },
+  { file: "w05d5.html", group: "Curriculum", title: "Week 5, Day 5: GraphRAG model review", need: "required",
+    when: "Week 5, Friday", purpose: "Review the model and the service, and tell two rooms one truth from one evidence set." }
 ];
