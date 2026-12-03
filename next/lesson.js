@@ -1001,11 +1001,20 @@
     if (currentStep === byId.board && info.item) document.body.setAttribute("data-ask-topic", titleOf(byId.board) + ", step " + (info.k + 1) + ": " + titleFor(info.item));
     updatePeek();
   }
+  // Stepping the flow from its play-by-play brings the Flow tab back when another tab was picked, so the step you
+  // pressed is the one you see light up. Below 1024px the flow already sits inside its step, so nothing changes there.
+  function showFlow() {
+    if (sheetMq.matches || activeTab === "board") return;
+    pinned = false;
+    showTab("board", {});
+    say("Workbench shows Flow.");
+  }
   playsWrap.addEventListener("click", function (e) {
     var b = e.target.closest("[data-play]");
-    if (b && board) { board.goTo(+b.getAttribute("data-play")); return; }
+    if (b && board) { showFlow(); board.goTo(+b.getAttribute("data-play")); return; }
     var o = e.target.closest("[data-other]");
     if (o && board && variantNow) {
+      showFlow();
       var at = variantNow.split ? variantNow.split.at : 0;
       board.useVariant(variantNow.scenario, o.getAttribute("data-other"));
       board.goTo(at - 1);
@@ -1059,8 +1068,8 @@
     if (F.isTyping(e) || document.querySelector("dialog[open]")) return;
     var inControl = e.target.closest && e.target.closest("input, select, textarea, [role='tab'], video, .dd-pool, .dd-targets, .f3-cards");
     var onBoard = currentStep === byId.board && board;
-    if (e.key === "ArrowRight" && !inControl) { e.preventDefault(); if (!(onBoard && board.step(1))) go(1); }
-    else if (e.key === "ArrowLeft" && !inControl) { e.preventDefault(); if (!(onBoard && board.step(-1))) go(-1); }
+    if (e.key === "ArrowRight" && !inControl) { e.preventDefault(); if (onBoard && board.step(1)) showFlow(); else go(1); }
+    else if (e.key === "ArrowLeft" && !inControl) { e.preventDefault(); if (onBoard && board.step(-1)) showFlow(); else go(-1); }
     else if (e.key === "j") { e.preventDefault(); go(1); }
     else if (e.key === "k") { e.preventDefault(); go(-1); }
     else if (e.key === "?") { e.preventDefault(); openKeys(); }
