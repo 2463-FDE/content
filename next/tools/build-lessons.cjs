@@ -1,0 +1,292 @@
+#!/usr/bin/env node
+/* Builds the redesigned lessons after Day 1: next/w01d2.html to next/w01d5.html and their -data.js files.
+   Run from the repository root:  node next/tools/build-lessons.cjs          (write the files)
+                                  node next/tools/build-lessons.cjs --check  (exit 1 if any is out of date)
+                                  node next/tools/build-lessons.cjs w01d3    (one day only)
+
+   One source of truth, as for Day 1: each page is rebuilt from the current lesson (weeks/wNN/dN.html) every time,
+   through next/tools/lesson-lib.cjs, which keeps only clean, known markup. The layout is next/tools/lesson.tpl.html,
+   shared with Day 1. What a day adds is listed in DAYS below; the shared visual templates it uses are listed in
+   next/viz/registry.json. Day 1 keeps its own builder (build-w01d1.cjs) because its window figure is hand-made. */
+"use strict";
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+const lib = require("./lesson-lib.cjs");
+
+const ROOT = path.resolve(__dirname, "..", "..");
+const read = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
+const esc = lib.escAttr;
+const words = (html) => html.replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length;
+
+const WEEK1 = {
+  weekTitle: "Production LLM Engineering on Bedrock & Claude Code",
+  phase: "Foundation AI Engineering", project: "Juniper Vale Mutual Loss Desk, solo, Weeks 1 to 5",
+};
+/* One entry per day. boards: the flow specs for the Flow tab (from the Week 1 interactive workflows).
+   next: where the page's "Next day" card goes. video: the title the day's video carries. */
+const DAYS = {
+  w01d2: Object.assign({ week: 1, day: 2, weekday: "Tuesday", short: "Model selection & API patterns",
+    video: "Model Selection & API Patterns",
+    boards: [{ spec: "w01d2-system1-cascade.js", name: "Pick, then route: the cascade" }, { spec: "w01d2-resilient-call.js", name: "The resilient call" }],
+    next: { label: "Day 3: Prompt engineering & requirements synthesis", href: "w01d3.html", note: "Week 1, Wednesday. In the new design." } }, WEEK1),
+  w01d3: Object.assign({ week: 1, day: 3, weekday: "Wednesday", short: "Prompt engineering & requirements synthesis",
+    video: "Prompt Engineering & Requirements Synthesis",
+    boards: [{ spec: "w01d3-prompt-template.js", name: "A versioned prompt template" }],
+    next: { label: "Day 4: Token optimization & output guardrails", href: "w01d4.html", note: "Week 1, Thursday. In the new design." } }, WEEK1),
+  w01d4: Object.assign({ week: 1, day: 4, weekday: "Thursday", short: "Token optimization & output guardrails",
+    video: "Token Optimization & Output Guardrails",
+    boards: [{ spec: "w01d4-output-hardening.js", name: "One hardened model call" }],
+    next: { label: "Day 5: Build the LLM API client", href: "w01d5.html", note: "Week 1, Friday. In the new design." } }, WEEK1),
+  w01d5: Object.assign({ week: 1, day: 5, weekday: "Friday", short: "Build the LLM API client",
+    video: "Build the LLM API Client",
+    boards: [{ spec: "w01d5-llm-client.js", name: "The client, built in layers" }],
+    next: { label: "Week 2, Day 1: RAG fundamentals & chunking", href: "../weeks/w02/w02d1.html", note: "Week 2, Monday. Still in the current design." } }, WEEK1),
+};
+
+const LINKS = { hub: "../index.html", hubWeek1: "../index.html#curriculum", resources: "../index.html#curriculum",
+  client: "../client-delivery.html", news: "../market-brief.html" };
+const MATCH_TEXT = { item: "answer", items: "answers", target: "situation" };
+
+/* the Week 1 client ask, shared with Day 1 */
+function clientAsk() {
+  const cd = read("client-delivery.html");
+  const w1 = cd.match(/\n\s*1:\s*\{[\s\S]*?\bask:\s*"((?:[^"\\]|\\.)*)"/);
+  if (!w1) throw new Error("no Week 1 ask in client-delivery.html");
+  const ask = JSON.parse('"' + w1[1] + '"');
+  const firstSentence = (t) => { const f = ((t.match(/^.*?[.!?](\s|$)/) || [t])[0]).trim(); return f.length > 96 ? f.slice(0, 96).replace(/\s+\S*$/, "") : f; };
+  return "This week&rsquo;s client ask, from Juniper Vale Mutual Loss Desk: " +
+    '<a href="' + LINKS.client + '">&ldquo;' + lib.escText(firstSentence(ask.replace(/^Welcome to [^!]*!\s*/, ""))).replace(/[.!?]$/, "") + "…&rdquo;</a>";
+}
+
+function loadSpec(file) {
+  const ctx = { module: {} };
+  vm.createContext(ctx);
+  vm.runInContext(read("next/board/specs/" + file).replace(/export default/, "module.exports ="), ctx, { timeout: 1000 });
+  return ctx.module.exports;
+}
+
+/* a check question, as Day 1 writes them; the matching wording is general here */
+function questionHtml(q, i) {
+  const qid = "q" + i;
+  const num = '<span class="q-n">Quick check, not graded</span>';
+  const fb = '<div class="fb" aria-live="polite"></div>';
+  const t = lib.escText;
+  if (q.type === "scq" || q.type === "tf" || q.type === "mcq") {
+    const opts = q.type === "tf" ? ["True", "False"] : q.options;
+    const kind = q.type === "mcq" ? "checkbox" : "radio";
+    return '<fieldset class="q quick" id="' + qid + '" data-q="' + i + '"><legend>' + num + t(q.stem) + "</legend>" +
+      '<p class="hint js-only">' + (q.type === "mcq" ? "Pick every one that applies. Each pick is checked as you go." : "Your pick is checked at once. You can change it.") + "</p>" +
+      opts.map((o, j) => '<label class="opt" data-j="' + j + '"><input type="' + kind + '" name="' + qid + '" value="' + j + '"><span>' + t(o) + '</span><span class="why"></span></label>').join("") +
+      fb + "</fieldset>";
+  }
+  if (q.type === "match") {
+    const rights = q.pairs.map((p) => p.r);
+    const order = rights.map((_, k) => (k + 1) % rights.length);
+    return '<div class="q quick match-q" id="' + qid + '" data-q="' + i + '" role="group" aria-labelledby="' + qid + '-stem">' +
+      '<p class="q-stem" id="' + qid + '-stem">' + num + t(q.stem) + "</p>" +
+      '<p class="hint js-only" id="' + qid + '-how">Drag each ' + MATCH_TEXT.item + " onto its " + MATCH_TEXT.target + ". Or press an " + MATCH_TEXT.item + ", then press a " + MATCH_TEXT.target + ".</p>" +
+      '<ul class="dd-pool" aria-label="Answers" data-pool>' + order.map((k) =>
+        '<li><button type="button" class="dd-chip" data-r="' + k + '" aria-pressed="false" aria-describedby="' + qid + '-how">' + t(rights[k]) + "</button></li>").join("") + "</ul>" +
+      '<ol class="dd-targets">' + q.pairs.map((p, j) =>
+        '<li class="dd-slot" data-j="' + j + '"><span class="dd-l" id="' + qid + "-l" + j + '">' + t(p.l) + "</span>" +
+        '<button type="button" class="dd-drop" data-j="' + j + '" aria-describedby="' + qid + "-l" + j + '"><span class="dd-empty">Drop an answer here</span></button>' +
+        '<span class="dd-why"></span></li>').join("") + "</ol>" +
+      '<div class="nojs-only"><p class="hint">With JavaScript off, the pairs are:</p><ul>' +
+      q.pairs.map((p) => "<li>" + t(p.l) + ": " + t(p.r) + "</li>").join("") + "</ul></div>" + fb + "</div>";
+  }
+  return '<div class="q quick" id="' + qid + '" data-q="' + i + '"><label class="q-stem" for="' + qid + '-in">' + num + t(q.stem) + "</label>" +
+    '<p class="hint">' + t(q.hint || "") + "</p>" +
+    '<textarea class="field" id="' + qid + '-in" name="' + qid + '" autocomplete="off" placeholder="In a sentence or two…"></textarea>' +
+    '<details class="reveal model-a"><summary class="btn btn-outline">Show a model answer</summary><div class="reveal-body">' + t(q.model || "") + "</div></details></div>";
+}
+// questions for one cloud sit side by side in a cloud switch, so a learner answers the one for their path
+function checksHtml(qs) {
+  let out = "", i = 0;
+  while (i < qs.length) {
+    if (qs[i].cloud) {
+      const run = [];
+      while (i < qs.length && qs[i].cloud) { run.push(i); i++; }
+      out += '<div class="cloudpath">' + run.map((k) => '<section class="cloud-pane" data-cloud="' + (qs[k].cloud === "gcp" ? "gcp" : "aws") + '">' +
+        '<h3 class="cloud-h"><span class="cloud-tag">' + (qs[k].cloud === "gcp" ? "GCP" : "AWS") + "</span> Your cloud&rsquo;s check</h3>" + questionHtml(qs[k], k) + "</section>").join("") + "</div>";
+    } else { out += questionHtml(qs[i], i); i++; }
+  }
+  return '<div class="checks">' + out + "</div>";
+}
+
+function build(id) {
+  const D = DAYS[id];
+  const src = "weeks/w0" + D.week + "/d" + D.day + ".html";
+  const current = "../" + src;
+  const R = lib.readLesson(read(src), src, current);
+  if (!R.title || !R.seq.length || !R.quiz) throw new Error(src + ": could not read the lesson");
+  // sanitize the diagram data: plain strings and numbers only, as the step diagram draws text, never markup
+  const diagrams = JSON.parse(JSON.stringify(R.diagrams, (k, v) => typeof v === "string" ? v.replace(/<[^>]+>/g, "") : v));
+
+  const meta = R.coreMeta[0] || { words: 0, text: "" };
+  const num = (re) => { const m = re.exec(meta.text); return m ? +m[1] : null; };
+  const READ_MIN = num(/~(\d+)\s*min read/) || 10;
+  const REQ_MIN = num(/~(\d+)\s*min required/) || 30;
+  const PACE = (meta.words || 1500) / READ_MIN;
+  const minutes = (n) => Math.max(1, Math.round(n / PACE));
+
+  const steps = R.seq.filter((s) => s.kind === "step");
+  const briefs = R.seq.filter((s) => s.kind === "brief");
+  const launch = briefs[0] || { h: "Before you start", html: "" };
+
+  // the video, when media.json names where this day's file is hosted
+  let media = {};
+  try { media = JSON.parse(read("next/tools/media.json")); } catch (e) { /* no media yet */ }
+  const key = media.lessons && media.lessons[id];
+  const BASE = media.base && key ? media.base.replace(/\/?$/, "/") : "";
+  const POSTER = "media/" + id + "-lesson-poster.jpg";
+  const hasPoster = fs.existsSync(path.join(ROOT, "next", POSTER));
+  const introFigure = BASE
+    ? '<figure class="intro"><button type="button" class="intro-box dv-poster" data-dv-open aria-describedby="intro-cap">' +
+      (hasPoster ? '<img src="' + POSTER + '" alt="" width="1280" height="720" loading="lazy">' : "") +
+      '<span class="dv-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg><span>Play today\'s video</span></span></button>' +
+      '<figcaption id="intro-cap"><b>Today in 5 minutes.</b> Watch first, then read, walk the flow and explore. Captions are on the video, and the transcript is under it.</figcaption></figure>'
+    : '<figure class="intro"><div class="intro-box intro-soon" aria-describedby="intro-cap"><span class="dv-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg><span>Today\'s video is on its way</span></span></div>' +
+      '<figcaption id="intro-cap"><b>Today in 5 minutes.</b> The day\'s video appears here once it is published. Until then, start with the reading.</figcaption></figure>';
+
+  let html =
+    '<section class="step" id="start" data-zone="window" data-fig="0.0" data-path aria-labelledby="start-h">' +
+    '<div class="start-grid"><div class="start-text"><p class="summary">' + R.summary + "</p>" +
+    '<ul class="facts"><li><span>Phase</span> ' + lib.escText(D.phase) + "</li><li><span>Client project</span> " + lib.escText(D.project) + "</li>" +
+    '<li><span>Core 30, required</span> <span class="num">about ' + REQ_MIN + " min</span></li></ul></div>" + introFigure + "</div>" +
+    '<div class="launch"><h2 id="start-h" class="step-h">' + launch.h + '</h2><p class="step-sub">Start here, before the Core 30 path.</p>' +
+    '<div class="prose">' + launch.html + "</div></div></section>";
+
+  const coreSteps = steps.filter((s) => !s.optional);
+  const items = [];
+  let parent = "start", coreN = 0, pathN = -1, briefN = 0;
+  const seen = {};
+  const uid = (base) => { let u = base, k = 2; while (seen[u]) u = base + "-" + k++; seen[u] = 1; return u; };
+  const slug = (h) => h.replace(/<[^>]+>/g, "").toLowerCase().replace(/&[a-z]+;/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").split("-").slice(0, 4).join("-") || "step";
+  for (const s of R.seq) {
+    if (s.kind === "brief") {
+      if (briefN++ === 0) continue; // the first brief is the start step's launch sequence
+      const next = steps[steps.findIndex((x) => R.seq.indexOf(x) > R.seq.indexOf(s))];
+      const bid = uid("part-" + briefN);
+      pathN++;
+      parent = bid;
+      html += '<section class="step core part" id="' + bid + '" data-zone="window" data-fig="' + (next ? next.part + "." + next.step : "0.0") + '" data-core="' + pathN + '" data-path aria-labelledby="' + bid + '-h">' +
+        '<p class="step-kicker"><i aria-hidden="true"></i>Part ' + briefN + ' brief, <span class="num">about ' + minutes(words(s.html)) + " min</span></p>" +
+        '<h2 id="' + bid + '-h" class="step-h">' + s.h + '</h2><div class="prose">' + s.html + "</div></section>";
+      items.push({ href: "#" + bid, t: "Part " + briefN + ": " + s.h.replace(/<[^>]+>/g, ""), m: minutes(words(s.html)) + " min" });
+      continue;
+    }
+    const sid = uid(slug(s.h));
+    const fig = s.part + "." + s.step;
+    const mins = minutes(words(s.html));
+    if (!s.optional) {
+      coreN++; pathN++;
+      parent = sid;
+      html += '<section class="step core" id="' + sid + '" data-zone="window" data-fig="' + fig + '" data-core="' + pathN + '" data-path aria-labelledby="' + sid + '-h">' +
+        '<p class="step-kicker"><i aria-hidden="true"></i>Core 30, chapter ' + coreN + " of " + coreSteps.length + ', <span class="num">about ' + mins + " min</span></p>" +
+        '<h2 id="' + sid + '-h" class="step-h">' + s.h + '</h2><div class="prose">' + s.html + "</div></section>";
+      items.push({ href: "#" + sid, t: s.h.replace(/<[^>]+>/g, ""), m: mins + " min" });
+    } else {
+      html += '<section class="step deep" id="' + sid + '" data-zone="window" data-fig="' + fig + '" data-parent="' + parent + '" aria-labelledby="' + sid + '-h">' +
+        '<p class="step-kicker deep-kicker">' + (s.extra ? "Reference. Optional, outside Core 30" : "Go deeper. Optional, outside Core 30") + ', <span class="num">about ' + mins + " min</span></p>" +
+        '<h2 id="' + sid + '-h" class="step-h">' + s.h + '</h2><div class="prose">' + s.html + "</div></section>";
+    }
+  }
+  items.forEach((it, n) => { it.n = n; });
+
+  // the flow board: one step, with a picker when the day has two flows
+  const specs = D.boards.map((b) => Object.assign({ spec: "./board/specs/" + b.spec }, b, { data: loadSpec(b.spec) }));
+  const legend = '<div class="nojs-only board-legend"><h3 class="sub-h">What is in the flow</h3>' + specs.map((b) =>
+    (specs.length > 1 ? "<h4>" + lib.escText(b.name) + "</h4>" : "") + '<dl class="legend">' + b.data.nodes.map((nd) =>
+      "<div><dt>" + lib.escText(nd.name) + "</dt><dd>" + lib.escText(nd.does || "") + "</dd>" + (nd.fails ? '<dd class="legend-fails">' + lib.escText(nd.fails) + "</dd>" : "") + "</div>").join("") + "</dl>").join("") +
+    '<p class="hint">The flow itself, its runs and its step-by-step play need JavaScript.</p></div>';
+  const picker = specs.length > 1 ? '<div class="board-pick js-only" id="board-pick" role="group" aria-label="Pick a flow">' + specs.map((b, k) =>
+    '<button type="button" class="chip" data-board="' + k + '" aria-pressed="' + (k === 0) + '">' + lib.escText(b.name) + "</button>").join("") + "</div>" : "";
+  const boardN = pathN + 1;
+  html += '<section class="step board-step" id="board" data-zone="board" data-core="' + boardN + '" data-path aria-labelledby="board-h">' +
+    '<h2 id="board-h" class="step-h">' + lib.escText(specs.length > 1 ? "Today, as two working systems" : specs[0].data.title || "Today, as a working system") + "</h2>" +
+    '<p class="step-sub">The day&rsquo;s idea as a workflow. Pick a run in the flow, then step through it: each step below lights up its block.</p>' + picker +
+    '<div class="board-slot" id="board-slot"></div>' +
+    '<div class="plays-wrap js-only" id="plays-wrap" aria-live="off"><p class="board-wait" id="board-wait">The flow loads when you reach this step.</p></div>' + legend + "</section>";
+  items.push({ href: "#board", t: specs.length > 1 ? "Two working systems" : "As a working system", m: "Play it", n: boardN });
+
+  const deep = R.deepDives.map((d) => '<details class="more"><summary>' + d.title + (d.meta ? ' <span class="more-meta">' + lib.escText(d.meta.replace(/\.$/, "")) + "</span>" : "") +
+    '</summary><div class="more-body">' + d.html + "</div></details>").join("");
+  html += '<section class="step" id="finish" data-zone="notes" data-core="' + (boardN + 1) + '" data-path aria-labelledby="finish-h">' +
+    '<h2 id="finish-h" class="step-h">Check, goals and deliverable</h2>' +
+    '<h3 class="sub-h">Check your understanding</h3>' + checksHtml(R.quiz.questions) +
+    '<div class="finish-grid"><div><h3 class="sub-h">By the end of today you can</h3><ul class="goal-list">' + R.goals.map((g) => "<li>" + g + "</li>").join("") + "</ul></div>" +
+    '<div><h3 class="sub-h">Today’s deliverable</h3><p>Commit this to your project repo.</p><ul class="deliv">' + R.deliverable.map((d) => "<li>" + d + "</li>").join("") + "</ul></div></div>" +
+    (deep ? '<h3 class="sub-h">Deep dives, optional</h3>' + deep : "") +
+    '<p class="slot-note">The sources and further reading for today are listed at the end of <a href="' + current + '">the current lesson</a>.</p>' +
+    '<div class="finish js-only"><h3 class="sub-h">Finish Day ' + D.day + '</h3><ul class="status-list" id="finish-list"></ul><div class="row" id="finish-row"></div></div>' +
+    '<a class="next" href="' + D.next.href + '"><span class="next-label">Next</span><b>' + lib.escText(D.next.label.replace(/^(.*Day \d+):\s*/, "$1, ")) + "</b><span>" + lib.escText(D.next.note) + "</span></a></section>";
+  items.push({ href: "#finish", t: "Check, goals and deliverable", m: "Wrap up", n: boardN + 1 });
+
+  const stepper = "<ol>" + items.map((it) =>
+    '<li><a class="step-a" href="' + it.href + '" data-step="' + it.n + '"><span class="step-dot" aria-hidden="true">' + (it.n + 1) + "</span>" +
+    '<span class="step-t">' + lib.escText(it.t) + '</span><span class="step-m num">' + lib.escText(it.m) + '</span><span class="sr-only"></span></a></li>').join("") + "</ol>" +
+    '<p class="stepper-cap"><span>Core 30 path, about ' + REQ_MIN + ' min</span><span id="step-pos" class="num"></span></p>';
+
+  const LESSON = {
+    id, week: D.week, day: D.day, dayOf: "Day " + D.day + " of 50", dayTitle: D.short, weekTitle: D.weekTitle,
+    phase: D.phase, project: D.project, title: R.title, where: "Week " + D.week + ", Day " + D.day,
+    viz: "diagram", diagrams, links: {}, atlas: {},
+    boards: specs.map((b) => ({ spec: b.spec, name: b.name })),
+    text: { match: MATCH_TEXT },
+    core: { words: meta.words, readMin: READ_MIN, text: meta.text },
+    goals: R.goals, deliverable: R.deliverable, next: { label: D.next.label, href: D.next.href },
+  };
+
+  const transcriptFile = "next/tools/transcripts/" + id + ".html";
+  const transcript = fs.existsSync(path.join(ROOT, transcriptFile)) ? read(transcriptFile).trim() : "";
+  let video = "";
+  if (BASE) {
+    video = read("next/tools/video.part.html").split("@POSTER@").join(hasPoster ? POSTER : "").split("@VIDEO@").join(BASE + key)
+      .split("@DAY_ID@").join(id).replace("@KICKER@", () => "Week " + D.week + ", Day " + D.day + " · Today's video, 5 min")
+      .replace("@VIDEO_TITLE@", () => lib.escText(D.video));
+    video = transcript ? video.replace("@TRANSCRIPT@", () => transcript) : video.replace(/\s*<details class="dv-tr">[\s\S]*?<\/details>/, "");
+  }
+  const page = read("next/tools/lesson.tpl.html")
+    .replace("@GEN_NOTE@", "Generated by next/tools/build-lessons.cjs from next/tools/lesson.tpl.html and " + src + ". Edit those, not this file.")
+    .replace("@PAGE_TITLE@", "Week " + D.week + " Day " + D.day + " Lesson")
+    .replace("@DESCRIPTION@", () => lib.escAttr(R.title + ": Week " + D.week + ", Day " + D.day + " of the FDE program."))
+    .split("@DAY_ID@").join(id)
+    .replace("@FOOTER_DAY@", "Week " + D.week + " Day " + D.day)
+    .replace("@EXTRA_CSS@", '<link rel="stylesheet" href="viz/stepdiagram.css">\n<link rel="stylesheet" href="viz/cloudpath.css">')
+    .replace("@EXTRA_JS@", '<script src="viz/stepdiagram.js"></script>\n<script src="viz/cloudpath.js"></script>')
+    .split("@HUB@#week-1").join(LINKS.hubWeek1)
+    .split("@HUB@").join(LINKS.hub)
+    .split("@RESOURCES@").join(LINKS.resources)
+    .split("@CLIENT@").join(LINKS.client)
+    .split("@NEWS@").join(LINKS.news)
+    .replace("@STEPS@", () => html)
+    .replace("@STEPPER@", () => stepper)
+    .replace("@LESSON_TITLE@", () => lib.escText(R.title))
+    .replace("@LESSON_WHERE@", () => "Week " + D.week + ", " + D.weekday + ". Day " + D.day + " of 50.")
+    .replace("@CLIENT_ASK@", () => clientAsk())
+    .replace("@VIDEO_DIALOG@\n", () => video)
+    .replace("@VIDEO_KEY@", () => BASE ? "    <dt><kbd>v</kbd></dt><dd>Open today's video</dd>\n" : "")
+    .replace("@VIDEO_SCRIPT@", () => BASE ? '<script src="dayvideo.js"></script>\n' : "");
+  const data = "/* Generated by next/tools/build-lessons.cjs from " + src + ". Do not edit by hand. */\n" +
+    "window.LESSON = " + JSON.stringify(LESSON).replace(/</g, "\\u003c") + ";\n" +
+    "window.QUIZ = " + JSON.stringify(R.quiz).replace(/</g, "\\u003c") + ";\n";
+  return { ["next/" + id + ".html"]: page, ["next/" + id + "-data.js"]: data };
+}
+
+const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+const outputs = Object.assign({}, ...Object.keys(DAYS).filter((d) => !only.length || only.includes(d)).map(build));
+module.exports = { outputs, DAYS };
+
+if (require.main === module) {
+  const check = process.argv.includes("--check");
+  let stale = 0;
+  for (const [f, body] of Object.entries(outputs)) {
+    const p = path.join(ROOT, f);
+    const cur = fs.existsSync(p) ? fs.readFileSync(p, "utf8") : null;
+    if (cur === body) continue;
+    if (check) { stale++; console.error(f + " is out of date: run node next/tools/build-lessons.cjs"); }
+    else { fs.writeFileSync(p, body); console.log("wrote " + f); }
+  }
+  if (check && stale) process.exit(1);
+}
