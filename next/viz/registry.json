@@ -245,6 +245,43 @@
       "used_in": ["news"],
       "could_apply": [],
       "why_one_off": "It is the only page that reads the brief data; the reading-guide template is for authored step-by-step pages."
+    },
+    {
+      "id": "hub-today-card",
+      "decision": "one-off",
+      "files": ["next/hub.js", "next/hub.css"],
+      "shows": "The curriculum page's Today card: the program day number in the phase colour, In progress or Up next, the day's title and Core 30 minutes, and one Start or Resume button.",
+      "inputs": "The next open day (open-weeks.js and the learner's progress), WEEKS and PHASES from data.js, minutes from hub-core.js.",
+      "used_in": ["index"],
+      "could_apply": [],
+      "why_one_off": "There is one place a learner is sent to their next day; lessons already carry their own next-day link."
+    },
+    {
+      "id": "week-tabs",
+      "decision": "template",
+      "files": ["next/hub.js", "next/hub.css"],
+      "shows": "Ten week tabs grouped under phase labels, each with five progress ticks (done, in progress, not started) or Opens soon, as a real tablist with arrow keys; scrolls sideways inside itself under 1024px.",
+      "inputs": "WEEKS and PHASES from data.js, day states from the shell, FDE_weekOpen for locked weeks.",
+      "used_in": ["index"],
+      "could_apply": ["client-delivery week picker", "trainer desk week picker"]
+    },
+    {
+      "id": "client-week-card",
+      "decision": "template",
+      "files": ["next/hub.js", "next/hub.css"],
+      "shows": "This week with the client: the project, Monday's delivery, the ask's question with a link to the full ask, who you are talking to, and three numbered next steps.",
+      "inputs": "The week's entry in client-delivery-data.js (label, short, persona, ask, deliverable); lines whose field is missing are left out.",
+      "used_in": ["index"],
+      "could_apply": ["the lesson page's client ask", "client-lead"]
+    },
+    {
+      "id": "day-row",
+      "decision": "template",
+      "files": ["next/hub.js", "next/hub.css", "next/hub-core.js", "next/tools/build-hub-core.cjs"],
+      "shows": "A compact day row: weekday and program day, title with a milestone flag, topics, the day's other rituals, a status word with its icon, Core 30 minutes and a Today tag.",
+      "inputs": "WEEKS days, the shell's rituals and day states, Core 30 minutes from hub-core.js (built from each lesson page's Core 30 line), FDE_weekOpen (a locked week's days show unlinked and say Opens soon).",
+      "used_in": ["index"],
+      "could_apply": ["the lesson page's week outline", "search results for a day"]
     }
   ]
 }

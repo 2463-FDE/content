@@ -12,7 +12,7 @@
      Orange     --accent (lines, marks, focus ring only) --accent-fill (filled buttons, with --on-fill text)
                 --accent-ink (orange used as text) --accent-wash (pale note background). Spend it on one thing per screen.
      State      --healthy --degraded --fault --advisor
-     Type       --font-body --font-mono; sizes --t-display --t-headline --t-title --t-body --t-prose --t-small --t-label
+     Type       --font-body --font-mono; sizes --t-display --t-headline --t-page --t-title --t-body --t-prose --t-small --t-label
      Space      --gutter-l --gutter-r (16px or the safe area) --maxw --measure --header-h
      Shape      --r-ctl (inputs) --r-panel (panels) --r-card (cards) --r-media (video)
      Motion     --ease-out --ease-in-out --ease-sheet; --dur-press 120ms, --dur-ui 220ms, --dur-swap 300ms
@@ -75,6 +75,7 @@
   /* Size-specific tracking: tight on large type, near zero on body */
   --t-display: clamp(2.5rem, 1.55rem + 3.9vw, 4.75rem);
   --t-headline: clamp(2rem, 1.35rem + 2.7vw, 3.5rem);
+  --t-page: clamp(1.75rem, 1.4rem + 1vw, 2.125rem);  /* a page's own title: curriculum, client pages, resources */
   --t-title: clamp(1.375rem, 1.15rem + 0.9vw, 1.75rem);
   --t-body: 1.0625rem;
   --t-prose: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem);
@@ -84,7 +85,7 @@
   /* Space and shape */
   --gutter-l: max(16px, env(safe-area-inset-left, 0px));
   --gutter-r: max(16px, env(safe-area-inset-right, 0px));
-  --maxw: 1180px;
+  --maxw: 1240px;  /* one column width for every page, the curriculum page included */
   --measure: 40rem;
   --header-h: 52px;
   --r-ctl: 12px;

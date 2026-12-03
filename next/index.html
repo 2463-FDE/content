@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="hub.css">
 <link rel="stylesheet" href="viz/walkthrough.css">
 </head>
-<body data-page="hub" data-ask-context="hub">
+<body class="hub" data-page="hub" data-ask-context="hub">
 <a class="skip" href="#main">Skip to the curriculum</a>
 <header class="topbar material">
   <div class="wrap topbar-in">
@@ -34,50 +34,51 @@
   </div>
 </header>
 
-<main class="wrap hub" id="main" tabindex="-1">
-  <section class="hub-hero" aria-labelledby="hub-h">
-    <p class="kick">Ten weeks, one client engagement at a time</p>
-    <h1 id="hub-h">Your FDE program</h1>
-    <p id="hub-sub">Each day is a short brief, a build and a check. Pick up where you left off.</p>
-    <div class="row">
-      <a class="btn btn-primary" id="hub-continue" href="w01d1.html">Start Week 1</a>
-      <button type="button" class="btn btn-quiet" id="hub-tour" hidden>Show the tour</button>
-      <span class="hub-meter" id="hub-meter"><span class="bar" aria-hidden="true"><i style="width:0%"></i></span><span class="num" id="hub-count">0 of 50 days done</span></span>
+<main id="main" tabindex="-1">
+  <div class="hub-wrap">
+    <div class="hub-top">
+      <div class="hub-title">
+        <h1 id="hub-h">Curriculum</h1>
+        <p class="hub-sub"><span class="num" id="hub-count">0 of 50 days done.</span> Ten weeks, one at a time. <button type="button" class="linkish hub-tourbtn" id="hub-tour" hidden>Show the tour</button></p>
+      </div>
+
+      <section class="today" id="hub-today" aria-labelledby="today-line">
+        <span class="today-n num" id="today-n" aria-hidden="true">1</span>
+        <div class="today-text">
+          <h2 class="today-line" id="today-line"><span class="today-state" data-state="not-started">Up next</span> Week 1, Monday: LLM fundamentals</h2>
+          <p class="today-sub" id="today-sub">Day 1 of 50.</p>
+        </div>
+        <a class="btn btn-primary" id="hub-continue" href="w01d1.html">Start day 1</a>
+      </section>
     </div>
-  </section>
 
-  <section aria-labelledby="weeks-h">
-    <h2 id="weeks-h">The ten weeks</h2>
-    <ol class="hub-weeks" id="hub-weeks"></ol>
-    <noscript><p class="hub-note">The week list needs JavaScript. Week 1 starts at <a href="w01d1.html">Day 1</a>.</p></noscript>
-  </section>
+    <section class="weeks" id="hub-weeks" tabindex="-1" aria-labelledby="weeks-h">
+      <h2 class="sr-only" id="weeks-h">Weeks</h2>
+      <div class="wk-strip" id="wk-strip"><div class="wk-tabs" id="wk-tabs" role="tablist" aria-label="Weeks"></div></div>
+      <div id="wk-panels"></div>
+      <noscript><p class="mat-note">The week list needs JavaScript. Week 1 starts at <a href="w01d1.html">Day 1</a>.</p></noscript>
+    </section>
 
-  <section id="resources" aria-labelledby="res-h">
-    <h2 id="res-h">Resources</h2>
-    <ul class="hub-res">
-      <li id="hub-lead" hidden><a href="client-lead.html"><b>Your client lead</b><span>Chat and email with the client, and ask for sign-off</span></a></li>
-      <li><a href="client-delivery.html"><b>Client delivery</b><span>The weekly client ask and how to deliver it</span></a></li>
-      <li><a href="../system-design.html"><b>System design</b><span>The weekly design challenge</span></a></li>
-      <li><a href="../gauntlet.html"><b>AI interview</b><span>Interview and system design practice</span></a></li>
-      <li><a href="../coding-prep.html"><b>Coding prep</b><span>Practice problems for the coding round</span></a></li>
-      <li><a href="../alt-research.html"><b>Alternative research</b><span>Other tools and approaches worth knowing</span></a></li>
-      <li><a href="../atlas/index.html"><b>Mindset atlas</b><span>How an FDE thinks through a client problem</span></a></li>
-      <li><a href="../persona-communications.html"><b>Persona communications</b><span>Practise talking to each kind of stakeholder</span></a></li>
-      <li><a href="../estimating-delivery.html"><b>Estimating delivery</b><span>Sizing work you can stand behind</span></a></li>
-      <li><a href="../delivery-track.html"><b>Delivery track</b><span>The delivery skills, week by week</span></a></li>
-      <li><a href="../fde-insights.html"><b>FDE insights</b><span>Your weekly self-assessment</span></a></li>
-      <li><a href="../certifications.html"><b>Cloud paths and certifications</b><span>Which certifications fit your path</span></a></li>
-      <li><a href="../market-brief.html"><b>Market brief</b><span>This week's AI news, for a client conversation</span></a></li>
-      <li><a href="../weeks/w01/survey.html"><b>Week 1 survey</b><span>Tell us how the first week went</span></a></li>
-    </ul>
-    <p class="hub-note">These pages are still on the current site while they move to the new design.</p>
-  </section>
+    <section class="more" id="resources" aria-labelledby="more-h">
+      <h2 class="more-h" id="more-h">Outside the daily lessons</h2>
+      <ul class="more-list">
+        <li id="hub-lead" hidden><a href="client-lead.html">Your client lead</a></li>
+        <li><a href="client-delivery.html">Client delivery</a></li>
+        <li><a href="../system-design.html">System design</a></li>
+        <li><a href="../gauntlet.html">AI interview</a></li>
+        <li><a href="../coding-prep.html">Coding prep</a></li>
+        <li><a href="../atlas/index.html">Mindset atlas</a></li>
+        <li><a href="../weeks/w01/survey.html">Weekly feedback</a></li>
+      </ul>
+      <a class="more-all" id="hub-allres" href="index.html#resources">All resources</a>
+    </section>
+  </div>
 </main>
 
 <p class="sr-only" role="status" aria-live="polite" id="live"></p>
 
 <footer class="site-foot">
-  <div class="wrap"><p>FDE program. Weeks open here as they move to the new design.</p></div>
+  <div class="hub-wrap foot-in"><p>FDE program. Weeks open here as they move to the new design.</p></div>
 </footer>
 
 <script src="data.js"></script>
@@ -90,6 +91,8 @@
 <script src="learner.js"></script>
 <script src="open-weeks.js"></script>
 <script src="viz/walkthrough.js"></script>
+<script src="client-delivery-data.js"></script>
+<script src="hub-core.js"></script>
 <script src="hub.js"></script>
 </body>
 </html>
