@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Builds the redesigned lessons after Week 1 Day 1: next/w01d2.html to next/w01d5.html, next/w02d1.html to
-   next/w02d5.html, next/w03d1.html to next/w03d5.html, and their -data.js files.
+   next/w02d5.html, next/w03d1.html to next/w03d5.html, next/w04d1.html to next/w04d5.html, and their -data.js files.
    Run from the repository root:  node next/tools/build-lessons.cjs          (write the files)
                                   node next/tools/build-lessons.cjs --check  (exit 1 if any is out of date)
                                   node next/tools/build-lessons.cjs w01d3    (one day only)
@@ -28,6 +28,9 @@ const WEEK3 = Object.assign({ weekTitle: "Single-Agent Design & Memory" }, PROJE
 const RAG_BOARD = (start) => [{ spec: "w02-rag-pipeline.js", name: "The RAG pipeline", start }];
 /* Week 3 shares one flow too: the Loss Desk's single agent, built up over the week; each day opens on its own run. */
 const AGENT_BOARD = (start) => [{ spec: "w03-single-agent.js", name: "The single agent", start }];
+const WEEK4 = Object.assign({ weekTitle: "Multi-Agent Systems & Architecture Defense" }, PROJECT, { phase: "Agentic Systems" });
+/* Week 4 shares one flow, the claims triage flow split into agents; each day opens on its own run. */
+const TEAM_BOARD = (start) => [{ spec: "w04-multi-agent-triage.js", name: "The multi-agent triage flow", start }];
 /* One entry per day. boards: the flow specs for the Flow tab (start: the run a shared flow opens on).
    next: where the page's "Next day" card goes. video: the title the day's video carries.
    rag: the day uses the Week 2 retrieval demos (next/viz/rag.js).
@@ -81,6 +84,21 @@ const DAYS = {
   w03d5: Object.assign({ week: 3, day: 5, weekday: "Friday", short: "Building a production single agent",
     video: "Building a Production Single Agent", boards: AGENT_BOARD("prod"),
     next: { label: "Week 4, Day 1: Multi-agent orchestration patterns", href: "w04d1.html", note: "Week 4, Monday. In the new design." } }, WEEK3),
+  w04d1: Object.assign({ week: 4, day: 1, weekday: "Monday", short: "Multi-agent orchestration patterns",
+    video: "Multi-Agent Orchestration Patterns", boards: TEAM_BOARD("handoff"),
+    next: { label: "Day 2: LangGraph state & persistence", href: "w04d2.html", note: "Week 4, Tuesday. In the new design." } }, WEEK4),
+  w04d2: Object.assign({ week: 4, day: 2, weekday: "Tuesday", short: "LangGraph state & persistence",
+    video: "LangGraph State & Persistence", boards: TEAM_BOARD("resume"),
+    next: { label: "Day 3: Multi-agent framework landscape", href: "w04d3.html", note: "Week 4, Wednesday. In the new design." } }, WEEK4),
+  w04d3: Object.assign({ week: 4, day: 3, weekday: "Wednesday", short: "Multi-agent framework landscape",
+    video: "Multi-Agent Framework Landscape", boards: TEAM_BOARD("port"),
+    next: { label: "Day 4: Operating multi-agent systems", href: "w04d4.html", note: "Week 4, Thursday. In the new design." } }, WEEK4),
+  w04d4: Object.assign({ week: 4, day: 4, weekday: "Thursday", short: "Operating multi-agent systems",
+    video: "Operating Multi-Agent Systems", boards: TEAM_BOARD("fanout"),
+    next: { label: "Day 5: Multi-agent architecture defense", href: "w04d5.html", note: "Week 4, Friday. In the new design." } }, WEEK4),
+  w04d5: Object.assign({ week: 4, day: 5, weekday: "Friday", short: "Multi-agent architecture defense",
+    video: "Multi-Agent Architecture Defense", boards: TEAM_BOARD("defend"),
+    next: { label: "Week 5, Day 1: Property-graph domain model", href: "w05d1.html", note: "Week 5, Monday. In the new design." } }, WEEK4),
 };
 /* The day's concept ids (the source lesson's fde-concepts meta): the end-of-day summary is graded against them. */
 const conceptsOf = (html) => ((html.match(/<meta\s+name="fde-concepts"\s+content="([^"]*)"/) || [])[1] || "").split(",").map((s) => s.trim()).filter((s) => /^[a-z0-9-]+$/.test(s)).join(",");
