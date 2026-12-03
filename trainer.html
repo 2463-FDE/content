@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trainer Dashboard | 2463-FDE</title>
-<link rel="stylesheet" href="assets/css/style.css?v=20261203-nb">
+<link rel="stylesheet" href="assets/css/style.css?v=20261203-pnb">
 <link rel="stylesheet" href="assets/css/trainer-desk.css?v=20261203-tl">
 <script src="assets/js/theme.js"></script>
 <style>
@@ -127,7 +127,7 @@
 </main>
 
 <script src="assets/js/roster.js?v=20260706"></script>
-<script src="assets/js/auth.js"></script>
+<script src="assets/js/auth.js?v=20261203-p"></script>
 <script src="assets/js/trainer-ui.js"></script>
 <script src="assets/js/trainer-leads.js?v=20261203"></script>
 <script src="assets/js/trainer-desk.js?v=20261203-tl"></script>
@@ -351,6 +351,7 @@
         return { ok: !!(r.ok && data && data.ok), status: r.status, data };
       },
       reloadCohorts: loadCohorts,
+      reloadLearners: loadOverview,
       roster: function (cohort) {
         if (selectValue(document.getElementById("ov-cohort"), cohort)) renderOverview();
         showTab("reports", "tab-reports");

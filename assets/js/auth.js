@@ -223,6 +223,11 @@
     initBatchContext();
     const idt = get();
     if (idt) { window.FDE_IDENTITY = idt; if (idt.role === "trainer") document.body.classList.add("is-trainer"); trainerNav(idt); leadNav(idt); badge(idt); }
+    if (idt && idt.role === "learner") {
+      loadScriptOnce(AUTH_BASE + "privacy-notice.js", () => !!window.FDEPrivacyNotice)
+        .then(() => window.FDEPrivacyNotice.check())
+        .catch(() => { /* the notice never blocks learning */ });
+    }
     else overlay();
     initAiAndBell(idt);
   });

@@ -1904,3 +1904,18 @@ html[data-theme="dark"] .ritual.sd { color:#b197fc; border-color:rgba(132,94,247
     transition-delay: 0s !important;
   }
 }
+
+/* First-login privacy notice (privacy-notice.js) and its page (privacy.html). */
+.privacy-card { max-width:560px; max-height:88vh; overflow-y:auto; }
+.privacy-list { margin:0 0 14px; padding-left:20px; color:var(--ink); font-size:14px; line-height:1.5; }
+.privacy-list li { margin:0 0 8px; }
+.privacy-card .privacy-more { font-size:14px; margin:0 0 14px; }
+.privacy-check { display:flex; align-items:center; gap:8px; margin:0 0 12px; color:var(--ink); font-size:15px; font-weight:600; cursor:pointer; }
+.privacy-check input { width:18px; height:18px; accent-color:var(--accent); }
+.privacy-page { max-width:720px; margin:0 auto; padding:32px 16px 64px; }
+.privacy-page .privacy-list { font-size:16px; }
+.privacy-meta { color:var(--ink-soft); font-size:14px; }
+
+/* trainer desk: destructive actions */
+.btn.dk-danger { background:transparent; color:var(--bad); border:1px solid var(--bad); }
+.btn.dk-danger:disabled { opacity:.5; cursor:not-allowed; }

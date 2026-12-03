@@ -1,0 +1,159 @@
+{
+  "about": "Every visual building block of the redesigned site, so each day reuses one look instead of inventing its own. Before you add a visual: find one here that fits, or add an entry with its template-or-one-off decision. See next/viz/README.md.",
+  "components": [
+    {
+      "id": "lesson-page",
+      "decision": "template",
+      "files": ["next/tools/lesson.tpl.html", "next/tools/build-lessons.cjs", "next/tools/lesson-lib.cjs", "next/lesson.js", "next/lesson.css"],
+      "shows": "A lesson as a stepped path: start (video and brief), Core 30 chapters, optional deeper steps, the flow, then check, goals and deliverable, with the workbench beside it.",
+      "inputs": "The current lesson page (weeks/w01/dN.html or weeks/wNN/wNNdN.html), read and cleaned by lesson-lib.cjs, plus a short day entry in build-lessons.cjs (boards, next day, video title).",
+      "used_in": ["w01d1", "w01d2", "w01d3", "w01d4", "w01d5", "w02d1", "w02d2", "w02d3", "w02d4", "w02d5"],
+      "could_apply": ["Week 3 to Week 10 lessons", "the public demo's Week 1 click-through"]
+    },
+    {
+      "id": "step-diagram",
+      "decision": "template",
+      "files": ["next/viz/stepdiagram.js", "next/viz/stepdiagram.css"],
+      "shows": "A diagram that builds one step at a time as you read: new parts fade in, the current step is highlighted, and parts with more detail open on press.",
+      "inputs": "The lesson's diagram data (title, width, height, nodes, edges, captions per step) and the current part and step.",
+      "used_in": ["w01d2", "w01d3", "w01d4", "w01d5", "w02d1", "w02d2", "w02d3", "w02d4", "w02d5"],
+      "could_apply": ["every later lesson that has a step diagram today", "the system blueprint page", "trainer walkthroughs of a design"]
+    },
+    {
+      "id": "cloud-switch",
+      "decision": "template",
+      "files": ["next/viz/cloudpath.js", "next/viz/cloudpath.css"],
+      "shows": "One switch for AWS, Google Cloud or both, so a learner sees their own cloud's version of a section or a check.",
+      "inputs": "Sections marked with data-cloud (aws or gcp) inside a cloudpath block; the pick is shared with the current site.",
+      "used_in": ["w01d2", "w01d4", "w02d2", "w02d3"],
+      "could_apply": ["every lesson with a cloud-specific section", "the cloud paths page", "labs and setup guides"]
+    },
+    {
+      "id": "walkthrough",
+      "decision": "template",
+      "files": ["next/viz/walkthrough.js", "next/viz/walkthrough.css"],
+      "shows": "A first-visit tour: the page is grayed out and one part at a time is highlighted with a short note, with Back, Next and Skip.",
+      "inputs": "A tour id and a list of steps (what to highlight, a title, a sentence). It runs once per tour and can be replayed.",
+      "used_in": ["w01d1", "w01d2", "w01d3", "w01d4", "w01d5", "w02d1", "w02d2", "w02d3", "w02d4", "w02d5"],
+      "could_apply": ["the public demo", "the hub", "the client workspace", "the trainer desk", "the AI interview's first visit"]
+    },
+    {
+      "id": "flow-board",
+      "decision": "template",
+      "files": ["next/board/flow3d-core.js", "next/board/flow3d.css"],
+      "shows": "The day's idea as a working system in 3D: runs that play step by step, with what each block does and how it fails.",
+      "inputs": "One spec file per flow in next/board/specs/ (nodes, links, runs). A day can offer two flows with a picker, or open a week-long flow on its own run (Week 2 shares the RAG pipeline).",
+      "used_in": ["w01d1", "w01d2", "w01d3", "w01d4", "w01d5", "w02d1", "w02d2", "w02d3", "w02d4", "w02d5"],
+      "could_apply": ["Week 3 onward", "the public demo"]
+    },
+    {
+      "id": "demo-predict",
+      "decision": "template",
+      "files": ["next/demos.js", "next/demos.css"],
+      "shows": "Predict before you read: a question, a place to write your answer, then the answer to compare.",
+      "inputs": "data-q and data-a on a div.ix-predict.",
+      "used_in": ["w01d2", "w01d3", "w01d4", "w01d5", "w02d2", "w02d3"],
+      "could_apply": ["any lesson question with a worked answer"]
+    },
+    {
+      "id": "demo-spot",
+      "decision": "template",
+      "files": ["next/demos.js", "next/demos.css"],
+      "shows": "Spot the problem in a code snippet, then reveal it.",
+      "inputs": "data-snippet, data-q and data-a on a div.ix-spot.",
+      "used_in": ["w01d1", "w01d2", "w01d3", "w01d4", "w01d5", "w02d2"],
+      "could_apply": ["code review practice in any week"]
+    },
+    {
+      "id": "demo-cloud-choice",
+      "decision": "template",
+      "files": ["next/demos.js", "next/demos.css"],
+      "shows": "A single-choice practice question with a reason for every option, checked as you pick.",
+      "inputs": "A div.ix-cloud with p.ix-cloud-q and an ol.ix-cloud-options whose items carry data-why (and data-correct on the right one).",
+      "used_in": ["w01d2", "w01d4", "w02d2", "w02d3"],
+      "could_apply": ["any provider decision or error-reading practice"]
+    },
+    {
+      "id": "demo-temperature",
+      "decision": "template",
+      "files": ["next/demos.js", "next/demos.css"],
+      "shows": "How temperature reshapes the odds of the next token, with a slider.",
+      "inputs": "A div.ix-temp. The token list is fixed today.",
+      "used_in": ["w01d1"],
+      "could_apply": ["any lesson that comes back to sampling"]
+    },
+    {
+      "id": "demo-cost",
+      "decision": "template",
+      "files": ["next/demos.js", "next/demos.css"],
+      "shows": "A token cost calculator: tokens and prices in, cost per call, per day and per month out.",
+      "inputs": "A div.ix-cost. Starts from Week 1's example numbers; a learner edits them.",
+      "used_in": ["w01d2", "w01d4"],
+      "could_apply": ["estimating weeks, the client cost conversation, the burn-rate guard explainer"]
+    },
+    {
+      "id": "demo-retry",
+      "decision": "template",
+      "files": ["next/demos.js", "next/demos.css"],
+      "shows": "A simulated call with exponential backoff and jitter: each try, its wait, and the bounded total.",
+      "inputs": "A div.ix-retry. Base 1 s, doubling, 30 s cap, 4 tries.",
+      "used_in": ["w01d2", "w01d5"],
+      "could_apply": ["Kafka retries in Week 6", "reliability guardrails in Week 8"]
+    },
+    {
+      "id": "rag-demos",
+      "decision": "template",
+      "files": ["next/viz/rag.js", "next/viz/rag.css"],
+      "shows": "The retrieval demos: where a chunk split lands and what overlap recovers, similarity and metric choice, dense, keyword, hybrid and re-ranked retrieval, vector size against recall, context precision at k, faithfulness claim by claim, and a scorecard split by retrieval and generation.",
+      "inputs": "A div.ix-chunk, ix-sim, ix-retrieve, ix-dims, ix-precision, ix-faith or ix-ragas, with short keyword settings (data-mode, data-scenario, data-overlap, data-strategy). Sample data is built in.",
+      "used_in": ["w02d1", "w02d2", "w02d3", "w02d4", "w02d5"],
+      "could_apply": ["Week 3 agent memory and tool retrieval", "Week 8 evals", "the public demo"]
+    },
+    {
+      "id": "rag-pipeline-flow",
+      "decision": "template",
+      "files": ["next/board/specs/w02-rag-pipeline.js"],
+      "shows": "The RAG pipeline as one working system for the whole of Week 2, with the same blocks as the Week 2 videos' board, and one run per day: a split fact, the dimension trap, raw scores against rank fusion, a plausible hallucination, and one knob changed and re-measured.",
+      "inputs": "Played by the flow board; each Week 2 page names the run it opens on.",
+      "used_in": ["w02d1", "w02d2", "w02d3", "w02d4", "w02d5"],
+      "could_apply": ["Week 3, where an agent calls retrieval as a tool", "the public demo"]
+    },
+    {
+      "id": "video-dialog",
+      "decision": "template",
+      "files": ["next/tools/video.part.html", "next/dayvideo.js"],
+      "shows": "The day's video in a dialog over the page, with its poster, captions on the video and a transcript.",
+      "inputs": "The day's video file named in next/tools/media.json, a poster in next/media/, and a transcript in next/tools/transcripts/.",
+      "used_in": ["w01d1", "w01d2", "w01d3", "w01d4", "w01d5", "w02d1", "w02d2", "w02d3", "w02d4", "w02d5"],
+      "could_apply": ["every day with a video", "activity videos"]
+    },
+    {
+      "id": "window-figure",
+      "decision": "one-off",
+      "files": ["next/window3d.js"],
+      "shows": "Day 1's context window, filled slice by slice and then overflowing.",
+      "inputs": "Day 1's reading position.",
+      "used_in": ["w01d1"],
+      "could_apply": [],
+      "why_one_off": "It is hand-built for Day 1's one idea. Other days draw their figure with the step diagram."
+    },
+    {
+      "id": "video-intro-card",
+      "decision": "template",
+      "files": [],
+      "shows": "A video's opening card: program, week and day, title, today's agenda and what ships today. The Week 2 cards still color \"program\" and use uppercase chips; they wait for the re-render to match Week 1.",
+      "inputs": "Lives in the video pipeline, outside this repository: title, agenda and ship line from each day's script.",
+      "used_in": ["Week 1 and Week 2 videos"],
+      "could_apply": ["every day's video, Week 3 onward"]
+    },
+    {
+      "id": "video-3d-workflow",
+      "decision": "template",
+      "files": ["next/board/specs/"],
+      "shows": "A video scene that plays the day's flow board in 3D beside its narration.",
+      "inputs": "The same flow specs the Flow tab uses, so the video and the page show one system.",
+      "used_in": ["Week 1 and Week 2 videos"],
+      "could_apply": ["every day's video, Week 3 onward"]
+    }
+  ]
+}

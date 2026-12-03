@@ -1,0 +1,82 @@
+/* learner.css: sign-in, the signed-in badge and the end-of-day summary on the redesigned site.
+   The sign-in card is drawn by the current site's auth.js (../assets/js/auth.js); these rules give it the
+   shell's tokens. Every colour comes from shell.css. */
+
+/* ---------- sign-in card (auth.js markup) ---------- */
+.login-overlay {
+  position: fixed; inset: 0; z-index: 90;
+  display: grid; place-items: center; padding: 16px;
+  background: var(--scrim);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+@media (prefers-reduced-transparency: reduce) { .login-overlay { background: var(--scrim-solid); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+.login-card {
+  width: min(100%, 26rem);
+  background: var(--surface-1); color: var(--text);
+  border: 1px solid var(--hairline); border-radius: var(--r-card);
+  box-shadow: var(--shadow-sheet);
+  padding: 28px 24px 24px;
+  display: grid; gap: 12px;
+}
+.login-card .lc-brand { font-weight: 650; font-size: var(--t-small); display: flex; align-items: center; gap: 8px; }
+.login-card .lc-brand::before { content: ""; width: 18px; height: 18px; border-radius: 5px; background: var(--accent); }
+.login-card h2 { margin: 4px 0 0; font-size: var(--t-title); line-height: 1.2; }
+.login-card p { margin: 0; color: var(--text-muted); font-size: var(--t-small); }
+.login-card .lc-label { font-size: var(--t-label); font-weight: 600; margin-top: 4px; }
+.login-card .lc-input {
+  font: inherit; font-size: var(--t-body); color: var(--text);
+  background: var(--surface-1); border: 1px solid var(--control-line); border-radius: var(--r-ctl);
+  padding: 10px 12px; min-height: 44px;
+}
+.login-card .lc-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.login-card .lc-go {
+  min-height: 44px; border: 0; border-radius: var(--r-ctl); font: inherit; font-weight: 600; cursor: pointer;
+  background: var(--accent-fill); color: var(--on-fill);
+}
+.login-card .lc-go:disabled { opacity: 0.6; cursor: progress; }
+.login-card .lc-err { min-height: 1.2em; font-size: var(--t-small); color: var(--fault); }
+
+/* ---------- who is signed in, in the top bar ---------- */
+.id-badge {
+  display: inline-flex; align-items: center; gap: 8px; margin-left: auto; margin-right: 8px;
+  font-size: var(--t-label); color: var(--text-muted); white-space: nowrap;
+}
+.id-badge .id-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--healthy); }
+.id-badge .id-name { color: var(--text); font-weight: 600; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; }
+.id-badge .id-role { padding: 2px 8px; border-radius: 999px; background: var(--accent-wash); color: var(--accent-ink); font-weight: 600; }
+.id-badge .id-out { font-size: var(--t-label); }
+@media (max-width: 720px) { .id-badge .id-name, .id-badge .id-role { display: none; } }
+
+/* ---------- end-of-day summary, in the finish block ---------- */
+.lsum { display: grid; gap: 10px; margin-top: 4px; }
+.lsum .panel-h3 { margin: 0; }
+.lsum-sub { margin: 0; color: var(--text-muted); font-size: var(--t-small); }
+.lsum-gate { margin: 0; }
+.lsum-box {
+  width: 100%; box-sizing: border-box; resize: vertical; min-height: 8rem;
+  font: inherit; font-size: var(--t-body); line-height: 1.5; color: var(--text);
+  background: var(--surface-1); border: 1px solid var(--control-line); border-radius: var(--r-ctl); padding: 10px 12px;
+}
+.lsum-box:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lsum-box:disabled { background: var(--surface-2); color: var(--text-muted); }
+.lsum-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lsum-row .btn[aria-pressed="true"] { background: var(--accent-wash); color: var(--accent-ink); }
+.lsum-revisit { display: grid; gap: 8px; padding: 12px 14px; border-radius: var(--r-ctl); background: var(--surface-2); }
+.lsum-revisit ul { margin: 0; padding-left: 1.2em; }
+.lsum-revisit .lsum-k { margin: 0; font-weight: 600; }
+.lsum-revisit .btn { justify-self: start; text-decoration: none; }
+
+@media print { .login-overlay, .id-badge, .lsum-row { display: none !important; } }
+
+/* ---------- weeks that are not open yet (open-weeks.js) ---------- */
+.is-locked { cursor: default; opacity: 0.72; }
+.is-locked .lock-note { display: block; margin-top: 2px; font-size: var(--t-label); font-weight: 600; color: var(--text-muted); }
+.lock-gate { max-width: var(--measure); padding-block: 72px; display: grid; gap: 14px; justify-items: start; }
+.lock-gate h1 { margin: 0; font-size: var(--t-headline); line-height: 1.1; }
+.lock-gate p { margin: 0; color: var(--text-muted); font-size: var(--t-body); }
+.lock-gate .btn { text-decoration: none; }
+.lock-preview { margin: 0 0 12px; padding: 8px 12px; border-radius: var(--r-ctl); background: var(--accent-wash); color: var(--accent-ink); font-size: var(--t-small); font-weight: 600; }
+
+/* auth.js (shared with the current site) also mounts its own badge and batch picker on .topbar;
+   the new top bar draws its own badge (learner.js), so hide those here rather than change auth.js. */
+.topbar > .id-badge, .topbar > .batch-context, .topbar > [data-batch-context] { display: none !important; }
