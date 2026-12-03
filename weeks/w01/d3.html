@@ -455,25 +455,19 @@ resp = model.call(prompt)"
         clever prompt was never the hard part; the synthesis was.</p>
         <p>The lenses also triage what is already broken. A hallucinated fact is a grounding gap, a parse error is a
         structure gap, and a different answer each run is a determinism gap.</p>
-        <button class="code-cta" type="button" data-modal="code-w1d3b"><span class="cc-ico">&lt;/&gt;</span> See the production code <span class="cc-meta">· solicitation_spec.py</span></button>
-      </section>
-
-      <details class="deep w1-optional step" data-core="optional" data-diagram="1" data-step="5">
-        <summary>Deeper: Practice: name the gap behind a failure · outside Core 30</summary>
-        <div class="w1-optional-body">
-        <div class="tag">Practice</div>
-        <h2>Practice: name the gap behind a failure</h2>
-        <p><em>Read this for one quick rep of the lenses as a triage tool, the way you'll use them on a live client.</em></p>
-        <p>Most failures you're called in to fix are one of the three gaps in disguise, and naming which one is half the
-        fix. Make your call before you open the answer.</p>
+        <details class="deep" data-core="optional">
+          <summary>Deeper practice: name the gap behind a failure · outside Core 30</summary>
+        <p>Most failures you're called in to fix are one of the three gaps in disguise. Make your call before you open
+        the answer.</p>
         <div class="ix-predict"
           data-q="A shipped extractor starts returning a hallucinated agency name on some documents. Using the three lenses as a triage tool, which gap is that — and what about a parse error, or a different answer every run?"
           data-a="A hallucinated fact is a <b>grounding</b> gap (answer from the document; allow 'not found'). A parse error is a <b>structure</b> gap (enforce the schema). A different answer each run is a <b>determinism</b> gap (lower temperature, tighten the schema). Most AI failures you're called in to fix are one of the three wearing a costume — naming which one is half the fix.">
         </div>
         <p>Run the same checklist out loud with a stakeholder and you'll often watch them realize, in real time, that they
         hadn't decided half of it either. That realization is the value you were brought in to provide.</p>
-        </div>
-      </details>
+        </details>
+        <button class="code-cta" type="button" data-modal="code-w1d3b"><span class="cc-ico">&lt;/&gt;</span> See the production code <span class="cc-meta">· solicitation_spec.py</span></button>
+      </section>
 
       <details class="deep w1-optional step extra" data-core="optional" data-diagram="1" data-step="5">
         <summary>Deeper: Claude Code is where you practice the loop · outside Core 30</summary>
