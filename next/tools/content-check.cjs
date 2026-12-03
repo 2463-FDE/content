@@ -22,9 +22,13 @@
      from phone to desktop, so things are named, never located.
    - No two step headings alike; headings at most HEADING_MAX characters.
    - Optional text never calls itself the part that matters most (then it belongs in the required path).
+   - Every place the source lesson names the check's size ("7-Q check", "six-question interactive check",
+     "8 questions across...") gives the number of questions a learner on that cloud actually gets: questions tagged
+     with one cloud only count on that cloud's path. The count comes from the lesson's own window.QUIZ.
    Warnings: em dashes per 1,000 words over DASH_WARN, sentences over SENTENCE_WARN words. */
 "use strict";
 const fs = require("fs");
+const vm = require("vm");
 const path = require("path");
 const lib = require("./lesson-lib.cjs");
 const { parse, all, first, has, textOf } = lib;
@@ -135,7 +139,45 @@ function checkDay(id) {
       for (const h3 of all(s, (x) => x.tag === "h3")) if (/deep dives/i.test(textOf(h3))) err("finish", 'end-of-page "Deep dives" block: move each under the chapter it extends');
     }
   }
+  for (const e of quizCountErrors(id)) err("check", e);
   return { id, errors, warnings, stats };
+}
+
+/* the check's size, counted from the source lesson's window.QUIZ, against every place the lesson names it */
+const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+function sourceOf(id) {
+  const m = /^w(\d\d)d(\d)$/.exec(id);
+  if (!m) return null;
+  return path.join(ROOT, "weeks", "w" + m[1], m[1] === "01" ? "d" + m[2] + ".html" : id + ".html");
+}
+function quizCountErrors(id) {
+  const src = sourceOf(id);
+  if (!src || !fs.existsSync(src)) return [];
+  const page = fs.readFileSync(src, "utf8");
+  const code = (page.match(/window\.QUIZ\s*=\s*\{[\s\S]*?\n\};/) || [])[0];
+  if (!code) return [];
+  const ctx = { window: {} };
+  try { vm.runInNewContext(code, ctx, { timeout: 1000 }); } catch (e) { return ["could not read the lesson's quiz: " + e.message]; }
+  const qs = (ctx.window.QUIZ && ctx.window.QUIZ.questions) || [];
+  const count = { aws: qs.filter((q) => !q.cloud || q.cloud === "aws").length, gcp: qs.filter((q) => !q.cloud || q.cloud === "gcp").length };
+  const out = [];
+  const num = (t) => /^\d+$/.test(t) ? +t : NUMBER_WORDS.indexOf(t.toLowerCase());
+  const said = (n, where, cloud) => {
+    const want = cloud ? [count[cloud]] : [...new Set([count.aws, count.gcp])];
+    if (want.length > 1) out.push(where + ' says "' + n + '" questions, but AWS learners get ' + count.aws + " and GCP learners " + count.gcp + ": name each cloud's count");
+    else if (num(String(n)) !== want[0]) out.push(where + ' says "' + n + '" questions; the quiz gives ' + (cloud ? cloud.toUpperCase() + " learners " : "learners ") + want[0]);
+  };
+  // the Core 30 label, per cloud where the span names one
+  for (const m of page.matchAll(/<span class="core30-meta"([^>]*)>([\s\S]*?)<\/span>/g)) {
+    const c = (/data-cloud="(aws|gcp)"/.exec(m[1]) || [])[1];
+    const q = /(\d+)-Q check/.exec(m[2]);
+    if (q) said(q[1], "the Core 30 label" + (c ? " (" + c.toUpperCase() + ")" : ""), c);
+  }
+  const text = page.replace(/<script[\s\S]*?<\/script>/g, " ").replace(/<span class="core30-meta"[\s\S]*?<\/span>/g, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ");
+  const words = "(\\d+|" + NUMBER_WORDS.join("|") + ")";
+  for (const m of text.matchAll(new RegExp("\\b" + words + "-question(?: interactive)? check\\b", "gi"))) said(m[1], 'the page ("' + m[0] + '")');
+  for (const m of text.matchAll(new RegExp("\\b" + words + " questions across\\b", "gi"))) said(m[1], 'the page ("' + m[0] + '")');
+  return out;
 }
 function findParent(root, target) {
   for (const c of root.children || []) {
