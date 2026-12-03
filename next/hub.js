@@ -28,7 +28,8 @@
   function word(s) { return F.stateWord ? F.stateWord(s) : ""; }
   function pday(w, d) { return (w - 1) * 5 + d; }
   function topics(s) { return String(s || "").split(/\s*·\s*/).join(", "); }
-  function linkable(w, d) { return open(w) && have[id(w, d) + ".html"]; }
+  var preview = function () { return !!(window.FDE_canPreview && window.FDE_canPreview()); };
+  function linkable(w, d) { return (open(w) || preview()) && have[id(w, d) + ".html"]; }
   function phaseOf(wk) { return PHASES[wk.phase] || {}; }
   function pcStyle(wk) { var c = phaseOf(wk).c; return c ? ' style="--pc:' + esc(c) + '"' : ""; }
   function live(msg) { var el = document.getElementById("live"); if (el) el.textContent = msg; }

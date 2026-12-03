@@ -184,14 +184,40 @@ test("Week 2 uses the shared templates, the retrieval demos and the week's one f
   assert.match(read("w01d5.html"), /href="w02d1\.html"/, "Week 1 Day 5 leads to the new Week 2 Day 1");
 });
 
-test("Week 3 uses the shared templates and the week's one flow, and leaves its practice widgets on the current lesson", () => {
+test("Week 4 uses the shared templates and the week's one flow, and keeps only the static practice", () => {
+  for (const [id, start] of [["w04d1", "handoff"], ["w04d2", "resume"], ["w04d3", "port"], ["w04d4", "fanout"], ["w04d5", "defend"]]) {
+    const s = read(id + ".html");
+    for (const f of ["stepdiagram", "walkthrough"]) assert.match(s, new RegExp('src="viz/' + f + '\\.js"'), id + " loads viz/" + f);
+    assert.doesNotMatch(s, /lesson-activities\.js|interactive-w4-checkpoint\.js|lesson-activity-host|activity-fallback|core-practice/, id + ": the current site's activities stay there");
+    const reading = s.slice(s.indexOf('<div class="steps"'), s.indexOf('id="board"'));
+    assert.doesNotMatch(reading, /<fieldset|<input|<label/, id + ": the reading's practice is static text, not a form");
+    assert.match(s, /<summary>Required practice: [^<]+<\/summary>/, id + " keeps its required practice as a static path");
+    assert.doesNotMatch(s, /2463/, id + ": the program is the FDE program");
+    const steps = s.slice(s.indexOf('<div class="steps"'), s.indexOf("</main>"));
+    assert.doesNotMatch(steps, /\son[a-z]+=|\sstyle=|<script|<iframe|javascript:/i, id + ": lesson content is cleaned");
+    assert.doesNotMatch(steps, /Historical pacing label|GraphRAG End-to-End|former knowledge-graph lesson/, id + ": the old Week 5 bridge stays on the current lesson");
+    const data = read(id + "-data.js");
+    assert.match(data, /"viz":"diagram"/, id + " has its step diagram");
+    assert.match(data, /"spec":"\.\/board\/specs\/w04-multi-agent-triage\.js"/, id);
+    assert.match(data, new RegExp('"start":"' + start + '"'), id + " opens the flow on its own run");
+    assert.match(data, /"phase":"Agentic Systems"/, id);
+    assert.match(data, /"project":"Juniper Vale Mutual Loss Desk, solo, Weeks 1 to 5"/, id);
+    assert.ok(/window\.QUIZ = \{/.test(data) && JSON.parse(data.match(/window\.QUIZ = (\{.*\});/)[1]).questions.length >= 5, id + " keeps its check");
+  }
+  // Days 1 and 2 keep their optional depth outside Core 30
+  for (const id of ["w04d1", "w04d2"]) assert.match(read(id + ".html"), /class="step deep"/, id);
+  assert.match(read("w04d2.html"), /crash-and-resume simulator is coming to this page/, "the Day 2 simulator leaves a placeholder note");
+  assert.match(read("w04d5.html"), /class="next" href="w05d1\.html"/, "Week 4 Day 5 leads to Week 5 Day 1");
+});
+
+test("Week 3 uses the shared templates and the week's one flow, and leaves placeholder notes for its practice widgets", () => {
   for (const [d, start] of [[1, "loop"], [2, "tools"], [3, "framework"], [4, "memory"], [5, "prod"]]) {
     const id = "w03d" + d, s = read(id + ".html");
     for (const f of ["stepdiagram", "walkthrough"]) assert.match(s, new RegExp('src="viz/' + f + '\\.js"'), id + " loads viz/" + f);
     assert.doesNotMatch(s, /interactive(-agents)?\.js|class="ix-(agent|mcp|transport|consent|handoff|frameworks|compress|paging)"/, id + ": the Week 3 widgets stay on the current lesson");
     const steps = s.slice(s.indexOf('<div class="steps"'), s.indexOf("</main>"));
     assert.doesNotMatch(steps, /\son[a-z]+=|\sstyle=|<script|<iframe|javascript:|<noscript/i, id + ": lesson content is cleaned");
-    assert.match(steps, new RegExp('stays on <a href="\\.\\./weeks/w03/' + id + '\\.html">the current lesson</a>'), id + " points to the current lesson for what stays there");
+    assert.match(steps, /<p class="slot-note">[^<]* is coming to this page\.<\/p>/, id + " leaves a placeholder note for what isn't drawn yet");
     const data = read(id + "-data.js");
     assert.match(data, /"spec":"\.\/board\/specs\/w03-single-agent\.js"/, id);
     assert.match(data, new RegExp('"start":"' + start + '"'), id + " opens the flow on its own run");
@@ -210,8 +236,39 @@ test("every flow spec builds without errors, and each Week 2 and Week 3 start ru
     const m = core.buildModel(spec);
     assert.deepEqual(m.errors, [], f);
     if (f === "w02-rag-pipeline.js") for (const s of ["ingest", "dims", "hybrid", "faith", "harness"]) assert.ok(m.scenarios.some((x) => x.id === s), s);
+    if (f === "w04-multi-agent-triage.js") for (const s of ["handoff", "resume", "port", "fanout", "defend"]) assert.ok(m.scenarios.some((x) => x.id === s), s);
     if (f === "w03-single-agent.js") for (const s of ["loop", "tools", "framework", "memory", "prod"]) assert.ok(m.scenarios.some((x) => x.id === s), s);
   }
+});
+
+test("Week 5 uses the shared templates, its decision labs and the week's one flow", async () => {
+  const W5 = [["w05d1", "model"], ["w05d2", "import"], ["w05d3", "extract"], ["w05d4", "context"], ["w05d5", "review"]];
+  const core = await import(path.join(dir, "board", "flow3d-core.js"));
+  const m = core.buildModel((await import(path.join(dir, "board", "specs", "w05-graphrag-service.js"))).default);
+  assert.deepEqual(m.errors, [], "w05-graphrag-service.js");
+  for (const [id, start] of W5) {
+    const s = read(id + ".html");
+    for (const f of ["stepdiagram", "walkthrough"]) assert.match(s, new RegExp('src="viz/' + f + '\\.js"'), id + " loads viz/" + f);
+    assert.doesNotMatch(s, /curriculum-week5\.js|lesson-activities\.js|data-w5-lab|<svg[^>]*fde-archify/, id + ": no current-site scripts or hand-drawn figures");
+    assert.match(s, /<div class="ix-cloud"><p class="ix-cloud-k">[^<]+<\/p><p class="ix-cloud-q">/, id + " keeps its decision lab as a single-choice practice");
+    assert.equal((s.match(/<li data-correct /g) || []).length, 1, id + ": the lab has one right answer");
+    assert.match(s, /<summary>Required practice: /, id + " keeps its practices' static path");
+    const steps = s.slice(s.indexOf('<div class="steps"'), s.indexOf("</main>"));
+    assert.doesNotMatch(steps, /\son[a-z]+=|\sstyle=|<script|<iframe|javascript:/i, id + ": lesson content is cleaned");
+    const data = read(id + "-data.js");
+    assert.match(data, /"spec":"\.\/board\/specs\/w05-graphrag-service\.js"/, id);
+    assert.match(data, new RegExp('"start":"' + start + '"'), id + " opens the flow on its own run");
+    assert.ok(m.scenarios.some((x) => x.id === start), start + " is a run in the flow");
+    assert.match(data, /window\.QUIZ = \{"id":"w05d\d-check","title":"Check your understanding","questions":\[\{"type":"scq"/, id + ": the check comes from the week's script");
+    // every link and file the page names exists
+    for (const r of s.matchAll(/(?:href|src)="([^"#]+)/g)) {
+      if (/^[a-z]+:/i.test(r[1])) continue;
+      assert.ok(fs.existsSync(path.join(dir, r[1].split("?")[0])), id + ": " + r[1] + " exists");
+    }
+  }
+  assert.match(read("w05d5.html"), /class="next" href="index\.html#week-6"[\s\S]*?Opens soon/, "Week 5 Day 5 leads to Week 6 on the curriculum page, not the old site");
+  const pagesSrc = read("pages.js");
+  for (const [id] of W5) assert.match(pagesSrc, new RegExp('file: "' + id + '\\.html"'), id + " is in pages.js");
 });
 
 test("every visual is in the template registry with a decision", () => {
@@ -249,7 +306,12 @@ test("a walkthrough counts as seen once it shows, and the lesson tour runs once 
 
 test("lessons carry one position marker: the step row, with no clashing counters and no wide empty gutters", () => {
   const lcss = read("lesson.css");
-  assert.match(lcss, /\.lede-where, \.stepper-cap, \.step-kicker \{ display: none; \}/);
+  assert.match(lcss, /\.lede-where, \.step-kicker \{ display: none; \}/);
+  for (const f of fs.readdirSync(dir).filter((x) => /^w\d\dd\d\.html$/.test(x))) {
+    const s = read(f);
+    assert.doesNotMatch(s, /stepper-cap|id="step-pos"/, f + ": the row's caption and its step count are gone");
+    assert.doesNotMatch(s, /class="step core part"/, f + ": a part brief is a heading inside the next chapter, not a step of its own");
+  }
   assert.match(lcss, /#step-count \{ position: absolute;[^}]*clip-path: inset\(50%\)/, "the count stays for screen readers");
   assert.match(lcss, /@media \(min-width: 1024px\) \{ \.read \{ max-width: none; margin-inline: 0; \} \}/);
   assert.doesNotMatch(lcss, /\.read \{ max-width: 54rem; margin-inline: auto; \}/);
@@ -321,4 +383,59 @@ test("the curriculum page follows the approved hub draft: Today, week tabs, the 
   assert.match(read("shell.css"), /--maxw: 1240px/);
   assert.match(hcss, /\.wk-tab:focus-visible/);
   execFileSync(process.execPath, [path.join(dir, "tools", "build-hub-core.cjs"), "--check"], { stdio: "pipe" });
+});
+
+test("trainers preview locked weeks: the curriculum page links their days and lesson links stay live", () => {
+  const ow = read("open-weeks.js"), hub = read("hub.js");
+  assert.match(ow, /FDE_canPreview = function \(\) \{ return role\(\) === "trainer"; \}/);
+  assert.match(ow, /if \(role\(\) === "trainer"\) return;/, "trainers keep links to locked weeks");
+  assert.match(hub, /\(open\(w\) \|\| preview\(\)\) && have\[/, "the curriculum page links a locked week's days for trainers");
+});
+
+test("the page leaves room at its end for the floating Ask and video buttons", () => {
+  assert.match(read("ask.css"), /body:has\(\.ask-fab\), body:has\(\.dv-fab\) \{ padding-bottom: calc\(80px/);
+});
+
+test("a disabled button looks disabled", () => {
+  assert.match(read("shell.css"), /\.btn:disabled, \.btn\[aria-disabled="true"\] \{ background: var\(--surface-2\); color: var\(--text-muted\)/);
+});
+
+test("a step diagram whose boxes start at step 1 opens on step 1, and only days with box details invite a pick", () => {
+  const sd = read(path.join("viz", "stepdiagram.js"));
+  const lift = sd.match(/ {6}var steps = drawn\[p\][^\n]*\n {6}if \(steps\.length\)[^\n]*\n/);
+  assert.ok(lift, "set() lifts the step to the first drawn one");
+  const run = new Function("drawn", "p", "s", lift[0] + "return s;");
+  const items = (ks) => [{ items: ks.map((k) => ({ step: k })) }];
+  assert.equal(run(items([1, 2, 2, 3]), 0, 0), 1, "a Week 5 diagram opens on step 1, not a blank step 0");
+  assert.equal(run(items([1, 2, 3]), 0, 2), 2, "a later step is kept");
+  assert.equal(run(items([0, 1]), 0, 0), 0, "a diagram with step 0 boxes still opens on 0");
+  assert.equal(run(items([]), 0, 0), 0, "an empty diagram keeps the asked step");
+  assert.match(read("lesson.js"), /return n\.detail; \}\); \}\) \? " Pick an underlined box for its detail\." : ""/);
+});
+
+test("a week-long flow opens on the day's own run: the saved run is read before mounting, which reports and saves its first run", () => {
+  const js = read("lesson.js");
+  const saved = js.indexOf("var saved = ls().board;"), mount = js.indexOf("board = m[0].mount(");
+  assert.ok(saved > 0 && mount > 0 && saved < mount, "saved run read before the board mounts");
+  assert.match(js, /else if \(BOARDS\[boardIdx\]\.start\) board\.useVariant\(BOARDS\[boardIdx\]\.start\)/);
+  assert.match(js, /st\.board = \{ s: info\.scenario, v: info\.variant, p: 1 \}/, "a run is saved with the marker");
+  assert.match(js, /if \(saved && \(!saved\.p \|\|/, "a run saved before the marker is ignored");
+});
+
+test("lessons link only inside next/: placeholders say what is coming, and sources open outside links in a new tab", () => {
+  const files = fs.readdirSync(dir).filter((x) => /^w\d\dd\d\.html$/.test(x));
+  assert.ok(files.length >= 25);
+  for (const f of files) {
+    const s = read(f);
+    for (const m of s.matchAll(/<a\b[^>]*\bhref="([^"]*)"[^>]*>/g)) {
+      const href = m[1];
+      if (/^https:\/\//.test(href)) assert.match(m[0], /target="_blank" rel="noopener"/, f + ": " + href + " opens in a new tab");
+      else assert.ok(!href.startsWith("../") && !/^[a-z]+:/i.test(href) && !href.startsWith("/"), f + ": links an old or outside page: " + href);
+    }
+    assert.doesNotMatch(s, /the current lesson<\/a>|stays on <a/, f + ": no pointer back to the current site");
+    assert.match(s, /<h3 class="sub-h">Sources and further reading<\/h3><ul class="sources"><li>/, f + " lists its sources on the page");
+    assert.match(s, /<a class="next" href="(w\d\dd\d\.html|index\.html#week-\d+)"/, f + ": the next day is a next/ page");
+  }
+  assert.match(read("w01d2.html"), /<div class="part-brief"><p class="part-k">Part 2<\/p><h3 class="part-h">/, "Day 2's part brief opens its next chapter");
+  assert.match(read("w03d1.html"), /<p class="lede-where"><a href="index\.html#week-3">/, "the day line points at its own week");
 });
