@@ -221,8 +221,12 @@
     const base = workerBase();
     if (!base) { assignPanel.innerHTML = `<div class="sd-err">Backend not configured.</div>`; return; }
     const code = myCode();
-    const url = base + "/design/assignment?w=" + encodeURIComponent(week) + (code ? "&code=" + encodeURIComponent(code) : "");
-    fetch(url).then(r => r.json()).then(d => {
+    // The code goes in the body, never the URL.
+    fetch(base + "/design/assignment", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(code ? { w: week, code } : { w: week }),
+    }).then(r => r.json()).then(d => {
       if (assignLoadedWeek !== week) return;
       if (d && d.ok) renderAssignment(d);
       else assignPanel.innerHTML = `<div class="sd-err">Could not load this week's challenge. Try refreshing.</div>`;

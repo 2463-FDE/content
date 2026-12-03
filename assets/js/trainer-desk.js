@@ -1,0 +1,290 @@
+/* Trainer desk: section strip, pace map and "Needs you" for one cohort, plus the
+   learner detail and holidays dialogs. It reads only what the trainer page
+   already loads (/trainer/overview + /trainer/cohorts) and writes only the
+   cohort schedule (/trainer/cohort/schedule). Everything that has no service
+   yet (nudges, one-on-one asks, client work, code review) says so plainly
+   instead of showing made-up data. */
+(function (root) {
+  "use strict";
+
+  var SECTIONS = [
+    { a: 1, b: 2, name: "Foundation AI Engineering", c: "#e8590c" },
+    { a: 3, b: 5, name: "Agentic Systems", c: "#1c7ed6" },
+    { a: 6, b: 7, name: "Production AI Systems", c: "#0b7285" },
+    { a: 8, b: 8, name: "AI Observability", c: "#0ca678" },
+    { a: 9, b: 9, name: "Production and Security", c: "#e03131" },
+    { a: 10, b: 10, name: "Delivery and Handover", c: "#f08c00" }];
+  var DAYS = 50, ALERT_MAX = 5;
+  var I = {
+    alert: '<path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2v.3"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    mic: '<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/>',
+    cal: '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    git: '<circle cx="6" cy="6" r="2.2"/><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="9" r="2.2"/><path d="M6 8.2v7.6M18 11.2c0 3-3 3.8-9.8 5.6"/>'
+  };
+  function ic(n) { return '<svg class="dk-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + I[n] + "</svg>"; }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); }
+
+  /* ---- calendar: lesson days skip weekends and the cohort's holidays ---- */
+  var ISO = /^\d{4}-\d{2}-\d{2}$/;
+  function iso(dt) { return dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0"); }
+  function parse(s) { var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function fmt(s, long) { return parse(s).toLocaleDateString("en-US", long ? { weekday: "long", month: "short", day: "numeric" } : { weekday: "short", month: "short", day: "numeric" }); }
+  function schedule(start, hol) {
+    var out = [], dt = parse(start), guard = 0;
+    while (out.length < DAYS && guard++ < 400) {
+      var s = iso(dt), w = dt.getDay();
+      if (w !== 0 && w !== 6 && hol.indexOf(s) < 0) out.push(s);
+      dt.setDate(dt.getDate() + 1);
+    }
+    return out;
+  }
+  function wk(d) { return Math.ceil(d / 5); }
+  function dIn(d) { return ((d - 1) % 5) + 1; }
+  function dayName(d) { return "Week " + wk(d) + ", Day " + dIn(d); }
+  function shortDay(d) { return "W" + wk(d) + " D" + dIn(d); }
+  function wks(s) { return s.a === s.b ? "Week " + s.a : "Weeks " + s.a + "–" + s.b; }
+  function sectionOf(w) { for (var i = 0; i < SECTIONS.length; i++) if (w >= SECTIONS[i].a && w <= SECTIONS[i].b) return SECTIONS[i]; return SECTIONS[SECTIONS.length - 1]; }
+
+  /* ---- state ---- */
+  var S = { el: null, bridge: null, learners: [], cohorts: [], today: iso(new Date()), cohort: "", lastFocus: null };
+
+  function cohortRec() { return S.cohorts.find(function (c) { return c.slug === S.cohort; }) || null; }
+  function sched() { var c = cohortRec(); return c && c.start && ISO.test(c.start) ? schedule(c.start, Array.isArray(c.holidays) ? c.holidays : []) : null; }
+  function todayDay(sch) { var n = 0; sch.forEach(function (d, i) { if (d <= S.today) n = i + 1; }); return n; }
+  function cohortLearners() { return S.learners.filter(function (l) { return l.cohort === S.cohort && l.role !== "practice"; }); }
+  /* Class days since the learner last finished anything: weekends and holidays don't count. */
+  function idle(l, sch) {
+    if (!l.lastActive) return null;
+    return sch.filter(function (d) { return d > l.lastActive && d <= S.today; }).length;
+  }
+  function pace(l, sch, t) {
+    var day = l.furthestDay || 0, gone = idle(l, sch);
+    if (gone == null && day === 0) return t >= 2 ? { k: "stuck", w: "Not started", tone: "fault" } : { k: "on", w: "Not started", tone: "healthy" };
+    if (gone != null && gone >= 2) return { k: "stuck", w: "Inactive " + gone + " class days", tone: "fault", gone: gone };
+    var gap = t - day;
+    if (gap >= 2) return { k: "behind", w: gap + " days behind", tone: "degraded" };
+    if (gap < 0) return { k: "ahead", w: "Ahead by " + (-gap), tone: "healthy" };
+    return { k: "on", w: "On pace", tone: "healthy" };
+  }
+  function lastWord(s) {
+    if (!s) return "No activity yet";
+    var n = Math.round((parse(S.today) - parse(s)) / 864e5);
+    return n <= 0 ? "Today" : n === 1 ? "Yesterday" : n + " days ago";
+  }
+
+  /* ---- render ---- */
+  function defaultCohort() {
+    var counts = {};
+    S.learners.forEach(function (l) { if (l.role !== "practice") counts[l.cohort] = (counts[l.cohort] || 0) + 1; });
+    var known = S.cohorts.filter(function (c) { return counts[c.slug]; });
+    known.sort(function (a, b) { return counts[b.slug] - counts[a.slug]; });
+    return known.length ? known[0].slug : (S.cohorts[0] ? S.cohorts[0].slug : "");
+  }
+
+  function render() {
+    if (!S.el) return;
+    if (!S.cohort || !S.cohorts.some(function (c) { return c.slug === S.cohort; })) S.cohort = defaultCohort();
+    var c = cohortRec(), sch = sched();
+    var head = '<div class="dk-head"><div><h2 class="dk-h" id="dk-title">Today</h2><p class="dk-sub" id="dk-today">' + esc(fmt(S.today, true)) +
+      (c && sch ? " · " + esc(c.label || c.slug) + " is on " + esc(dayName(Math.max(1, todayDay(sch)))) : "") + "</p></div>" +
+      '<div class="dk-tools">' + (S.cohorts.length ? '<div class="tr-field"><label for="dk-cohort">Cohort</label><select id="dk-cohort">' +
+        S.cohorts.map(function (x) { return '<option value="' + esc(x.slug) + '"' + (x.slug === S.cohort ? " selected" : "") + ">" + esc(x.label || x.slug) + "</option>"; }).join("") + "</select></div>" : "") +
+      (c ? '<button type="button" class="btn secondary" id="dk-sched">' + ic("cal") + "Dates and holidays</button>" : "") + "</div></div>";
+    if (!c) { S.el.innerHTML = head + '<p class="tr-msg">Add a cohort in Logins to see its pace map.</p>'; bind(); return; }
+    if (!sch) {
+      S.el.innerHTML = head + sectionsHTML(null, 0) + '<div class="dk-empty"><p><b>Set this cohort’s start date</b> to see who is on pace. Lesson days skip weekends and any holidays you mark.</p><button type="button" class="btn" id="dk-sched2">Set start date</button></div>';
+      bind(); return;
+    }
+    var t = todayDay(sch);
+    S.el.innerHTML = head + sectionsHTML(sch, t) + boardHTML(sch, t) + alertsHTML(sch, t);
+    bind();
+  }
+
+  function sectionsHTML(sch, t) {
+    var cur = t ? sectionOf(wk(Math.max(1, t))) : null;
+    return '<ol class="dk-sp" aria-label="Sections">' + SECTIONS.map(function (s) {
+      var a = (s.a - 1) * 5 + 1, b = s.b * 5, n = b - a + 1, done = Math.max(0, Math.min(n, t - a + 1));
+      var st = !sch ? "next" : t > b ? "done" : s === cur ? "now" : "next";
+      var line = !sch ? "Dates not set" : st === "done" ? "Done" : st === "now" ? "Day " + done + " of " + n + " · ends " + fmt(sch[b - 1]) : "Starts " + fmt(sch[a - 1]);
+      return '<li style="--pc:' + s.c + '" data-st="' + st + '"' + (st === "now" ? ' aria-current="step"' : "") + '><span class="dk-sp-n">' + esc(s.name) + '</span><span class="dk-sp-w">' + wks(s) +
+        '</span><span class="dk-sp-bar"><i style="width:' + Math.round(done / n * 100) + '%"></i></span><span class="dk-sp-d">' + esc(line) + "</span></li>";
+    }).join("") + "</ol>";
+  }
+
+  function chip(l, sch, t) {
+    var p = pace(l, sch, t), nm = String(l.name || "").trim().split(/\s+/), iv = l.role === "practice" ? null : !!l.weeklyInterviewDone;
+    return '<button type="button" class="dk-lc" data-tone="' + p.tone + '" data-k="' + p.k + '" data-open="' + esc(l.id) + '" aria-label="' + esc(l.name) + ", " + esc(p.w) +
+      ", furthest " + (l.furthestDay ? esc(dayName(l.furthestDay)) : "none yet") + ", this week’s mock interview " + (iv ? "done" : "not yet") + '">' +
+      '<span class="dk-lc-n">' + esc(nm[0]) + '</span><span class="dk-lc-i">' + esc(nm[1] ? nm[1][0] + "." : "") + '</span><span class="dk-lc-p" aria-hidden="true"><b class="' + (iv ? "on" : "") + '">I</b></span></button>';
+  }
+
+  function boardHTML(sch, t) {
+    var ls = cohortLearners();
+    if (!ls.length) return '<p class="tr-msg">No learners in this cohort yet.</p>';
+    if (!t) return '<p class="tr-msg">This cohort starts ' + esc(fmt(sch[0], true)) + ".</p>";
+    var w = wk(t), weeks = w === 1 ? [1, 2] : [w - 1, w], lo = (weeks[0] - 1) * 5 + 1, hi = weeks[1] * 5;
+    var hol = (cohortRec().holidays || []);
+    var below = ls.filter(function (l) { return (l.furthestDay || 0) < lo; });
+    var h = '<h3 class="dk-h3" id="dk-board-h">Pace map</h3><div class="dk-bd-scroll" role="region" aria-labelledby="dk-board-h" tabindex="0"><div class="dk-bd">';
+    if (below.length) h += '<div class="dk-col dk-below"><div class="dk-stack">' + below.map(function (l) { return chip(l, sch, t); }).join("") + '</div><div class="dk-dh"><b>Over a week behind</b><span>Before ' + shortDay(lo) + "</span></div></div>";
+    weeks.forEach(function (wn) {
+      h += '<div class="dk-week"><div class="dk-wl">Week ' + wn + (wn === w ? " · this week" : wn < w ? " · last week" : " · next week") + '</div><div class="dk-days">';
+      for (var d = (wn - 1) * 5 + 1; d <= wn * 5; d++) {
+        var prev = d > 1 ? sch[d - 2] : null;
+        if (prev) hol.filter(function (x) { return x > prev && x < sch[d - 1] && parse(x).getDay() % 6 !== 0; }).forEach(function (x) {
+          h += '<div class="dk-col dk-hol"><div class="dk-stack"><span class="dk-hol-t">Holiday</span></div><div class="dk-dh"><b>No class</b><span>' + esc(fmt(x)) + "</span></div></div>";
+        });
+        var here = ls.filter(function (l) { var f = l.furthestDay || 0; return f === d || (d === hi && f > hi); });
+        h += '<div class="dk-col' + (d === t ? " is-today" : "") + (d > t ? " is-future" : "") + '"><div class="dk-stack">' + here.map(function (l) { return chip(l, sch, t); }).join("") +
+          '</div><div class="dk-dh"><b>' + (d === t ? "Today" : "Day " + dIn(d)) + "</b><span>" + esc(fmt(sch[d - 1])) + "</span></div></div>";
+      }
+      h += "</div></div>";
+    });
+    var ivn = ls.filter(function (l) { return l.weeklyInterviewDone; }).length;
+    h += '</div></div><div class="dk-foot"><div class="dk-legend"><span><i data-tone="healthy"></i>On pace or ahead</span><span><i data-tone="degraded"></i>Behind</span><span><i class="hollow" data-tone="fault"></i>Inactive 2+ class days</span><span><b class="dk-pip">I</b>This week’s mock interview done</span><span>Each circle sits on the furthest day that learner finished</span></div>' +
+      '<p class="dk-sum">' + ic("mic") + '<b>' + ivn + "/" + ls.length + "</b> mock interviews this week</p></div>";
+    return h;
+  }
+
+  /* Needs you: only what needs an action now. A card goes up for a learner who
+     is inactive 2+ class days or 2+ days behind. This week's interview waits in
+     the line under the cards. */
+  var RANK = { stuck: 0, behind: 1 };
+  function reasons(l, sch, t) {
+    var p = pace(l, sch, t), r = [];
+    if (p.k === "stuck") r.push({ k: "stuck", icon: "alert", tone: "fault", t: p.gone ? "Gone " + p.gone + " class days" : "Hasn’t started", d: l.furthestDay ? "Last finished " + shortDay(l.furthestDay) : "No lessons finished yet" });
+    else if (p.k === "behind") r.push({ k: "behind", icon: "clock", tone: "degraded", t: p.w, d: "On " + shortDay(Math.min(DAYS, (l.furthestDay || 0) + 1)) + ", cohort on " + shortDay(t) });
+    if (!l.weeklyInterviewDone && dIn(t) >= 3) r.push({ k: "iv", icon: "mic", tone: "degraded", t: "This week’s mock interview not done", d: "" });
+    return r;
+  }
+  function alertsHTML(sch, t) {
+    var ls = cohortLearners();
+    if (!ls.length || !t) return "";
+    var cards = ls.map(function (l) { return { l: l, r: reasons(l, sch, t) }; }).filter(function (x) { return x.r.length && RANK[x.r[0].k] != null; });
+    cards.sort(function (a, b) { return RANK[a.r[0].k] - RANK[b.r[0].k] || (a.l.furthestDay || 0) - (b.l.furthestDay || 0); });
+    var shown = cards.slice(0, ALERT_MAX), more = cards.length - shown.length;
+    var urgent = cards.filter(function (x) { return x.r[0].tone === "fault"; }).length;
+    var owe = dIn(t) >= 3 ? ls.filter(function (l) { return !l.weeklyInterviewDone; }).length : 0;
+    var h = '<h3 class="dk-h3" id="dk-alerts-h">Needs you <span class="dk-cnt">' + cards.length + "</span>" + (urgent ? '<span class="dk-cnt-f">' + ic("alert") + urgent + " urgent</span>" : "") + "</h3>";
+    h += shown.length ? '<ul class="dk-al-grid" aria-labelledby="dk-alerts-h">' + shown.map(function (x) {
+      var l = x.l, top = x.r[0], also = x.r[1];
+      return '<li class="dk-al" data-tone="' + top.tone + '"><div class="dk-al-top">' + ic(top.icon) + '<b>' + esc(l.name) + "</b></div>" +
+        '<p class="dk-al-what"><b>' + esc(top.t) + "</b> " + esc(top.d) + "</p>" +
+        (also ? '<p class="dk-al-also">' + ic(also.icon) + "Also: " + esc(also.t.charAt(0).toLowerCase() + also.t.slice(1)) + "</p>" : "") +
+        '<button type="button" class="btn secondary" data-open="' + esc(l.id) + '">Details</button></li>';
+    }).join("") + "</ul>" : '<p class="tr-msg">Nothing needs you right now.</p>';
+    var later = [];
+    if (more > 0) later.push('<button type="button" class="dk-link" data-roster="1">' + more + " more in the roster</button>");
+    if (owe) later.push('<button type="button" class="dk-link" data-roster="1">' + ic("mic") + owe + " still owe this week’s mock interview</button>");
+    if (later.length) h += '<p class="dk-later">' + later.join("") + "</p>";
+    h += '<p class="dk-note">One-on-one asks, nudges, client work and code review flags show here once those services are connected.</p>';
+    return h;
+  }
+
+  function bind() {
+    var sel = S.el.querySelector("#dk-cohort");
+    if (sel) sel.addEventListener("change", function () { S.cohort = sel.value; render(); });
+    ["#dk-sched", "#dk-sched2"].forEach(function (id) { var b = S.el.querySelector(id); if (b) b.addEventListener("click", function () { openSchedule(b); }); });
+    S.el.querySelectorAll("[data-open]").forEach(function (b) { b.addEventListener("click", function () { openLearner(b.getAttribute("data-open"), b); }); });
+    S.el.querySelectorAll("[data-roster]").forEach(function (b) { b.addEventListener("click", function () { if (S.bridge && S.bridge.roster) S.bridge.roster(S.cohort); }); });
+  }
+
+  /* ---- dialogs ---- */
+  function dialog(id, label) {
+    var d = document.getElementById(id);
+    if (!d) { d = document.createElement("dialog"); d.id = id; d.className = "dk-dlg"; d.setAttribute("aria-labelledby", label); document.body.appendChild(d); d.addEventListener("close", function () { if (S.lastFocus && S.lastFocus.focus) S.lastFocus.focus(); }); }
+    return d;
+  }
+  function show(d) { if (typeof d.showModal === "function") { if (!d.open) d.showModal(); } else d.setAttribute("open", ""); }
+  function hide(d) { if (typeof d.close === "function") d.close(); else d.removeAttribute("open"); }
+
+  function score(v) { return v == null ? '<span class="dk-muted">Not yet</span>' : "<b>" + esc(v) + "</b>"; }
+  function openLearner(id, from) {
+    var l = S.learners.find(function (x) { return x.id === id; });
+    if (!l) return;
+    S.lastFocus = from || document.activeElement;
+    var sch = sched(), t = sch ? todayDay(sch) : 0, p = sch && t ? pace(l, sch, t) : null;
+    var d = dialog("dk-learner", "dk-l-h");
+    d.innerHTML = '<div class="dk-dlg-in"><div class="dk-dlg-top"><div><h2 id="dk-l-h">' + esc(l.name) + '</h2><p class="dk-sub">' + esc(l.cohort) + " · " + esc(l.role) +
+      (p ? ' · <span class="dk-pace" data-tone="' + p.tone + '">' + esc(p.w) + "</span>" : "") + '</p></div><button type="button" class="btn secondary" data-x>Close</button></div>' +
+      '<dl class="dk-facts"><div><dt>Furthest day</dt><dd>' + (l.furthestDay ? esc(dayName(l.furthestDay)) : "None yet") + "</dd></div>" +
+      "<div><dt>Last active</dt><dd>" + esc(lastWord(l.lastActive)) + "</dd></div>" +
+      "<div><dt>Days finished</dt><dd>" + (l.daysCompleted == null ? "n/a" : esc(l.daysCompleted)) + "</dd></div>" +
+      "<div><dt>This week’s mock interview</dt><dd>" + (l.weeklyInterviewDone ? "Done" : "Not yet") + "</dd></div></dl>" +
+      '<h3 class="dk-h3">Best scores</h3><dl class="dk-facts"><div><dt>Mock interview</dt><dd>' + score(l.interviewBest) + "</dd></div><div><dt>Pair work</dt><dd>" + score(l.collabBest) +
+      "</dd></div><div><dt>System design</dt><dd>" + score(l.sdBest) + (l.sdMastered ? " · mastered" : "") + "</dd></div></dl>" +
+      '<h3 class="dk-h3">Weak spots</h3><p>' + ((l.weakConcepts && l.weakConcepts.length) ? l.weakConcepts.slice(0, 6).map(esc).join(" · ") : '<span class="dk-muted">None open</span>') + "</p>" +
+      '<h3 class="dk-h3">' + ic("git") + 'Client work</h3><p class="dk-muted">Not connected yet. Their repo and the weekly code review show here once the GitHub link is set up.</p>' +
+      '<div class="dk-acts"><button type="button" class="btn" data-go="report">Weekly report</button><button type="button" class="btn secondary" data-go="snaps">Saved points</button><button type="button" class="btn secondary" data-go="login">Their login</button></div></div>';
+    d.querySelector("[data-x]").addEventListener("click", function () { hide(d); });
+    d.querySelectorAll("[data-go]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var go = b.getAttribute("data-go"); S.lastFocus = null; hide(d);
+        if (S.bridge && S.bridge[go]) S.bridge[go](l.id);
+      });
+    });
+    show(d);
+    var h = d.querySelector("h2"); if (h) { h.tabIndex = -1; h.focus(); }
+  }
+
+  function upcoming(n) {
+    var dt = parse(S.today), out = [];
+    while (out.length < n) { dt.setDate(dt.getDate() + 1); var w = dt.getDay(); if (w && w !== 6) out.push(iso(dt)); }
+    return out;
+  }
+  function openSchedule(from) {
+    var c = cohortRec(); if (!c) return;
+    S.lastFocus = from || document.activeElement;
+    var d = dialog("dk-sched-dlg", "dk-s-h"), all = (c.holidays || []).slice(), start = c.start || "";
+    var past = all.filter(function (s) { return s <= S.today; }), pick = all.filter(function (s) { return s > S.today; }), days = upcoming(20);
+    function lastDay(h) { return start && ISO.test(start) ? schedule(start, h)[DAYS - 1] : ""; }
+    function draw(focusDay) {
+      var before = lastDay(all), after = lastDay(past.concat(pick));
+      d.innerHTML = '<form class="dk-dlg-in" id="dk-s-form" novalidate><h2 id="dk-s-h">' + esc(c.label || c.slug) + ' dates and holidays</h2>' +
+        '<div class="tr-field"><label for="dk-start">First class day</label><input id="dk-start" type="date" value="' + esc(start) + '"></div>' +
+        '<p class="dk-muted">Tap a day to mark it as a holiday. Lessons after it move one workday later.</p>' +
+        '<div class="dk-hd">' + days.map(function (s) { return '<button type="button" class="dk-hd-d" data-d="' + s + '" aria-pressed="' + (pick.indexOf(s) > -1) + '"><span>' + parse(s).toLocaleDateString("en-US", { weekday: "short" }) + "</span><b>" + parse(s).toLocaleDateString("en-US", { month: "short", day: "numeric" }) + "</b></button>"; }).join("") + "</div>" +
+        '<p class="dk-muted">Already passed: ' + (past.length ? past.map(function (s) { return esc(fmt(s)); }).join(", ") : "none") + "</p>" +
+        '<p class="dk-eff" aria-live="polite">' + (!after ? "" : before === after ? "The last day stays " + esc(fmt(after)) + "." : before ? "The last day moves from " + esc(fmt(before)) + " to " + esc(fmt(after)) + "." : "The last day will be " + esc(fmt(after)) + ".") + "</p>" +
+        '<p class="tr-err" id="dk-s-err" role="status" aria-live="polite"></p>' +
+        '<div class="dk-acts"><button type="button" class="btn secondary" data-x>Cancel</button><button type="submit" class="btn">Save</button></div></form>';
+      d.querySelector("#dk-start").addEventListener("change", function (e) { start = e.target.value; draw(); d.querySelector("#dk-start").focus(); });
+      d.querySelectorAll("[data-d]").forEach(function (b) {
+        b.addEventListener("click", function () { var s = b.getAttribute("data-d"), i = pick.indexOf(s); if (i > -1) pick.splice(i, 1); else pick.push(s); draw(s); });
+      });
+      d.querySelector("[data-x]").addEventListener("click", function () { hide(d); });
+      d.querySelector("#dk-s-form").addEventListener("submit", save);
+      if (focusDay) { var f = d.querySelector('[data-d="' + focusDay + '"]'); if (f) f.focus(); }
+    }
+    async function save(e) {
+      e.preventDefault();
+      var err = d.querySelector("#dk-s-err"), btn = d.querySelector('button[type="submit"]');
+      if (start && !ISO.test(start)) { err.textContent = "Pick a valid first class day."; return; }
+      var body = { cohort: c.slug, holidays: past.concat(pick).sort() };
+      if (start) body.start = start;
+      btn.disabled = true; err.textContent = "Saving…";
+      try {
+        var res = await S.bridge.api("/trainer/cohort/schedule", { method: "POST", body: JSON.stringify(body) });
+        if (!res.ok) { err.textContent = res.status === 403 ? "You can only change cohorts you train." : "Could not save the dates. Nothing changed."; btn.disabled = false; return; }
+        if (res.data && res.data.cohort) c = Object.assign(c, res.data.cohort); else { c.start = body.start || c.start; c.holidays = body.holidays; }
+        hide(d); render();
+        if (S.bridge.reloadCohorts) S.bridge.reloadCohorts();
+      } catch (x) { err.textContent = "The service is unavailable. Nothing changed."; btn.disabled = false; }
+    }
+    draw(); show(d);
+    var fi = d.querySelector("#dk-start"); if (fi) fi.focus();
+  }
+
+  root.FDETrainerDesk = {
+    mount: function (el, bridge) { S.el = el; S.bridge = bridge; render(); },
+    update: function (data) {
+      if (data.learners) S.learners = data.learners;
+      if (data.cohorts) S.cohorts = data.cohorts;
+      if (data.today && ISO.test(data.today)) S.today = data.today;
+      render();
+    },
+    openLearner: openLearner,
+    _test: { schedule: schedule, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S }
+  };
+})(typeof window !== "undefined" ? window : globalThis);
