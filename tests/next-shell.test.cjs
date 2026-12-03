@@ -394,3 +394,10 @@ test("the page leaves room at its end for the floating Ask and video buttons", (
 test("a disabled button looks disabled", () => {
   assert.match(read("shell.css"), /\.btn:disabled, \.btn\[aria-disabled="true"\] \{ background: var\(--surface-2\); color: var\(--text-muted\)/);
 });
+
+test("a week-long flow opens on the day's own run: the saved run is read before mounting, which reports and saves its first run", () => {
+  const js = read("lesson.js");
+  const saved = js.indexOf("var saved = ls().board;"), mount = js.indexOf("board = m[0].mount(");
+  assert.ok(saved > 0 && mount > 0 && saved < mount, "saved run read before the board mounts");
+  assert.match(js, /else if \(BOARDS\[boardIdx\]\.start\) board\.useVariant\(BOARDS\[boardIdx\]\.start\)/);
+});
