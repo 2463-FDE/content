@@ -343,7 +343,7 @@
   // Steps whose part is hidden (the phone layout swaps the menus for icons) are skipped by the walkthrough.
   var TOUR = [
     { target: "#hub-continue", title: "Start here each day", text: "This button always takes you to your next day. Each day is a short brief, a build and a check." },
-    { target: "#hub-weeks", title: "Your ten weeks", text: "Pick a week to see its five days and that week's client ask. Weeks that are not open yet say what they cover and open as the program moves on." },
+    { target: "#wk-strip", title: "Your ten weeks", text: "Pick a week to see its five days and that week's client ask. Weeks that are not open yet say what they cover and open as the program moves on." },
     { target: function () { return document.querySelector('.nav-trigger[data-menu="res"]') || document.querySelector(".menu-btn"); }, title: "Resources", text: "Interview prep, delivery guides, the mindset atlas and the weekly feedback form are all in this menu." },
     { target: function () { return document.querySelector('.nav-trigger[data-menu="client"]') || document.querySelector(".client-icon"); }, title: "Your client", text: "Chat and email with this week's client lead here, and open the week's client ask. A red number means new messages." },
     { target: ".search-btn", title: "Find anything", text: "Search every page and lesson. Press / on a keyboard to open it." }

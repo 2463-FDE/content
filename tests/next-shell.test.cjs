@@ -293,7 +293,7 @@ test("the curriculum page runs a welcome tour once after sign-in, with a button 
   assert.match(hub, /firstVisit\("welcome"/);
   assert.match(hub, /start\("welcome"/);
   assert.match(hub, /signedIn\(\)/);
-  for (const t of ["#hub-continue", "#hub-weeks", 'data-menu="client"', 'data-menu="res"', ".client-icon", ".menu-btn", ".search-btn"]) assert.ok(hub.includes(t), t);
+  for (const t of ["#hub-continue", "#wk-strip", 'data-menu="client"', 'data-menu="res"', ".client-icon", ".menu-btn", ".search-btn"]) assert.ok(hub.includes(t), t);
 });
 
 test("the curriculum page follows the approved hub draft: Today, week tabs, the client column, one compact resources row", () => {
