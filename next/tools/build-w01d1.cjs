@@ -84,7 +84,7 @@ const sections = stepBlocks(page).map((b) => {
   const body = stepBody(b.inner);
   return { step: b.step, core: !b.optional, tag: b.optional ? "Go deeper" : body.tag, h2: body.h2, html: body.html };
 });
-if (sections.length !== 10) throw new Error("expected 10 reading steps in " + PAGE_PATH + ", found " + sections.length);
+if (sections.length !== 13) throw new Error("expected 13 reading steps in " + PAGE_PATH + ", found " + sections.length);
 
 // the check: window.QUIZ in the page's inline script
 const quizSrc = (page.match(/window\.QUIZ\s*=\s*\{[\s\S]*?\n\};/) || [])[0];
@@ -111,7 +111,7 @@ const FACTS = {
   id: "w01d1", week: 1, day: 1, dayOf: "Day 1 of 50", dayTitle: "LLM fundamentals",
   weekTitle: "Production LLM Engineering on Bedrock & Claude Code",
   phase: "Foundation AI Engineering", project: "Juniper Vale Mutual Loss Desk, solo, Weeks 1 to 5",
-  summary: "Every superpower and every failure of an LLM traces back to one finite resource: the <strong>context window</strong>. Today you learn to think like the model's accountant — to work out what the system can actually <em>see</em> when it answers, and what it's quietly missing. That diagnosis is the first thing a Forward Deployed Engineer does in week one at a client. As you read, the window figure assembles one real request slice by slice, then shows what happens when it overflows.",
+  summary: "Every superpower and every failure of an LLM traces back to one finite resource: the <strong>context window</strong>. Today you learn to think like the model's accountant: to work out what the system can actually <em>see</em> when it answers, and what it's quietly missing. That diagnosis is the first thing a Forward Deployed Engineer does in week one at a client. As you read, the window figure assembles one real request slice by slice, then shows what happens when it overflows.",
   next: { label: "Day 2: Model selection & API patterns", href: LINKS.nextDay },
 };
 
@@ -182,15 +182,18 @@ const REQ_MIN = metaNum(/~(\d+)\s*min required/) || 21;
 const PACE = (coreWords || 1387) / READ_MIN;
 const minutes = (n) => Math.max(1, Math.round(n / PACE));
 
-// where each check question goes: the chapter it tests (history, room to answer, sampling, hallucination);
-// the matching question spans four chapters, so it closes the day
-const QS_IN = { 4: [0], 6: [2], 7: [5], 8: [1, 3] };
+// Each reading step's id, in source order (two required chapters open the day, then the slices).
+const SHORT = ["one-window", "capabilities-limits", "system-prompt", "few-shot", "retrieved-context", "history", "user-question",
+  "room-to-answer", "budget-math", "sampling", "claude-sampling", "hallucination", "claude-code"];
+// where each check question goes, by step id: the chapter it tests (history, room to answer, sampling on Claude,
+// hallucination); the matching question spans four chapters, so it closes the day
+const QS_IN = { history: [0], "room-to-answer": [2], "claude-sampling": [5], hallucination: [1, 3] };
 const QS_FINISH = [4];
-const PREDICT_BEFORE = 4;
+const PREDICT_BEFORE = SHORT.indexOf("history");
 const ATLAS = {
-  4: { text: "The Mindset: the XY problem, when a client asks for Y and needs X" },
-  8: { text: "App Modernization: diagnose before you build" },
-  9: { text: "App Modernization: spec-driven development, explore, plan, then code" },
+  history: { text: "The Mindset: the XY problem, when a client asks for Y and needs X" },
+  hallucination: { text: "App Modernization: diagnose before you build" },
+  "claude-code": { text: "App Modernization: spec-driven development, explore, plan, then code" },
 };
 const atlasLink = (a) => '<p class="atlas-link"><a href="' + LINKS.atlas + '"><span class="atlas-k">In the Mindset Atlas</span>' + esc(a.text) + "</a></p>";
 
@@ -232,7 +235,6 @@ function questionHtml(i) {
 const cores = [];
 sections.forEach((s, i) => { if (s.core) cores.push(i); });
 const secMinutes = (i) => minutes(words(sections[i].html) + (i === PREDICT_BEFORE ? words(predict.q + predict.a) : 0));
-const SHORT = ["one-window", "system-prompt", "few-shot", "retrieved-context", "history", "user-question", "room-to-answer", "sampling", "hallucination", "claude-code"];
 const ids = sections.map((s, i) => SHORT[i]);
 const checksIn = (list) => list.length ? '<div class="checks">' + list.map(questionHtml).join("") + "</div>" : "";
 
@@ -268,7 +270,7 @@ sections.forEach((s, i) => {
       '<textarea class="field" id="predict-in" name="prediction" autocomplete="off" placeholder="The likely cause is…"></textarea>' +
       '<details class="reveal" id="predict-a"><summary class="btn btn-outline">Reveal the answer</summary><div class="reveal-body">' + predict.a + "</div></details></div></section>";
   }
-  const extra = checksIn(QS_IN[i] || []) + (ATLAS[i] ? atlasLink(ATLAS[i]) : "");
+  const extra = checksIn(QS_IN[id] || []) + (ATLAS[id] ? atlasLink(ATLAS[id]) : "");
   if (s.core) {
     const n = cores.indexOf(i) + 1;
     parent = id;
