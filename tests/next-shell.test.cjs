@@ -455,7 +455,8 @@ test("Go deeper reading opens in place under its chapter, and required chapters 
   for (const f of files) {
     const s = read(f);
     assert.doesNotMatch(s, /class="step deep"/, f + ": no Go deeper step of its own");
-    for (const c of s.split("<section ").slice(1)) {
+    // split on the page's steps only: a chapter can hold nested sections (its cloud panes) before its deep dives
+    for (const c of s.split(/<section (?=class="step)/).slice(1)) {
       const k = (c.match(/<details class="deep-dive"/g) || []).length;
       if (!k) continue;
       n += k;
