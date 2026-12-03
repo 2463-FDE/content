@@ -470,3 +470,12 @@ test("Go deeper reading opens in place under its chapter, and required chapters 
   assert.doesNotMatch(css + read("demos.css"), /data-collapsed|\.more-btn|^\.deep \{/m, "no styles for cut chapters or deep steps");
   assert.ok(JSON.parse(read(path.join("viz", "registry.json"))).components.some((t) => t.id === "deep-dive"), "deep-dive is a registered template");
 });
+
+test("the top bar never stacks the signed-in badge over the links, and the lesson Next button fits a phone", () => {
+  const nav = read("topnav.css"), badge = read("learner.css"), lesson = read("lesson.css");
+  assert.match(badge, /@media \(max-width: 1099px\) \{ \.id-badge \.id-name, \.id-badge \.id-role \{ display: none; \} \}/, "the badge keeps only its dot and Log out below 1100px");
+  assert.match(nav, /@media \(min-width: 760px\) and \(max-width: 859px\) \{[^}]*--header-h: 96px;[^]*?\.nm \.topnav \{ order: 3; flex: 1 0 100%/, "the links take their own row up to 859px");
+  assert.match(nav, /@media \(min-width: 640px\) and \(max-width: 959px\) \{\s*\.nm \.search-btn \.lbl, \.nm \.search-btn kbd \{ display: none; \}/, "Search is icon-only up to 959px");
+  assert.match(lesson, /\.step-nav \{ display: grid; grid-template-columns: minmax\(0, 1fr\);/, "the step nav column can shrink to the screen");
+  assert.match(lesson, /\.nav-row \.btn span \{ min-width: 0; overflow: hidden; text-overflow: ellipsis;/, "a long Next title ends in an ellipsis");
+});
