@@ -281,6 +281,8 @@ sections.forEach((s, i) => {
     steps = lib.addDeepDive(steps, { id: id, fig: s.step, title: s.h2, mins: secMinutes(i), body: s.html, extra: extra });
   }
 });
+// a rewritten day: one click to go deeper under each chapter (lesson-lib oneClick)
+if (lib.isRewritten("w01d1")) steps = lib.oneClick(steps);
 
 const boardLegend = '<div class="nojs-only board-legend"><h3 class="sub-h">What is in the flow</h3><dl class="legend">' + SPEC.nodes.map((n) =>
   "<div><dt>" + esc(n.name) + "</dt><dd>" + esc(n.does) + "</dd>" + (n.fails ? '<dd class="legend-fails">' + esc(n.fails) + "</dd>" : "") + "</div>").join("") +

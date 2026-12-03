@@ -14,8 +14,13 @@
    - A required chapter's text, as a learner on one cloud reads it, fits CHAPTER_MAX words (deep dives, code and the
      other cloud's text don't count). Longer ideas split into two chapters, or their detail moves to a deep dive.
    - No paragraph in required text over PARA_MAX words.
-   - A deep dive (details.deep-dive) is self-contained, at most DEEP_MAX words for one cloud, at most DEEP_PER_CHAPTER
-     under one chapter, and belongs to its chapter's part of the day (its figure point is in the same part).
+   - One click to go deeper (Charles, Dec 3, 5:10 PM: "If they want a deeper dive, it should be a single click and then
+     it gives them the information to dive into"): a chapter has at most one thing to open, its Go deeper
+     (details.deep-dive). Nothing opens inside it (no expander inside an expander), no tabs sit in a chapter or its Go
+     deeper, and a Go deeper never links to another section or page of the site (outside sources are fine). Answer
+     reveals (details.reveal, details.ix-cloud-answer) belong to an exercise and don't count.
+   - A Go deeper is self-contained, each of its topics at most DEEP_MAX words for one cloud, and it belongs to its
+     chapter's part of the day (its figure point is in the same part).
    - No end-of-page "Deep dives, optional" block: every deep dive opens under the chapter it extends.
    - No "is coming to this page" placeholder notes, and no sentence ending in a colon with nothing after it.
    - No words that assume one layout ("on the right", "the sidebar", "the modal", "see above"): the page reflows
@@ -37,7 +42,7 @@ const ROOT = path.resolve(__dirname, "..", "..");
 /* Days whose text has been rewritten for the new design: each has a note in next/tools/rewritten/. */
 const NOTES = path.join(__dirname, "rewritten");
 const REWRITTEN = fs.existsSync(NOTES) ? fs.readdirSync(NOTES).filter((f) => /^w\d\dd[1-5]\.md$/.test(f)).map((f) => f.slice(0, -3)).sort() : [];
-const LIMITS = { CHAPTER_MAX: 260, PARA_MAX: 90, DEEP_MAX: 330, DEEP_PER_CHAPTER: 3, HEADING_MAX: 80, DASH_WARN: 4, SENTENCE_WARN: 38 };
+const LIMITS = { CHAPTER_MAX: 260, PARA_MAX: 90, DEEP_MAX: 330, HEADING_MAX: 80, DASH_WARN: 4, SENTENCE_WARN: 38 };
 const LAYOUT_WORDS = /\b(on the (right|left)( side)?|(in|from) the sidebar|the sidebar|the (modal|pop-?up)|in a (modal|pop-?up)|(see|shown|listed|described) (above|below)|click the (button|card|tab)|the panel on the)\b/i;
 const MATTERS_MOST = /\b(the (rep|part|step|thing) that matters most|the most important (part|step|rep)|this is (essential|required reading))\b/i;
 
@@ -107,16 +112,35 @@ function checkDay(id) {
     }
     // deep dives under this chapter
     const dds = all(s, (x) => x.tag === "details" && has(x, "deep-dive"));
-    if (dds.length > LIMITS.DEEP_PER_CHAPTER) err(sid, dds.length + " deep dives under one chapter (max " + LIMITS.DEEP_PER_CHAPTER + ")");
+    // one click to go deeper: one thing to open per chapter, nothing opening inside it, no tabs, no links away
+    const isReveal = (x) => has(x, "reveal") || has(x, "ix-cloud-answer");
+    const outer = all(s, (x) => x.tag === "details" && !isReveal(x)).filter((d) => !all(s, (o) => o !== d && o.tag === "details" && !isReveal(o)).some((o) => all(o, (y) => y === d).length));
+    if (isChapter && outer.length > 1) err(sid, outer.length + " things to open under one chapter (" + outer.map((d) => {
+      const sm = first(d, (x) => x.tag === "summary"); return '"' + clean(sm ? textOf(sm) : "?").slice(0, 40) + '"'; }).join(", ") + "): one Go deeper, max 1");
+    for (const d of dds) for (const inner of all(d, (x) => x.tag === "details" && !isReveal(x))) {
+      const sm = first(inner, (x) => x.tag === "summary");
+      err(sid, 'something opens inside a Go deeper: "' + clean(sm ? textOf(sm) : "?").slice(0, 60) + '" (show it open)');
+    }
+    if (first(s, (x) => x.attrs && (x.attrs.role === "tablist" || x.attrs.role === "tab"))) err(sid, "tabs inside a chapter: show the text in place");
+    for (const d of dds) for (const a of all(d, (x) => x.tag === "a" && x.attrs.href !== undefined)) {
+      const href = a.attrs.href;
+      if (!/^https?:\/\//i.test(href) || /fde-program\.github\.io/i.test(href)) err(sid, 'a Go deeper links away to "' + href.slice(0, 60) + '": put the text in place, or link an outside source');
+    }
     const part = String(s.attrs["data-fig"] || "").split(".")[0];
     for (const d of dds) {
       stats.deepDives++;
       const t = first(d, (x) => has(x, "dd-t"));
       const dt = t ? clean(textOf(t)) : "(untitled)";
-      for (const cloud of ["aws", "gcp"]) {
-        const body = first(d, (x) => has(x, "dd-body"));
-        const w = body ? words(readText(body, cloud, { inDeep: true })) : 0;
-        if (w > LIMITS.DEEP_MAX) { err(sid, 'deep dive "' + dt + '" is ' + w + " words on " + cloud.toUpperCase() + " (max " + LIMITS.DEEP_MAX + ")"); break; }
+      // each topic of the Go deeper (split at its h3.dd-sub headings) fits DEEP_MAX
+      const body = first(d, (x) => has(x, "dd-body"));
+      const topics = [];
+      for (const c of body ? body.children : []) {
+        if (c.tag === "h3" && has(c, "dd-sub")) topics.push({ name: clean(textOf(c)), children: [] });
+        else { if (!topics.length) topics.push({ name: dt, children: [] }); topics[topics.length - 1].children.push(c); }
+      }
+      for (const t of topics) for (const cloud of ["aws", "gcp"]) {
+        const w = words(readText(t, cloud, { inDeep: true }));
+        if (w > LIMITS.DEEP_MAX) { err(sid, 'deep dive "' + t.name.slice(0, 60) + '" is ' + w + " words on " + cloud.toUpperCase() + " (max " + LIMITS.DEEP_MAX + ")"); break; }
       }
       const dpart = String(d.attrs["data-fig"] || "").split(".")[0];
       // lessons whose figure points are "part.step" (Day 2 on) keep a deep dive in its own part; Day 1's window figure has no parts
