@@ -67,6 +67,16 @@
     if (gap < 0) return { k: "ahead", w: "Ahead by " + (-gap), tone: "healthy" };
     return { k: "on", w: "On pace", tone: "healthy" };
   }
+  // Learner's privacy notice acceptance, from the overview's privacyAck/privacyCurrent.
+  function privacyWord(l) {
+    if (l.role !== "learner") return "Not asked";
+    var a = l.privacyAck;
+    if (!a || !a.at) return "Not yet";
+    var when = new Date(a.at);
+    var day = isNaN(when) ? "" : when.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    return (l.privacyCurrent === false ? "Older version, accepted " : "Accepted ") + day;
+  }
+
   function lastWord(s) {
     if (!s) return "No activity yet";
     var n = Math.round((parse(S.today) - parse(s)) / 864e5);
@@ -211,12 +221,14 @@
       '<dl class="dk-facts"><div><dt>Furthest day</dt><dd>' + (l.furthestDay ? esc(dayName(l.furthestDay)) : "None yet") + "</dd></div>" +
       "<div><dt>Last active</dt><dd>" + esc(lastWord(l.lastActive)) + "</dd></div>" +
       "<div><dt>Days finished</dt><dd>" + (l.daysCompleted == null ? "n/a" : esc(l.daysCompleted)) + "</dd></div>" +
-      "<div><dt>This week’s mock interview</dt><dd>" + (l.weeklyInterviewDone ? "Done" : "Not yet") + "</dd></div></dl>" +
+      "<div><dt>This week’s mock interview</dt><dd>" + (l.weeklyInterviewDone ? "Done" : "Not yet") + "</dd></div>" +
+      "<div><dt>Privacy notice</dt><dd>" + esc(privacyWord(l)) + "</dd></div></dl>" +
       '<h3 class="dk-h3">Best scores</h3><dl class="dk-facts"><div><dt>Mock interview</dt><dd>' + score(l.interviewBest) + "</dd></div><div><dt>Pair work</dt><dd>" + score(l.collabBest) +
       "</dd></div><div><dt>System design</dt><dd>" + score(l.sdBest) + (l.sdMastered ? " · mastered" : "") + "</dd></div></dl>" +
       '<h3 class="dk-h3">Weak spots</h3><p>' + ((l.weakConcepts && l.weakConcepts.length) ? l.weakConcepts.slice(0, 6).map(esc).join(" · ") : '<span class="dk-muted">None open</span>') + "</p>" +
       '<h3 class="dk-h3">' + ic("git") + 'Client work</h3><p class="dk-muted">Not connected yet. Their repo and the weekly code review show here once the GitHub link is set up.</p>' +
-      '<div class="dk-acts"><button type="button" class="btn" data-go="report">Weekly report</button><button type="button" class="btn secondary" data-go="snaps">Saved points</button><button type="button" class="btn secondary" data-go="login">Their login</button></div></div>';
+      '<div class="dk-acts"><button type="button" class="btn" data-go="report">Weekly report</button><button type="button" class="btn secondary" data-go="snaps">Saved points</button><button type="button" class="btn secondary" data-go="login">Their login</button>' +
+      (l.role === "trainer" ? "" : '<button type="button" class="btn secondary dk-danger" data-erase>Delete their data</button>') + "</div></div>";
     d.querySelector("[data-x]").addEventListener("click", function () { hide(d); });
     d.querySelectorAll("[data-go]").forEach(function (b) {
       b.addEventListener("click", function () {
@@ -224,8 +236,55 @@
         if (S.bridge && S.bridge[go]) S.bridge[go](l.id);
       });
     });
+    var eb = d.querySelector("[data-erase]");
+    if (eb) eb.addEventListener("click", function () { S.lastFocus = null; hide(d); openErase(l); });
     show(d);
     var h = d.querySelector("h2"); if (h) { h.tabIndex = -1; h.focus(); }
+  }
+
+  /* ---- delete a learner's data: what's stored, a typed phrase, then a 10 s wait ---- */
+  function eraseSummary(p) {
+    var n = (p.kv || 0) + (p.sessions || 0) + (p.parked || 0), out = [n + " saved items on the platform"];
+    if (typeof p.langfuse === "number") out.push(p.langfuse + " AI call logs");
+    else if (p.langfuse === "unavailable") out.push("AI call logs couldn’t be checked just now");
+    if (typeof p.d1 === "number" && p.d1) out.push(p.d1 + " curriculum changes");
+    return out.join(", ") + ".";
+  }
+  async function openErase(l) {
+    var d = dialog("dk-erase", "dk-e-h"), conf = null, timer = null;
+    S.lastFocus = document.activeElement;
+    d.innerHTML = '<form class="dk-dlg-in" id="dk-e-form" novalidate><h2 id="dk-e-h">Delete ' + esc(l.name) + "’s data?</h2>" +
+      '<p id="dk-e-what" aria-live="polite">Checking what’s stored…</p>' +
+      '<p class="dk-muted">This removes their login, progress, answers, chats, scores and reports, and the AI call logs tied to them. A short record stays: name, cohort, dates, days finished and best scores. It can’t be undone.</p>' +
+      '<div class="tr-field"><label for="dk-e-type">Type <b id="dk-e-phrase"></b> to confirm</label><input id="dk-e-type" autocomplete="off" disabled></div>' +
+      '<p class="tr-err" id="dk-e-err" role="status" aria-live="polite"></p>' +
+      '<div class="dk-acts"><button type="button" class="btn secondary" data-x>Cancel</button><button type="submit" class="btn dk-danger" disabled>Delete</button></div></form>';
+    var what = d.querySelector("#dk-e-what"), err = d.querySelector("#dk-e-err"), input = d.querySelector("#dk-e-type"), btn = d.querySelector('button[type="submit"]');
+    function close() { if (timer) clearTimeout(timer); hide(d); }
+    d.querySelector("[data-x]").addEventListener("click", close);
+    function ready() { btn.disabled = !conf || Date.now() < conf.notBefore || input.value.trim().replace(/\s+/g, " ").toLowerCase() !== conf.phrase.toLowerCase(); }
+    input.addEventListener("input", ready);
+    d.querySelector("#dk-e-form").addEventListener("submit", async function (e) {
+      e.preventDefault(); ready(); if (btn.disabled) return;
+      btn.disabled = true; err.textContent = "Deleting…";
+      try {
+        var res = await S.bridge.api("/trainer/learner/erase", { method: "POST", body: JSON.stringify({ id: l.id, confirmId: conf.confirmId, typed: input.value }) });
+        if (!res.ok) { err.textContent = res.status === 400 || res.status === 409 ? "That confirmation expired. Close this and start again." : "Couldn’t delete. Nothing was removed."; return; }
+        S.learners = S.learners.filter(function (x) { return x.id !== l.id; });
+        close(); render();
+        if (S.bridge.reloadLearners) S.bridge.reloadLearners();
+      } catch (x) { err.textContent = "The service is unavailable. Nothing was removed."; btn.disabled = false; }
+    });
+    show(d); input.focus();
+    try {
+      var r = await S.bridge.api("/trainer/learner/erase", { method: "POST", body: JSON.stringify({ id: l.id }) });
+      if (!r.ok) { what.textContent = r.status === 403 ? "You can only delete learners in cohorts you train." : "Couldn’t check their data. Nothing changed."; return; }
+      conf = r.data;
+      what.textContent = "Found " + eraseSummary(conf.plan || {});
+      d.querySelector("#dk-e-phrase").textContent = conf.phrase;
+      input.disabled = false; input.focus();
+      timer = setTimeout(ready, Math.max(0, conf.notBefore - Date.now()) + 50);
+    } catch (x) { what.textContent = "The service is unavailable. Nothing changed."; }
   }
 
   function upcoming(n) {
@@ -285,6 +344,7 @@
       render();
     },
     openLearner: openLearner,
+    openErase: openErase,
     _test: { schedule: schedule, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S }
   };
 })(typeof window !== "undefined" ? window : globalThis);

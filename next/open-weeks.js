@@ -1,0 +1,69 @@
+/* open-weeks.js: which weeks learners can open on the new site.
+   Unlocking a week is a one-line change here, once its five pages are in next/.
+   Locked weeks still show on the curriculum page, so learners can see what is coming.
+   On a lesson page:
+   - links to a locked week's pages become plain text marked "opens soon",
+   - a locked week's own page shows a notice in place of the lesson for learners;
+     trainers see the page with a preview note. */
+window.FDE_OPEN_WEEKS = [1];
+// The client lead's chat and email page comes with content PR 62 (client-lead.html). Set true once it is live.
+window.FDE_LEAD_PAGE = false;
+
+(function () {
+  "use strict";
+  var OPEN = window.FDE_OPEN_WEEKS;
+  function weekOf(href) {
+    var m = /(?:^|\/)w(\d{2})d[1-5]\.html(?:[?#].*)?$/.exec(href || "");
+    return m ? +m[1] : 0;
+  }
+  function isOpen(w) { return OPEN.indexOf(w) !== -1; }
+  window.FDE_weekOpen = isOpen;
+
+  function role() {
+    try { var i = JSON.parse(localStorage.getItem("fde_identity") || "null"); return i && i.role; } catch (e) { return ""; }
+  }
+
+  function softenLinks(root) {
+    Array.prototype.forEach.call((root || document).querySelectorAll("a[href]"), function (a) {
+      var href = a.getAttribute("href");
+      if (/^(https?:|\.\.\/|\/)/.test(href)) return;   // only links to this folder's lesson pages
+      var w = weekOf(href);
+      if (!w || isOpen(w)) return;
+      var s = document.createElement("span");
+      s.className = (a.className ? a.className + " " : "") + "is-locked";
+      s.setAttribute("aria-disabled", "true");
+      s.innerHTML = a.innerHTML;
+      var note = document.createElement("span");
+      note.className = "lock-note";
+      note.textContent = "Week " + w + " opens soon";
+      s.appendChild(note);
+      a.parentNode.replaceChild(s, a);
+    });
+  }
+
+  function gateThisPage() {
+    var m = document.querySelector('meta[name="fde-day"]');
+    var w = m ? weekOf((m.getAttribute("content") || "") + ".html") : 0;
+    if (!w || isOpen(w)) return;
+    if (role() === "trainer") {
+      var n = document.getElementById("draft-note");
+      if (n) { n.className = "lock-preview"; n.textContent = "Preview: Week " + w + " is locked for learners until it opens."; }
+      return;
+    }
+    var main = document.getElementById("lesson") || document.querySelector("main");
+    if (!main) return;
+    var box = document.createElement("section");
+    box.className = "lock-gate wrap";
+    box.setAttribute("aria-labelledby", "lock-h");
+    box.innerHTML = '<h1 id="lock-h">Week ' + w + ' opens soon</h1>' +
+      '<p>This week is still being moved to the new site. You can see what it covers on the curriculum page.</p>' +
+      '<a class="btn btn-primary" href="index.html#week-' + w + '">Back to the curriculum</a>';
+    main.hidden = true;
+    main.parentNode.insertBefore(box, main);
+  }
+
+  function boot() { gateThisPage(); softenLinks(document); }
+  window.FDE_softenLockedLinks = softenLinks;
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();
