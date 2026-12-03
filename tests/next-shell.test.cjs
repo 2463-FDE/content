@@ -397,6 +397,13 @@ test("a disabled button looks disabled", () => {
 
 test("a step diagram whose boxes start at step 1 opens on step 1, and only days with box details invite a pick", () => {
   const sd = read(path.join("viz", "stepdiagram.js"));
-  assert.match(sd, /if \(s < first\) s = first;/, "no blank step 0");
+  const lift = sd.match(/ {6}var steps = drawn\[p\][^\n]*\n {6}if \(steps\.length\)[^\n]*\n/);
+  assert.ok(lift, "set() lifts the step to the first drawn one");
+  const run = new Function("drawn", "p", "s", lift[0] + "return s;");
+  const items = (ks) => [{ items: ks.map((k) => ({ step: k })) }];
+  assert.equal(run(items([1, 2, 2, 3]), 0, 0), 1, "a Week 5 diagram opens on step 1, not a blank step 0");
+  assert.equal(run(items([1, 2, 3]), 0, 2), 2, "a later step is kept");
+  assert.equal(run(items([0, 1]), 0, 0), 0, "a diagram with step 0 boxes still opens on 0");
+  assert.equal(run(items([]), 0, 0), 0, "an empty diagram keeps the asked step");
   assert.match(read("lesson.js"), /return n\.detail; \}\); \}\) \? " Pick an underlined box for its detail\." : ""/);
 });

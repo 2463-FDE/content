@@ -109,8 +109,8 @@
         detail.hidden = true;
       }
       // a diagram whose first boxes are step 1 (Week 5) starts there, not blank on an empty step 0
-      var first = Math.min.apply(null, drawn[p].items.map(function (it) { return it.step; }).filter(function (k) { return typeof k === "number"; }).concat([s]));
-      if (s < first) s = first;
+      var steps = drawn[p].items.map(function (it) { return it.step; }).filter(function (k) { return typeof k === "number"; });
+      if (steps.length) s = Math.max(s, Math.min.apply(null, steps));
       if (s === step) return;
       var forward = s > step;
       step = s;
