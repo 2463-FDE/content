@@ -57,8 +57,13 @@ test("no outside hosts and no network calls beyond same-folder files", () => {
     assert.doesNotMatch(s, /https?:\/\//, f + " names an outside address");
     assert.doesNotMatch(s, /XMLHttpRequest|WebSocket|sendBeacon|EventSource/, f + " opens a network channel");
   }
+  // Ask fetches its context file, and, for a signed-in learner, the program's own service, whose address
+  // comes only from window.FDE_RUN_URL (../assets/js/roster.js), never from a page.
   const calls = (read("ask.js").match(/fetch\(([^)]*)\)/g) || []);
-  for (const c of calls) assert.match(c, /^fetch\(BASE \+ "context\//, "unexpected fetch: " + c);
+  for (const c of calls) assert.match(c, /^fetch\((BASE \+ "context\/|RUN \+ path)/, "unexpected fetch: " + c);
+  for (const f of ["ask.js", "learner.js"]) assert.match(read(f), /var RUN = String\(window\.FDE_RUN_URL \|\| ""\)/, f + " takes the service address from roster.js");
+  const lcalls = (read("learner.js").match(/fetch\(([^)]*)\)/g) || []);
+  assert.deepEqual(lcalls.map((c) => c.slice(0, 30)), ['fetch(RUN + "/concept-check", '.slice(0, 30)], "learner.js only sends the day summary");
 });
 
 test("no private names in the staged shell", () => {
@@ -117,4 +122,64 @@ test("stepping the flow from its play-by-play or the arrow keys brings the Flow 
   assert.match(js, /closest\("\[data-play\]"\);\s*if \(b && board\) \{ showFlow\(\); board\.goTo/, "a pressed step shows the Flow before it moves the flow");
   assert.match(js, /board\.step\(1\)\) showFlow\(\)/, "the right arrow on the flow step shows the Flow");
   assert.match(js, /board\.step\(-1\)\) showFlow\(\)/, "the left arrow on the flow step shows the Flow");
+});
+
+test("Week 1 Days 2 to 5 and Week 2 match their current lessons (run node next/tools/build-lessons.cjs)", () => {
+  execFileSync(process.execPath, [path.join(dir, "tools", "build-lessons.cjs"), "--check"], { cwd: path.join(dir, ".."), stdio: "pipe" });
+});
+
+test("Days 2 to 5 use the shared templates and carry only clean markup", () => {
+  for (const id of ["w01d2", "w01d3", "w01d4", "w01d5"]) {
+    const s = read(id + ".html");
+    assert.match(s, /src="viz\/stepdiagram\.js"/, id);
+    assert.match(s, /src="viz\/walkthrough\.js"/, id);
+    assert.doesNotMatch(s, /class="ix-run"|interactive\.js/, id + ": the live call needs the signed-in backend");
+    const steps = s.slice(s.indexOf('<div class="steps"'), s.indexOf("</main>"));
+    assert.doesNotMatch(steps, /\son[a-z]+=|\sstyle=|<script|<iframe|javascript:/i, id + ": lesson content is cleaned");
+    assert.match(read(id + "-data.js"), /"viz":"diagram"/, id);
+    for (const m of read(id + "-data.js").matchAll(/"spec":"([^"]+)"/g)) {
+      assert.match(m[1], /^\.\/board\/specs\/[a-z0-9-]+\.js$/, id + ": the flow loads from next/board/specs/");
+      assert.ok(fs.existsSync(path.join(dir, m[1])), id + ": " + m[1] + " exists");
+    }
+  }
+});
+
+test("Week 2 uses the shared templates, the retrieval demos and the week's one flow", () => {
+  for (const [id, start] of [["w02d1", "ingest"], ["w02d2", "dims"], ["w02d3", "hybrid"], ["w02d4", "faith"], ["w02d5", "harness"]]) {
+    const s = read(id + ".html");
+    for (const f of ["stepdiagram", "walkthrough", "rag"]) assert.match(s, new RegExp('src="viz/' + f + '\\.js"'), id + " loads viz/" + f);
+    assert.doesNotMatch(s, /interactive-rag\.js|FDE_RAG_URL|rag-live/, id + ": no live search from a lesson");
+    assert.match(s, /class="ix-(chunk|sim|retrieve|dims|precision|faith|ragas)"/, id + " keeps its retrieval demos");
+    const steps = s.slice(s.indexOf('<div class="steps"'), s.indexOf("</main>"));
+    assert.doesNotMatch(steps, /\son[a-z]+=|\sstyle=|<script|<iframe|javascript:/i, id + ": lesson content is cleaned");
+    const data = read(id + "-data.js");
+    assert.match(data, /"spec":"\.\/board\/specs\/w02-rag-pipeline\.js"/, id);
+    assert.match(data, new RegExp('"start":"' + start + '"'), id + " opens the flow on its own run");
+  }
+  assert.match(read("w01d5.html"), /href="w02d1\.html"/, "Week 1 Day 5 leads to the new Week 2 Day 1");
+});
+
+test("every flow spec builds without errors, and each Week 2 start run exists", async () => {
+  const core = await import(path.join(dir, "board", "flow3d-core.js"));
+  for (const f of fs.readdirSync(path.join(dir, "board", "specs")).filter((f) => /\.js$/.test(f))) {
+    const spec = (await import(path.join(dir, "board", "specs", f))).default;
+    const m = core.buildModel(spec);
+    assert.deepEqual(m.errors, [], f);
+    if (f === "w02-rag-pipeline.js") for (const s of ["ingest", "dims", "hybrid", "faith", "harness"]) assert.ok(m.scenarios.some((x) => x.id === s), s);
+  }
+});
+
+test("every visual is in the template registry with a decision", () => {
+  const reg = JSON.parse(read(path.join("viz", "registry.json")));
+  assert.ok(reg.components.length >= 10);
+  for (const c of reg.components) {
+    assert.match(c.decision, /^(template|one-off)$/, c.id);
+    for (const k of ["shows", "inputs"]) assert.ok(c[k], c.id + " needs " + k);
+    assert.ok(Array.isArray(c.used_in) && Array.isArray(c.could_apply), c.id);
+    if (c.decision === "one-off") assert.ok(c.why_one_off, c.id + " says why it is a one-off");
+    for (const f of c.files) assert.ok(fs.existsSync(path.join(dir, "..", f)), c.id + ": " + f + " is missing");
+  }
+  for (const f of fs.readdirSync(path.join(dir, "viz")).filter((f) => /\.js$/.test(f))) {
+    assert.ok(reg.components.some((c) => c.files.includes("next/viz/" + f)), "viz/" + f + " is not in the registry");
+  }
 });
