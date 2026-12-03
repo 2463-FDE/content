@@ -34,9 +34,9 @@ test("the page loads the shared shell exactly as the curriculum page does", () =
   assert.equal(head(page), head(hub), "same <head> up to the title: meta, theme script, shell.css");
   assert.match(page, /<meta name="fde-shell" content="next">/);
   assert.match(page, /<meta name="fde-root" content="\.\.\/">/);
-  const hubSheets = sheets(hub).filter((h) => h !== "hub.css");
+  const hubSheets = sheets(hub).filter((h) => h !== "hub.css" && h !== "viz/walkthrough.css");  // the welcome tour is the curriculum page's own
   assert.deepEqual(sheets(page).slice(0, hubSheets.length), hubSheets, "shell.css then learner.css, as on the curriculum page");
-  const hubScripts = scripts(hub).filter((s) => s !== "hub.js");
+  const hubScripts = scripts(hub).filter((s) => s !== "hub.js" && s !== "viz/walkthrough.js");
   assert.deepEqual(scripts(page).slice(0, hubScripts.length), hubScripts, "shared scripts in the curriculum page's order");
   assert.deepEqual(scripts(page).slice(hubScripts.length), ["viz/stepdiagram.js", "client-delivery-data.js", "client-delivery.js"]);
   assert.ok(sheets(page).includes("viz/stepdiagram.css"), "the arc uses the shared step diagram");
