@@ -13,8 +13,8 @@ test('review text from Codex and PR titles is escaped, and only GitHub links ren
   assert.ok(html.includes('a&quot;b.py:3'));
   assert.equal(rv.safeUrl('javascript:alert(1)'), '');
   assert.equal(rv.safeUrl('https://evil.example/pull/1'), '');
-  assert.equal(rv.safeUrl('https://github.com/2463-FDE/AB-x/pull/4'), 'https://github.com/2463-FDE/AB-x/pull/4');
-  assert.equal(rv.repoUrl('2463-FDE/AB-x'), 'https://github.com/2463-FDE/AB-x');
+  assert.equal(rv.safeUrl('https://github.com/fde-program/AB-x/pull/4'), 'https://github.com/fde-program/AB-x/pull/4');
+  assert.equal(rv.repoUrl('fde-program/AB-x'), 'https://github.com/fde-program/AB-x');
   assert.equal(rv.repoUrl('../x'), '');
   const line = rv.runLine({ pr: 4, prUrl: 'javascript:x', kind: 'main', label: 'required', status: 'completed', verdict: 'ready' });
   assert.ok(!line.includes('href'));
