@@ -28,5 +28,7 @@ window.PAGES = [
   { file: "w02d4.html", group: "Curriculum", title: "Week 2, Day 4: RAG evaluation", need: "required",
     when: "Week 2, Thursday", purpose: "Score retrieval and generation separately, and name the failure point." },
   { file: "w02d5.html", group: "Curriculum", title: "Week 2, Day 5: The RAG eval harness, end to end", need: "required",
-    when: "Week 2, Friday", purpose: "Wire the pipeline end to end and prove a change helped with a harness run." }
+    when: "Week 2, Friday", purpose: "Wire the pipeline end to end and prove a change helped with a harness run." },
+  { file: "delivery-track.html", group: "Delivery", title: "Delivery track", need: "required",
+    when: "Every week", purpose: "The delivery skills, week by week: steering meetings, blockers, estimates and the weekly loop." }
 ];

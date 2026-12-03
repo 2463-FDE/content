@@ -154,6 +154,15 @@
       "inputs": "The same flow specs the Flow tab uses, so the video and the page show one system.",
       "used_in": ["Week 1 and Week 2 videos"],
       "could_apply": ["every day's video, Week 3 onward"]
+    },
+    {
+      "id": "reading-guide",
+      "decision": "template",
+      "files": ["next/reading.css", "next/reading.js"],
+      "shows": "A resource page read one section at a time: a numbered rail of sections with a progress meter on wide screens (a section picker on phones), the section, then Back and Next. Tabs, chips, callouts, comparison tables and checklists inside a section use the same parts. No step counter beside the rail: the rail is the position.",
+      "inputs": "Static HTML in each page: .rd-guide[data-guide] with .rd-rail links and .rd-step sections. Reads in full without JavaScript; remembers the sections opened in the shell's store.",
+      "used_in": ["delivery-track"],
+      "could_apply": ["estimating-delivery", "alt-research", "alt-research-example", "system-design", "certifications", "atlas"]
     }
   ]
 }
