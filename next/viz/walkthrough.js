@@ -8,7 +8,7 @@
 
    A step whose target is missing or hidden is skipped, so one list serves wide and narrow layouts.
    Accessible: the card is a modal dialog (focus stays in it, Esc skips, focus returns where it was); the lit part is
-   also named in the card for screen readers. Done state: localStorage "fde-d:tour:<id>". Reduced motion: no glide. */
+   also named in the card for screen readers. Done state: localStorage "fde-d:tour:<id>" plus a cookie, set when the tour first shows. Reduced motion: no glide. */
 (function () {
   "use strict";
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -17,14 +17,22 @@
 
   function find(t) { var el = typeof t === "function" ? t() : typeof t === "string" ? document.querySelector(t) : t; return el && visible(el) ? el : null; }
   function visible(el) { var r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden"; }
-  function done(id) { try { return localStorage.getItem(KEY(id)) === "done"; } catch (e) { return true; } }
-  function setDone(id) { try { localStorage.setItem(KEY(id), "done"); } catch (e) {} }
+  function cookie(id) { return "fde_tour_" + String(id).replace(/[^a-z0-9_-]/gi, ""); }
+  function done(id) {
+    try { if (localStorage.getItem(KEY(id)) === "done") return true; } catch (e) { return true; }
+    return document.cookie.split("; ").indexOf(cookie(id) + "=done") > -1;
+  }
+  function setDone(id) {
+    try { localStorage.setItem(KEY(id), "done"); } catch (e) {}
+    try { document.cookie = cookie(id) + "=done; max-age=31536000; path=/; samesite=lax"; } catch (e) {}
+  }
 
   function start(id, steps, opts) {
     opts = opts || {};
     if (active) active.end(false);
     var list = steps.filter(function (s) { return find(s.target); });
     if (!list.length) return null;
+    setDone(id);                           // seen once it shows, so leaving mid-tour never brings it back
     var back = document.activeElement;
     var root = document.createElement("div");
     root.className = "wt";
