@@ -31,8 +31,28 @@ test("Coding prep writes every problem into the page, each with a new-tab LeetCo
 });
 
 test("preview pages say so and send learners to the live feature until it is connected here", () => {
-  for (const [f, live] of [["ai-interview.html", "../gauntlet.html"], ["coding-prep.html", "../coding-prep.html"], ["survey.html", "../weeks/w01/survey.html"]]) {
+  for (const [f, live] of [["ai-interview.html", "../gauntlet.html"], ["coding-prep.html", "../coding-prep.html"]]) {
     const html = read(f);
     assert.match(html, new RegExp('<p class="sim-banner"><span>[^<]*preview[^<]*</span><a class="btn btn-primary" href="' + live.replace(/\./g, "\\.") + '">'), f);
   }
+});
+
+test("live.js is the one way resource pages send, to the program's service and listed paths only", () => {
+  const js = read("live.js");
+  assert.match(js, /var RUN = String\(window\.FDE_RUN_URL \|\| ""\)/, "the address comes from roster.js");
+  const calls = js.match(/fetch\(([^,)]*)/g) || [];
+  assert.deepEqual(calls, ["fetch(RUN + path"], "one fetch, to the service");
+  assert.match(js, /if \(PATHS\.indexOf\(path\) < 0\) return Promise\.reject/, "unlisted paths are refused");
+  assert.deepEqual(JSON.parse((js.match(/var PATHS = (\[[^\]]*\]);/) || [])[1]), ["/track"], "listed paths");
+  assert.doesNotMatch(js, /\?code=|[?&]code=/, "the code never goes in the address");
+  // the resource pages' own scripts send nothing themselves (the top bar and lesson pages have their own checks)
+  for (const f of ["practice.js", "news.js", "news-data.js"]) assert.doesNotMatch(read(f), /\bfetch\(/, f + " sends nothing itself");
+});
+
+test("the survey sends the current survey's record through live.js, with no preview banner left", () => {
+  const html = read("survey.html"), js = read("practice.js");
+  assert.doesNotMatch(html, /sim-banner|weeks\/w01\/survey\.html/, "no banner or old-page link");
+  assert.match(html, /<script src="\.\.\/assets\/js\/roster\.js"><\/script>\n<script src="\.\.\/assets\/js\/auth\.js"><\/script>\n<script src="learner\.js"><\/script>\n<script src="live\.js"><\/script>\n<script src="practice\.js"><\/script>/);
+  assert.match(js, /live\.post\("\/track", rec\)/);
+  assert.match(js, /id: "survey-w" \+ PR\.week \+ "-" \+ trainee, type: "survey", trainee: trainee, week: PR\.week/);
 });
