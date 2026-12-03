@@ -71,13 +71,11 @@
 .step-a[aria-current="step"] { background: var(--surface-1); box-shadow: inset 0 -2px 0 var(--accent); }
 .step-a[aria-current="step"] .step-dot { border-color: var(--accent); background: var(--accent-fill); color: var(--on-accent); }
 @media (hover: hover) and (pointer: fine) { .step-a:hover { background: var(--surface-2); } }
-.stepper-cap { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; padding: 0 8px; font-size: 12px; color: var(--text-muted); }
 /* Labels show only when each step gets about 6rem; the narrow board column, small laptops and phones get dots and minutes. */
 @container (max-width: 36rem) {
   .step-a { grid-template-columns: minmax(0, 1fr); justify-items: center; padding: 6px 2px; text-align: center; row-gap: 2px; }
   .step-dot { grid-row: auto; }
-  .step-t { display: none; }
-  .stepper-cap { padding: 0 4px; }
+  .step-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }  /* hidden, still read out */
   .stepper li { flex-basis: 3.5rem; }
 }
 
@@ -380,7 +378,6 @@ html:not(.js) .js-only { display: none !important; }
 @media (hover: hover) and (pointer: fine) { .deeper-list a:hover span:first-child { text-decoration: underline; text-underline-offset: 3px; } }
 
 /* Stepper: the stepper link of a Core chapter you are in, step mode or not */
-.stepper-cap { margin-bottom: 0; }
 
 /* Workbench head: tabs plus the follow line */
 .wb-head { display: grid; gap: 6px; padding: 12px 12px 10px; border-bottom: 1px solid var(--hairline); }
@@ -779,10 +776,16 @@ body[data-sheet-open] .dv-fab { opacity: 0; pointer-events: none; }
 
 /* ---------- One place for position (Charles, Dec 3) ----------
    The step row alone says where you are. The extra counters above and below it said different things
-   (step 2 of 6, step 4 of 8, chapter 2 of 4), so they are hidden: the day line over the title, the row's caption,
-   the mode bar's step count and each chapter's kicker. The step row's aria-current still tells screen readers. */
-.lede-where, .stepper-cap, .step-kicker { display: none; }
+   (step 2 of 6, step 4 of 8, chapter 2 of 4), so they are gone or hidden: the row's caption is gone; the day line over
+   the title, the mode bar's step count and each chapter's kicker are hidden. The step row's aria-current still tells screen readers. */
+.lede-where, .step-kicker { display: none; }
 #step-count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }  /* still announced */
 .mode-bar { justify-content: flex-end; }
 .step .prose, .step-sub { max-width: min(100%, 50rem); }
 .summary, .intro figcaption { max-width: 46rem; }
+
+/* ---------- Sources at the end of the day: outside links open in a new tab ---------- */
+.sources { margin: 0 0 24px; padding-left: 1.2em; font-size: var(--t-small); color: var(--text-muted); max-width: min(100%, 50rem); }
+.sources li { margin: 0 0 8px; }
+.sources a { color: var(--text); text-underline-offset: 3px; text-decoration-color: var(--control-line); }
+.step > .part-brief { margin-top: 4px; }
