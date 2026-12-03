@@ -258,6 +258,8 @@
 
     // Phone: a chat icon with the count, and a menu button for the sheet.
     var search = bar.querySelector(".search-btn");
+    // Its word is hidden on phones, so the button keeps a name of its own.
+    if (search && !search.getAttribute("aria-label")) search.setAttribute("aria-label", "Search");
     if (triggers.client) {
       clientIcon = el("button", "icon-btn client-icon");
       clientIcon.type = "button";
