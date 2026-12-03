@@ -456,6 +456,7 @@
     return { done: done, total: total };
   }
   document.addEventListener("fde-cloud-path-change", function () { renderNotes(); renderFinish(); updatePeek(); });
+  document.addEventListener("fde-learner-progress", function () { renderFinish(); });
 
   /* ---------- workbench: Notes panel ---------- */
   var notesPanel = document.getElementById("panel-notes");
@@ -523,6 +524,8 @@
       (document.getElementById("predict-a") ? row(!!(st.predict && st.predict.revealed), st.predict && st.predict.revealed ? "Prediction compared" : "Prediction not compared yet") : "") +
       row(c.done === c.total, c.done + " of " + c.total + " checks seen") +
       row(ticks === L.deliverable.length, ticks + " of " + L.deliverable.length + " deliverable items ticked");
+    var lrn = window.FDE_LEARNER;   // signed in: the end-of-day summary completes the day (next/learner.js)
+    if (lrn && lrn.renderFinish(document.getElementById("finish-row"), { isDone: isDone, checksDone: c.done, checksTotal: c.total, next: L.next })) return;
     document.getElementById("finish-row").innerHTML = isDone
       ? '<p class="num done-line">Day ' + L.day + ' is done.</p><button type="button" class="btn btn-quiet" id="undo-done">Mark as in progress</button>'
       : '<button type="button" class="btn btn-primary" id="mark-done">Mark Day ' + L.day + ' done</button><span class="hint">You can mark it done at any point.</span>';

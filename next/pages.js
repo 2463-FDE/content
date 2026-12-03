@@ -5,7 +5,9 @@
    when:  short timing note, plain words, or "" */
 // Staged rollout: a page is listed here in the same pull request that adds it.
 window.PAGES = [
-  { file: "index.html", group: "Reference", title: "New site shell", need: "",
+  { file: "index.html", group: "Curriculum", title: "Curriculum", need: "",
+    when: "", purpose: "The ten weeks: where you are, what is open now and what comes next." },
+  { file: "shell.html", group: "Reference", title: "New site shell", need: "",
     when: "", purpose: "The shared tokens, controls, search and Ask for the redesigned pages." },
   { file: "w01d1.html", group: "Curriculum", title: "Week 1, Day 1: How an LLM actually spends its attention", need: "required",
     when: "Week 1, Monday", purpose: "The first lesson in the new design: reading, the window figure, the flow and the day's check." },

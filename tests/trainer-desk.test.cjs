@@ -35,3 +35,92 @@ test('weeks map to the six program sections', () => {
   assert.equal(desk.sectionOf(9).name, 'Production and Security');
   assert.equal(desk.sectionOf(10).name, 'Delivery and Handover');
 });
+
+// ---- Delete a learner's data: asks the Worker what's stored, waits for the typed
+// phrase and the ten-second hold, then sends the confirmation and drops the row.
+function fakeEl() {
+  const on = {};
+  return {
+    textContent: '', value: '', disabled: false, innerHTML: '',
+    addEventListener(t, fn) { (on[t] ||= []).push(fn); },
+    fire(t, e = {}) { return Promise.all((on[t] || []).map((fn) => fn({ preventDefault() {}, ...e }))); },
+    focus() {}, setAttribute() {},
+  };
+}
+function eraseHarness(responses) {
+  const els = {};
+  const sel = (s) => (els[s] ||= fakeEl());
+  const d = fakeEl();
+  d.open = false;
+  d.showModal = () => { d.open = true; };
+  d.close = () => { d.open = false; };
+  d.querySelector = sel;
+  d.querySelectorAll = () => [];
+  const realDoc = globalThis.document, realTimeout = globalThis.setTimeout;
+  globalThis.document = { getElementById: () => d, activeElement: null };
+  const timers = [];
+  globalThis.setTimeout = (fn) => { timers.push(fn); return timers.length; };
+  const calls = [];
+  const state = globalThis.FDETrainerDesk._test.state;
+  state.el = null;
+  state.learners = [{ id: 'L1', name: 'Synthetic Learner', role: 'learner' }, { id: 'L2', name: 'Other', role: 'learner' }];
+  let reloaded = 0;
+  state.bridge = {
+    reloadLearners: () => { reloaded++; },
+    api: async (path, opts) => { const b = JSON.parse(opts.body); calls.push(b); return responses(b); },
+  };
+  return {
+    d, sel, calls, state, timers, reloaded: () => reloaded,
+    restore() { globalThis.document = realDoc; globalThis.setTimeout = realTimeout; },
+  };
+}
+
+test('deleting a learner needs the typed phrase and the wait, then sends the confirmation', async () => {
+  const notBefore = Date.now() + 60_000;
+  const h = eraseHarness((b) => b.confirmId
+    ? { ok: true, status: 200, data: { ok: true } }
+    : { ok: true, status: 200, data: { ok: true, confirmId: 'c'.repeat(32), phrase: 'delete Synthetic Learner', notBefore, plan: { kv: 20, sessions: 2, parked: 0, langfuse: 7, d1: 0 } } });
+  try {
+    await globalThis.FDETrainerDesk.openErase({ id: 'L1', name: 'Synthetic Learner', role: 'learner' });
+    assert.equal(h.sel('#dk-e-what').textContent, 'Found 22 saved items on the platform, 7 AI call logs.');
+    assert.equal(h.sel('#dk-e-phrase').textContent, 'delete Synthetic Learner');
+    const input = h.sel('#dk-e-type'), btn = h.sel('button[type="submit"]');
+    input.value = 'delete synthetic  learner';
+    await input.fire('input');
+    assert.equal(btn.disabled, true, 'still inside the ten-second hold');
+    await h.sel('#dk-e-form').fire('submit');
+    assert.equal(h.calls.length, 1, 'nothing sent before the hold ends');
+    h.calls.length = 0;
+  } finally { h.restore(); }
+  const h2 = eraseHarness((b) => b.confirmId
+    ? { ok: true, status: 200, data: { ok: true } }
+    : { ok: true, status: 200, data: { ok: true, confirmId: 'c'.repeat(32), phrase: 'delete Synthetic Learner', notBefore: 0, plan: { kv: 3 } } });
+  try {
+    await globalThis.FDETrainerDesk.openErase({ id: 'L1', name: 'Synthetic Learner', role: 'learner' });
+    const input = h2.sel('#dk-e-type'), btn = h2.sel('button[type="submit"]');
+    input.value = 'delete someone else';
+    await input.fire('input');
+    assert.equal(btn.disabled, true, 'wrong phrase');
+    input.value = 'Delete Synthetic Learner';
+    await input.fire('input');
+    assert.equal(btn.disabled, false);
+    await h2.sel('#dk-e-form').fire('submit');
+    assert.deepEqual(h2.calls[1], { id: 'L1', confirmId: 'c'.repeat(32), typed: 'Delete Synthetic Learner' });
+    assert.deepEqual(h2.state.learners.map((l) => l.id), ['L2']);
+    assert.equal(h2.reloaded(), 1);
+    assert.equal(h2.d.open, false);
+  } finally { h2.restore(); }
+});
+
+test('a failed delete keeps the learner and says nothing was removed', async () => {
+  const h = eraseHarness((b) => b.confirmId
+    ? { ok: false, status: 503, data: { ok: false } }
+    : { ok: true, status: 200, data: { ok: true, confirmId: 'c'.repeat(32), phrase: 'delete Synthetic Learner', notBefore: 0, plan: {} } });
+  try {
+    await globalThis.FDETrainerDesk.openErase({ id: 'L1', name: 'Synthetic Learner', role: 'learner' });
+    h.sel('#dk-e-type').value = 'delete Synthetic Learner';
+    await h.sel('#dk-e-form').fire('submit');
+    assert.equal(h.sel('#dk-e-err').textContent, 'Couldn’t delete. Nothing was removed.');
+    assert.equal(h.state.learners.length, 2);
+  } finally { h.restore(); }
+});

@@ -8,7 +8,10 @@ This folder holds the redesigned FDE program site while it is built one pull req
 - `ask.css`, `ask.js`, `ask-context.js`: the Ask side chat. In this staged copy it gives drafted replies and makes no network calls.
 - `data.js`: the 50-day program outline that search and Ask read.
 - `pages.js`: the pages search can open. A page is listed here in the same pull request that adds it.
-- `index.html`: a specimen page that shows the tokens, type, controls, search and Ask.
+- `index.html`: the curriculum page. All ten weeks; open weeks link each day, locked weeks show what they cover.
+- `shell.html`: a specimen page that shows the tokens, type, controls, search and Ask.
+- `learner.js` / `learner.css`: sign-in, the signed-in badge, server progress mirrored into day states, and the end-of-day summary that completes a day (`/concept-check`). Reuses the current site's `auth.js`, `roster.js` and `progress.js`, so the trainer desk sees one record.
+- `open-weeks.js`: which weeks learners can open (`FDE_OPEN_WEEKS`), and `FDE_LEAD_PAGE`, which adds the Client lead link once `client-lead.html` is live.
 - `w01d1.html`, `w01d1-data.js`: Week 1 Day 1 in the new design. Both are generated from the current lesson, `weeks/w01/d1.html`, so the text, the predict question and the check never drift from it. After changing that lesson, run `node next/tools/build-w01d1.cjs`.
 - `w01d2.html` to `w01d5.html` and their `-data.js`: Week 1, Days 2 to 5, generated the same way by `node next/tools/build-lessons.cjs` from `weeks/w01/d2.html` to `d5.html`. `tools/lesson-lib.cjs` reads each lesson and keeps only clean, known markup. Every day shares `tools/lesson.tpl.html`.
 - `w02d1.html` to `w02d5.html` and their `-data.js`: Week 2, built by the same `build-lessons.cjs` from `weeks/w02/w02d1.html` to `w02d5.html`. Each day adds the retrieval demos (`viz/rag.js`) and opens the week's one flow, `board/specs/w02-rag-pipeline.js`, on its own run.
@@ -31,7 +34,7 @@ This folder holds the redesigned FDE program site while it is built one pull req
 
 ## Viewing it
 
-Serve the repository root with any static server and open `/next/index.html`, or `/next/w01d1.html` for the new lesson. Until the other lessons land, a day picked in search opens the current site's lesson.
+Serve the repository root with any static server and open `/next/index.html` for the curriculum, or `/next/w01d1.html` for a lesson. A day picked in search opens its new page when it exists, else its week on the curriculum page.
 
 ## Checks
 
