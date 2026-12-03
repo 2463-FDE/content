@@ -466,7 +466,8 @@
     var done = L.deliverable.filter(function (_, i) { return ticks[i]; }).length;
     var cs = checkStats();
     var keep = notesPanel.scrollTop;
-    var chN = document.querySelectorAll("#stepper .step-a").length, reachedN = Math.min(chN, (st.reached || []).length);
+    // the same count as the Finish list: Core 30 chapters, not the flow or the finish step
+    var chN = cores.length, reachedN = (st.reached || []).filter(function (k) { return k < cores.length; }).length;
     notesPanel.innerHTML = "<h2>Notes</h2>" +
       '<p class="panel-sub">Your day so far. Everything stays in this browser.</p>' +
       '<div class="rings">' + ring(reachedN, chN, "Chapters", "reached") + ring(done, n, "Deliverable", "ticked") + ring(cs.done, cs.total, "Checks", "seen") + "</div>" +
