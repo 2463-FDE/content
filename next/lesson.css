@@ -800,3 +800,14 @@ body[data-sheet-open] .dv-fab { opacity: 0; pointer-events: none; }
 .sources li { margin: 0 0 8px; }
 .sources a { color: var(--text); text-underline-offset: 3px; text-decoration-color: var(--control-line); }
 .step > .part-brief { margin-top: 4px; }
+
+/* ---------- The reading fills its column (Charles, Dec 3, 5:30 PM) ----------
+   On wide screens the text stopped at 40 to 50rem and left a wide empty strip before the side panel. From 1024px the
+   reading column is at most 58rem and the side panel takes everything beyond it, so text, checks and Go deeper run
+   right up to the panel. Below 1024px nothing changes. */
+@media (min-width: 1024px) {
+  .lesson { grid-template-columns: minmax(0, 58rem) minmax(var(--wb-w), 1fr); }
+  .read { --measure: none; }
+  .step .prose, .step-sub, .summary, .intro figcaption, .sources, .checks, .q, .draft-note, .deeper,
+  .goal-list, .deliv, .atlas-link { max-width: none; }
+}
