@@ -398,5 +398,5 @@ test("a disabled button looks disabled", () => {
 test("a step diagram whose boxes start at step 1 opens on step 1, and only days with box details invite a pick", () => {
   const sd = read(path.join("viz", "stepdiagram.js"));
   assert.match(sd, /if \(s < first\) s = first;/, "no blank step 0");
-  assert.match(read("lesson.js"), /some\(function \(n\) \{ return n\.detail; \}\) \? " Pick an underlined box for its detail\." : ""/);
+  assert.match(read("lesson.js"), /return n\.detail; \}\); \}\) \? " Pick an underlined box for its detail\." : ""/);
 });
