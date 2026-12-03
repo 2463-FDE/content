@@ -333,6 +333,7 @@
       var b = vis(t) ? t : vis(m) ? m : null;
       if (!b) return;
       e.preventDefault();
+      e.stopPropagation();                                 // the top bar closes its menus on any click outside it
       if (b.getAttribute("aria-expanded") !== "true") b.click();
       b.focus();
     });
