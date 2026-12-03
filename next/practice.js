@@ -1,0 +1,695 @@
+/* Practice pages template: persona, interview, coding, insights and survey pages.
+   Data comes inline in each page as window.PR (copied from the current site's pages for the approved drafts).
+   No network calls. Storage is per-viewer convenience only, under "fde-d:pr-", and every access is wrapped. */
+(function () {
+  "use strict";
+
+  var F = window.FDE || {};
+  var PR = window.PR || {};
+  var esc0 = F.esc || function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  /* typographic apostrophes on display text, then escape */
+  function esc(s) { return esc0(String(s).replace(/([A-Za-z])'([A-Za-z])/g, "$1\u2019$2")); }
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function ls(k, fb) { try { var v = localStorage.getItem("fde-d:pr-" + k); return v ? JSON.parse(v) : fb; } catch (e) { return fb; } }
+  function save(k, v) { try { localStorage.setItem("fde-d:pr-" + k, JSON.stringify(v)); } catch (e) { /* storage blocked: keep going */ } }
+  function reduced() { return F.reducedMotion ? F.reducedMotion() : false; }
+  function typing(e) { return F.isTyping ? F.isTyping(e) : /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || ""); }
+  function enter(el, dir) {
+    el.removeAttribute("data-enter");
+    void el.offsetWidth; // restart the keyframe
+    el.setAttribute("data-enter", dir || "fwd");
+    el.addEventListener("animationend", function done() { el.removeAttribute("data-enter"); el.removeEventListener("animationend", done); });
+  }
+  function announcer(id) {
+    var node = document.getElementById(id);
+    if (!node) { node = document.createElement("p"); node.className = "sr-only"; node.id = id; node.setAttribute("aria-live", "polite"); document.body.appendChild(node); }
+    return function (t) { node.textContent = ""; setTimeout(function () { node.textContent = t; }, 40); };
+  }
+  function clockText(ms) { var s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+  function cap(s) { s = String(s || ""); return s.charAt(0).toUpperCase() + s.slice(1); }
+  function scrollToTop(el) {
+    var top = el.getBoundingClientRect().top;
+    if (top < 60 || top > window.innerHeight * 0.6) el.scrollIntoView({ block: "start", behavior: reduced() ? "auto" : "smooth" });
+  }
+  function copyText(text, btn, say) {
+    var label = btn.getAttribute("data-label") || btn.textContent;
+    btn.setAttribute("data-label", label);
+    function done() { btn.textContent = "Copied"; say("Copied to the clipboard."); setTimeout(function () { btn.textContent = label; }, 1800); }
+    function fallback() {
+      var ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      var ok = false; try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      if (ok) done(); else say("Copy did not work here. Open the prompt and select the text instead.");
+    }
+    try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback(); }
+    catch (e) { fallback(); }
+  }
+
+  /* ---------- stepper: one pre-rendered section at a time, with pips, Previous/Next and arrow keys ---------- */
+  function Stepper(root, key, onChange) {
+    var secs = $$(".pr-step", root), pips = $$(".pr-pip", root);
+    var bar = $(".pr-stepbar", root), prev = $("[data-prev]", bar), next = $("[data-next]", bar), count = $(".pr-count", bar);
+    bar.hidden = false;
+    var cur = Math.max(0, Math.min(secs.length - 1, ls(key, 0) | 0));
+    secs.forEach(function (s, i) { if ("#" + s.id === location.hash) cur = i; });
+    function title(i) { return $(".pr-step-h", secs[i]).textContent; }
+    function go(i, user) {
+      i = Math.max(0, Math.min(secs.length - 1, i));
+      var dir = i < cur ? "back" : "fwd";
+      secs.forEach(function (s, j) { s.toggleAttribute("data-current", j === i); });
+      pips.forEach(function (p, j) { if (j === i) p.setAttribute("aria-current", "step"); else p.removeAttribute("aria-current"); });
+      prev.hidden = i === 0;
+      next.hidden = i === secs.length - 1;
+      next.textContent = i + 1 < secs.length ? "Next: " + (pips[i + 1].querySelector(".pr-pip-t").textContent) : "Next";
+      count.textContent = "Step " + (i + 1) + " of " + secs.length;
+      if (user && i !== cur) {
+        enter(secs[i], dir);
+        scrollToTop(root);
+        $(".pr-step-h", secs[i]).focus({ preventScroll: true });
+        try { history.replaceState(null, "", "#" + secs[i].id); } catch (e) { /* file: or sandboxed */ }
+      }
+      if (user) pips[i].scrollIntoView({ block: "nearest", inline: "nearest" });
+      cur = i;
+      save(key, i);
+      if (onChange) onChange(i, user);
+    }
+    prev.addEventListener("click", function () { go(cur - 1, true); });
+    next.addEventListener("click", function () { go(cur + 1, true); });
+    pips.forEach(function (p, i) { p.addEventListener("click", function () { go(i, true); }); });
+    document.addEventListener("keydown", function (e) {
+      if (typing(e) || e.metaKey || e.ctrlKey || e.altKey || document.querySelector("dialog[open]")) return;
+      if (e.target.closest && e.target.closest("input, select, textarea, details, [role=tablist], [contenteditable]")) return;
+      if (e.key === "ArrowRight") { go(cur + 1, true); e.preventDefault(); }
+      if (e.key === "ArrowLeft") { go(cur - 1, true); e.preventDefault(); }
+    });
+    go(cur, false);
+    return { go: go, cur: function () { return cur; }, mark: function (i, on) { if (pips[i]) pips[i].toggleAttribute("data-done", !!on); } };
+  }
+
+  /* tablist keyboard: arrows, Home, End */
+  function tabKeys(list, sel, activate) {
+    list.addEventListener("keydown", function (e) {
+      var tabs = $$(sel, list), i = tabs.indexOf(document.activeElement);
+      if (i < 0) return;
+      var n = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (n === undefined) return;
+      e.preventDefault();
+      n = (n + tabs.length) % tabs.length;
+      tabs[n].focus();
+      activate(tabs[n]);
+    });
+  }
+
+  /* =================================================================== persona */
+  function persona() {
+    var E = window.FDEPersonaCommunications, A = window.CLIENT_ASKS || PR.asks;
+    var host = document.getElementById("pc");
+    if (!E || !A || !host) return;
+    host.hidden = false;
+    var book = E.fixtureBook, PROJECTS = Object.keys(book.scenarios);
+    var say = announcer("pc-live");
+    var saved = ls("persona", null);
+    var S = saved && saved.state && saved.state.version === book.version ? saved
+      : { state: E.initialState(), offset: 0, found: {}, week: {}, read: {}, reveal: false, sel: {} };
+    var st = S.state, composing = false, view = "list";
+    PROJECTS.forEach(function (p) {
+      S.found[p] = S.found[p] || {}; if (S.week[p] == null) S.week[p] = 0;
+      st.projects[p].threads.forEach(function (t) { if (S.read[t.id] == null) S.read[t.id] = true; });
+    });
+    if (["chat", "inbox", "coach"].indexOf(S.tab) < 0) S.tab = "chat";
+    function persist() { save("persona", S); }
+    function now() { return Date.now() + (S.offset || 0); }
+    function P() { return st.selectedProject; }
+    function scen() { return E.getScenario(P()); }
+    function proj() { return st.projects[P()]; }
+    function weeksOf(p) { return Object.keys(A.weeks).map(Number).filter(function (w) { return A.weeks[w].e === p; }).sort(function (a, b) { return a - b; }); }
+    function weekOfFact(p, factId) { return weeksOf(p)[E.getScenario(p).factOrder.indexOf(factId)]; }
+    function fmt(ms) {
+      var d = new Date(ms), t = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      return d.toDateString() === new Date(now()).toDateString() ? t : d.toLocaleDateString([], { month: "short", day: "numeric" }) + ", " + t;
+    }
+    var INTENT = { clarify: "a clarifying question", negotiate: "a negotiation", pushback: "pushback" };
+
+    /* engagement switcher */
+    var eng = $("#pc-eng");
+    eng.innerHTML = PROJECTS.map(function (p) {
+      var e = A.engagements[p] || {};
+      return '<button type="button" role="tab" class="pc-eng-tab" id="pc-e-' + p + '" data-p="' + p + '" aria-controls="pc-brief">' +
+        "<b>" + esc(e.label || book.scenarios[p].projectLabel) + "</b><span>" + esc(e.phase || "") + "</span></button>";
+    }).join("");
+    function pickProject(p) { st.selectedProject = p; composing = false; view = "list"; persist(); renderAll(); }
+    eng.addEventListener("click", function (e) { var b = e.target.closest("[data-p]"); if (b) pickProject(b.getAttribute("data-p")); });
+    tabKeys(eng, "[role=tab]", function (b) { pickProject(b.getAttribute("data-p")); });
+
+    /* week chips */
+    var weeksHost = $("#pc-weeks");
+    weeksHost.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-wi]"); if (!b) return;
+      S.week[P()] = +b.getAttribute("data-wi"); persist(); renderWeeks(); renderBrief();
+    });
+    function renderWeeks() {
+      var p = P(), sc = scen();
+      weeksHost.innerHTML = weeksOf(p).map(function (w, i) {
+        var f = S.found[p][sc.factOrder[i]];
+        return '<button type="button" class="chip pc-week" data-wi="' + i + '" aria-pressed="' + (S.week[p] === i) + '"' + (f ? " data-found" : "") + '>' +
+          '<span class="pc-tick" aria-hidden="true"></span>Week ' + w + (f ? ", " + esc(sc.facts[sc.factOrder[i]].label) : "") +
+          '<span class="vh">' + (f ? ", requirement worked out" : ", requirement not worked out yet") + "</span></button>";
+      }).join("");
+    }
+
+    /* the brief: this week's ask and the requirement under it */
+    var brief = $("#pc-brief");
+    function renderBrief() {
+      var p = P(), sc = scen(), wi = S.week[p], w = weeksOf(p)[wi], ask = A.weeks[w], factId = sc.factOrder[wi], fact = sc.facts[factId];
+      var found = !!S.found[p][factId], show = found || S.reveal;
+      var n = sc.factOrder.filter(function (f) { return S.found[p][f]; }).length;
+      brief.innerHTML =
+        '<h2 id="pc-brief-h">This week’s ask</h2>' +
+        '<p class="pc-from">Week ' + w + " of " + (A.engagements[p] || {}).label + ", in the client’s words</p>" +
+        '<blockquote class="pc-ask"><p>' + esc(ask.ask) + "</p></blockquote>" +
+        '<div class="pc-req"' + (found ? " data-found" : "") + '><h3>The requirement under the ask</h3>' +
+        (show
+          ? '<dl><dt>' + esc(fact.label) + "</dt><dd>" + esc(fact.text) + "</dd><dt>What the client needs</dt><dd>" + esc(cap(fact.businessOutcome)) +
+            '.</dd><dt>Smallest safe step</dt><dd>' + esc(cap(fact.safeStep)) + ".</dd></dl>" +
+            (found ? "" : '<p class="pr-hint">Shown from the scenario facts. You have not surfaced it in conversation yet.</p>')
+          : '<p class="pr-hint">Not worked out yet. Ask the technical lead about this ask in chat, or write to the sponsor. When a reply turns on this week’s requirement, it shows here.</p>') +
+        "</div>" +
+        '<div class="pc-progress"><span class="num">Worked out: ' + n + " of " + sc.factOrder.length + '</span><span class="pc-pbar" aria-hidden="true"><i style="--p:' + (n / sc.factOrder.length) + '"></i></span></div>' +
+        '<label class="pc-switch"><input type="checkbox" role="switch" id="pc-reveal"' + (S.reveal ? " checked" : "") + "> Show every scenario fact, as the live page does</label>" +
+        '<p><button type="button" class="btn btn-quiet" id="pc-reset">Reset this engagement</button></p>';
+    }
+    brief.addEventListener("change", function (e) { if (e.target.id === "pc-reveal") { S.reveal = e.target.checked; persist(); renderBrief(); $("#pc-reveal").focus(); } });
+    brief.addEventListener("click", function (e) {
+      if (e.target.id !== "pc-reset") return;
+      st.projects[P()] = E.initialState().projects[P()];
+      S.found[P()] = {}; composing = false; view = "list";
+      persist(); renderAll(); say("This engagement is back to its start.");
+    });
+
+    function markFound(p, factId) {
+      if (!factId || S.found[p][factId]) return false;
+      S.found[p][factId] = true;
+      var w = weekOfFact(p, factId), sc = E.getScenario(p);
+      if (p === P()) { S.week[p] = sc.factOrder.indexOf(factId); renderWeeks(); renderBrief(); }
+      say("Requirement worked out: " + sc.facts[factId].label + ", Week " + w + ".");
+      return true;
+    }
+
+    /* channel tabs */
+    var TABS = [["chat", "Technical-lead chat"], ["inbox", "Stakeholder inbox"], ["coach", "Formative coaching"]];
+    var tabsHost = $("#pc-tabs");
+    function unread() { return proj().threads.filter(function (t) { return S.read[t.id] === false; }).length; }
+    function renderTabs() {
+      var u = unread();
+      tabsHost.innerHTML = TABS.map(function (t) {
+        return '<button type="button" role="tab" class="pc-tab" id="pc-tab-' + t[0] + '" data-tab="' + t[0] + '" aria-controls="pc-panel-' + t[0] + '" aria-selected="' + (S.tab === t[0]) + '" tabindex="' + (S.tab === t[0] ? 0 : -1) + '">' +
+          t[1] + (t[0] === "inbox" && u ? ' <span class="pc-badge num" aria-label="' + u + ' unread">' + u + "</span>" : "") + "</button>";
+      }).join("");
+      TABS.forEach(function (t) { $("#pc-panel-" + t[0]).hidden = S.tab !== t[0]; });
+    }
+    function pickTab(t, focus) {
+      if (S.tab === t) return;
+      S.tab = t; persist(); if (t === "inbox") renderInbox(); else renderTabs(); enter($("#pc-panel-" + t), "fade");
+      if (focus) $("#pc-tab-" + t).focus();
+    }
+    tabsHost.addEventListener("click", function (e) { var b = e.target.closest("[data-tab]"); if (b) pickTab(b.getAttribute("data-tab")); });
+    tabKeys(tabsHost, "[role=tab]", function (b) { pickTab(b.getAttribute("data-tab"), true); });
+
+    /* ----- chat with the technical lead ----- */
+    var chat = $("#pc-panel-chat");
+    function msgHtml(m, isNew) {
+      if (m.from === "found") {
+        var sc = scen();
+        return '<li class="pc-found"' + (isNew ? " data-new" : "") + '>Requirement worked out: ' + esc(sc.facts[m.factId].label) + ", Week " + weekOfFact(P(), m.factId) + "</li>";
+      }
+      var lead = m.from !== "learner";
+      return '<li class="pc-msg" data-from="' + (lead ? "lead" : "learner") + '"' + (isNew ? " data-new" : "") + '><span class="pc-msg-meta">' +
+        (lead ? esc(scen().technicalLeadLabel) + (m.intent ? ", reading your message as " + INTENT[m.intent] : "") : "You") + ", " + fmt(m.at) +
+        "</span><p>" + esc(m.text) + "</p></li>";
+    }
+    function renderChat() {
+      var sc = scen();
+      chat.innerHTML =
+        '<div class="pc-panel-head"><h3>' + esc(sc.technicalLeadLabel) + '</h3><p class="pr-hint">Ask for clarification, negotiate scope, or test respectful pushback. The lead answers from the same scenario facts every time.</p></div>' +
+        '<ol class="pc-log" id="pc-log" aria-label="Chat with the technical lead">' + proj().chat.map(function (m) { return msgHtml(m); }).join("") + "</ol>" +
+        '<p class="pc-typing" id="pc-typing"></p>' +
+        '<form class="pc-compose" id="pc-chat-form"><div class="pc-sugg" aria-label="Suggested messages">' +
+        sc.chatPrompts.map(function (q) { return '<button type="button" class="chip" data-sugg>' + esc(q) + "</button>"; }).join("") + "</div>" +
+        '<label class="sr-only" for="pc-chat-in">Message the technical lead</label><div class="pc-row">' +
+        '<textarea id="pc-chat-in" rows="2" placeholder="' + esc(PR.chatHint || "") + '"></textarea>' +
+        '<button type="submit" class="btn btn-primary">Send</button></div></form>';
+      var log = $("#pc-log"); log.scrollTop = log.scrollHeight;
+    }
+    function appendChat(m) {
+      var log = $("#pc-log"); if (!log) return;
+      log.insertAdjacentHTML("beforeend", msgHtml(m, !reduced()));
+      log.scrollTop = log.scrollHeight;
+    }
+    chat.addEventListener("click", function (e) {
+      var s = e.target.closest("[data-sugg]"); if (!s) return;
+      var inp = $("#pc-chat-in"); inp.value = s.textContent; inp.focus();
+    });
+    chat.addEventListener("keydown", function (e) {
+      if (e.target.id === "pc-chat-in" && e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#pc-chat-form").requestSubmit(); }
+    });
+    chat.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var inp = $("#pc-chat-in"), text = inp.value.trim(), p = P();
+      if (!text) { inp.focus(); return; }
+      var m = { from: "learner", at: now(), text: text };
+      proj().chat.push(m); appendChat(m); inp.value = ""; persist();
+      $("#pc-typing").textContent = "The lead is typing…";
+      setTimeout(function () {
+        var r = E.generateChatReply(p, text), reply = { from: "lead", at: now(), text: r.text, factId: r.factId, intent: r.intent };
+        st.projects[p].chat.push(reply);
+        var isNew = markFound(p, r.factId);
+        if (isNew) st.projects[p].chat.push({ from: "found", at: now(), factId: r.factId });
+        persist();
+        if (P() !== p) return;
+        var t = $("#pc-typing"); if (t) t.textContent = "";
+        appendChat(reply); if (isNew) appendChat({ from: "found", factId: r.factId });
+        say("The lead replied.");
+      }, reduced() ? 250 : 750);
+    });
+
+    /* ----- stakeholder inbox: list, reading pane, compose, delayed replies ----- */
+    var inbox = $("#pc-panel-inbox");
+    function status(t) { return E.threadStatus(t, now()); }
+    function statusWord(s) { return s === "replied" ? "Replied" : s === "sent" ? "Sent" : "Awaiting reply"; }
+    function sortedThreads() { return proj().threads.slice().sort(function (a, b) { return last(b).at - last(a).at || (b.sentAt || 0) - (a.sentAt || 0); }); }
+    function last(t) { return t.messages[t.messages.length - 1]; }
+    function selThread() {
+      var ts = sortedThreads(), id = S.sel[P()];
+      return ts.filter(function (t) { return t.id === id; })[0] || ts[0] || null;
+    }
+    function wide() { return !!(window.matchMedia && matchMedia("(min-width: 768px)").matches); }
+    function waitLeft(t) { return Math.max(0, Math.ceil((t.deliverAt - now()) / 60000)); }
+    function renderInbox() {
+      var sc = scen(), cur = selThread();
+      if (cur) S.sel[P()] = cur.id;
+      if (cur && !composing && S.tab === "inbox" && (view === "read" || wide())) S.read[cur.id] = true;
+      var rows = sortedThreads().map(function (t) {
+        var s = status(t), l = last(t), fromSponsor = l.from === "stakeholder";
+        return '<li><button type="button" class="pc-thread" data-th="' + esc(t.id) + '"' + (cur && t.id === cur.id && !composing ? ' aria-current="true"' : "") + (S.read[t.id] === false ? " data-unread" : "") + ">" +
+          '<span class="pc-dot" aria-hidden="true"></span><span class="pc-t-from">' + (fromSponsor ? esc(sc.stakeholderLabel) : "To: " + esc(sc.stakeholderLabel)) + "</span>" +
+          '<span class="pc-t-time num">' + fmt(l.at) + "</span>" +
+          '<span class="pc-t-sub">' + (S.read[t.id] === false ? '<span class="vh">Unread. </span>' : "") + esc(t.subject) + "</span>" +
+          '<span class="pc-t-snip"><span class="pc-status" data-s="' + s + '">' + statusWord(s) + (s !== "replied" ? ", about " + waitLeft(t) + " min" : "") + "</span>. " + esc(l.text) + "</span></button></li>";
+      }).join("");
+      var read;
+      if (composing) {
+        read = '<form class="pc-cform" id="pc-cform"><button type="button" class="btn btn-quiet pc-back" data-back>Back to inbox</button><h3>' + (composing.re ? "Reply" : "New message") + "</h3>" +
+          '<div class="pc-crow"><label for="pc-to">To</label><input id="pc-to" type="text" readonly value="' + esc(sc.stakeholderLabel) + '"></div>' +
+          '<div class="pc-crow"><label for="pc-sub">Subject</label><input id="pc-sub" type="text" maxlength="140" required value="' + esc(composing.subject || "") + '"></div>' +
+          '<label class="sr-only" for="pc-body">Message</label><textarea id="pc-body" maxlength="3000" required placeholder="' + esc(PR.composeHint || "") + '"></textarea>' +
+          '<div class="pc-row"><button type="submit" class="btn btn-primary">Send in simulation</button><button type="button" class="btn btn-quiet" data-discard>Discard</button></div>' +
+          '<p class="pr-hint">Nothing leaves this browser. The sponsor’s reply arrives 15 to 30 minutes after you send, on the clock below.</p></form>';
+      } else if (cur) {
+        var s = status(cur);
+        read = '<button type="button" class="btn btn-quiet pc-back" data-back>Back to inbox</button><h3>' + esc(cur.subject) + '</h3><p class="pc-status" data-s="' + s + '">' + statusWord(s) + "</p>" +
+          cur.messages.map(function (m) {
+            var mine = m.from === "learner";
+            return '<article class="pc-mail-msg"><p class="pc-mail-head"><span><b>' + (mine ? "You" : esc(sc.stakeholderLabel)) + "</b> to " + (mine ? esc(sc.stakeholderLabel) : "you") + '</span><span class="num">' + fmt(m.at) + "</span></p><p>" + esc(m.text) + "</p></article>";
+          }).join("") +
+          (s !== "replied" && cur.deliverAt
+            ? '<div class="pc-wait" role="status"><p><b>Reply arrives in about ' + waitLeft(cur) + " min.</b> The sponsor answers 15 to 30 minutes after you send, as on the live page. Use the demo clock to skip ahead.</p>" +
+              '<span class="pc-wait-bar" aria-hidden="true"><i style="--p:' + Math.min(1, (now() - cur.sentAt) / (cur.deliverAt - cur.sentAt)).toFixed(3) + '"></i></span></div>'
+            : '<p><button type="button" class="btn btn-outline" data-reply>Reply</button></p>');
+      } else {
+        read = '<p class="pr-hint">Compose a message to start a thread with the sponsor.</p>';
+      }
+      inbox.innerHTML =
+        '<div class="pc-mail" data-view="' + (composing || view === "read" ? "read" : "list") + '"><div class="pc-mlist"><div class="pc-mtool"><h3>Inbox</h3><button type="button" class="btn btn-primary" data-compose>Compose</button></div>' +
+        '<ul class="pc-threads" aria-label="Threads with the sponsor">' + rows + "</ul></div>" +
+        '<div class="pc-read" id="pc-read">' + read + "</div></div>" +
+        '<div class="pc-clock"><span>Demo clock <b class="num">' + fmt(now()) + "</b></span>" +
+        '<button type="button" class="btn btn-outline" data-adv="15">Advance 15 min</button><button type="button" class="btn btn-outline" data-adv="30">Advance 30 min</button>' +
+        (S.offset ? '<button type="button" class="btn btn-quiet" data-adv="0">Back to real time</button>' : "") +
+        "<span>The live page shows this clock only in its test mode.</span></div>";
+      renderTabs();
+    }
+    inbox.addEventListener("click", function (e) {
+      var b;
+      if ((b = e.target.closest("[data-th]"))) { S.sel[P()] = b.getAttribute("data-th"); composing = false; view = "read"; persist(); renderInbox(); var h = $("#pc-read h3"); if (h) { h.tabIndex = -1; h.focus(); } return; }
+      if (e.target.closest("[data-compose]")) { composing = { subject: "" }; renderInbox(); $("#pc-sub").focus(); return; }
+      if (e.target.closest("[data-reply]")) { var t = selThread(); composing = { re: true, subject: /^re:/i.test(t.subject) ? t.subject : "Re: " + t.subject }; renderInbox(); $("#pc-body").focus(); return; }
+      if (e.target.closest("[data-discard]")) { composing = false; renderInbox(); $("[data-compose]", inbox).focus(); return; }
+      if (e.target.closest("[data-back]")) { composing = false; view = "list"; renderInbox(); var r = $(".pc-thread[aria-current]", inbox) || $("[data-compose]", inbox); r.focus(); return; }
+      if ((b = e.target.closest("[data-adv]"))) {
+        var m = +b.getAttribute("data-adv");
+        S.offset = m ? (S.offset || 0) + m * 60000 : 0;
+        persist(); tick(true);
+        say(m ? "Demo clock moved ahead " + m + " minutes." : "Demo clock is back to real time.");
+        var again = $('[data-adv="' + m + '"]', inbox) || $("[data-adv]", inbox); if (again) again.focus();
+      }
+    });
+    inbox.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var subject = $("#pc-sub").value.trim(), body = $("#pc-body").value.trim();
+      if (!subject) { $("#pc-sub").focus(); return; }
+      if (!body) { $("#pc-body").focus(); return; }
+      var t = E.createEmailThread(P(), { subject: subject, body: body }, now(), P() + "-thread-" + (st.nextThreadNumber++));
+      t.status = "awaiting";
+      proj().threads.push(t); S.sel[P()] = t.id; S.read[t.id] = true; composing = false; view = "read";
+      persist(); renderInbox();
+      say("Sent in the simulation. The sponsor replies in about " + waitLeft(t) + " minutes.");
+      var h = $("#pc-read h3"); if (h) { h.tabIndex = -1; h.focus(); }
+    });
+
+    /* delayed replies: the live page's own deterministic deliverAt, revealed by the real rules */
+    function tick(force) {
+      var pending = {};
+      PROJECTS.forEach(function (p) { st.projects[p].threads.forEach(function (t) { if (!t.messages.some(function (m) { return m.from === "stakeholder"; })) pending[t.id] = p; }); });
+      var changed = E.revealDueReplies(st, now()), arrived = 0;
+      Object.keys(pending).forEach(function (id) {
+        var p = pending[id], t = st.projects[p].threads.filter(function (x) { return x.id === id; })[0];
+        var r = t && t.messages.filter(function (m) { return m.from === "stakeholder"; })[0];
+        if (r) { S.read[id] = false; arrived++; markFound(p, r.factId); }
+      });
+      if (changed || force) { persist(); if (!composing) renderInbox(); else renderTabs(); }
+      if (arrived) say(arrived === 1 ? "New reply from the sponsor." : arrived + " new replies from the sponsor.");
+    }
+    setInterval(function () { tick(S.tab === "inbox" && !composing); }, 15000);
+
+    /* ----- formative coaching ----- */
+    var coach = $("#pc-panel-coach");
+    function renderCoach() {
+      coach.innerHTML = '<div class="pc-panel-head"><h3>Communication coaching</h3><p class="pr-hint">Review your chat and stakeholder messages for clarity, question quality, persuasion, respectful pushback, expectation-setting, and rapport. This is formative practice only.</p></div>' +
+        '<p><button type="button" class="btn btn-primary" id="pc-coach-run">Review my communication</button></p><p class="pr-hint" id="pc-coach-stat" aria-live="polite"></p><ul class="pc-coach" id="pc-coach-list"></ul>' +
+        '<p class="pr-hint"><b>Hard boundary:</b> coaching does not determine, change, export, or feed grades, assessment results, progress completion, trainer manifests, or scored rubrics.</p>';
+    }
+    coach.addEventListener("click", function (e) {
+      if (e.target.id !== "pc-coach-run") return;
+      var text = E.transcriptText(st, P()), stat = $("#pc-coach-stat"), list = $("#pc-coach-list");
+      if (!text.trim()) { list.innerHTML = ""; stat.textContent = "Send a chat message or an email first. Coaching reads only what you wrote."; return; }
+      var r = E.coachTranscript(text), n = r.criteria.filter(function (c) { return c.signal === "evidence-present"; }).length;
+      stat.textContent = "Showing in your messages: " + n + " of " + r.criteria.length + ". Formative only, nothing is scored.";
+      list.innerHTML = r.criteria.map(function (c) {
+        var ok = c.signal === "evidence-present";
+        return '<li class="pc-crit" data-s="' + c.signal + '"><b>' + esc(c.label) + '</b><span class="state" data-state="' + (ok ? "done" : "not-started") + '">' + (ok ? "Showing" : "Try next") + "</span><p>" + esc(c.message) + "</p></li>";
+      }).join("");
+    });
+
+    function renderAll() {
+      $$(".pc-eng-tab", eng).forEach(function (b) {
+        var on = b.getAttribute("data-p") === P();
+        b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1;
+      });
+      renderWeeks(); renderBrief(); renderChat(); renderInbox(); renderCoach(); renderTabs();
+    }
+    renderAll();
+    tick(false);
+  }
+
+  /* =================================================================== interview */
+  function interview() {
+    var root = $("#iv");
+    if (!root) return;
+    var C = PR.copy || {}, say = announcer("iv-live"), W = window.WEEKS || [];
+    var flowEl = $("#iv-flow");
+    var FLOWS = {
+      interview: { steps: ["Customize", "Questions", "Scoring", "Results"], at: { lobby: 0, question: 1, scoring: 2, results: 3 } },
+      design: { steps: ["Track", "Scope and design", "Explain", "Adapt", "Results"], at: { track: 0, design: 1, explain: 2, reviewing: 3, adapt: 3, dresults: 4 } }
+    };
+    var iv = { week: 1, days: [], cum: false, count: 10, answers: [], qi: 0 };
+    var sd = { track: null, start: 0, end: 0, asks: [], explain: "", follow: "" };
+    var timers = [];
+    function clearTimers() { timers.forEach(function (t) { clearInterval(t); clearTimeout(t); }); timers = []; }
+    function screen(name) { return $('[data-screen="' + name + '"]', root); }
+    function show(name) {
+      clearTimers();
+      var el = screen(name);
+      if (RENDER[name]) RENDER[name](el);
+      $$(".iv-screen", root).forEach(function (s) { s.hidden = s !== el; });
+      if (!reduced()) enter(el, "fwd");
+      var flow = null;
+      Object.keys(FLOWS).forEach(function (k) { if (name in FLOWS[k].at) flow = FLOWS[k]; });
+      flowEl.hidden = !flow;
+      if (flow) {
+        var at = flow.at[name];
+        flowEl.innerHTML = flow.steps.map(function (s, i) { return "<li" + (i === at ? ' aria-current="step"' : i < at ? " data-done" : "") + ">" + s + (i < at ? '<span class="vh">, done</span>' : "") + "</li>"; }).join("");
+      }
+      scrollToTop(flow ? flowEl : root);
+      var h = $("h2", el); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+    }
+    root.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-mode],[data-track],[data-show]"); if (!b) return;
+      if (b.hasAttribute("data-mode")) { var m = b.getAttribute("data-mode"); show(m === "interview" ? "lobby" : m === "design" ? "track" : "collab"); }
+      else if (b.hasAttribute("data-track")) { sd = { track: b.getAttribute("data-track"), start: Date.now(), end: 0, asks: [], explain: "", follow: "" }; show("design"); }
+      else show(b.getAttribute("data-show"));
+    });
+    function trackTitle() { return (PR.tracks.filter(function (t) { return t.id === sd.track; })[0] || {}).t || ""; }
+    function scopeMin() { return iv.days.length ? 2 : 10; }
+    function est(n) { var m = n * 3 + 15; return m >= 60 ? Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : "") : m + " min"; }
+
+    /* an answer box: Record (a real countdown, no microphone) or Type instead, then review and submit */
+    function answerBox(host, capMs, submitLabel, onSubmit) {
+      function ready() {
+        host.innerHTML = '<div class="iv-rec"><button type="button" class="btn btn-primary" data-rec>Record</button><button type="button" class="btn btn-quiet" data-type>Type instead</button></div>' +
+          '<p class="pr-hint">Draft: no microphone is used. Record runs the real countdown, then gives you a box to type what you said.</p>';
+      }
+      function recording() {
+        var t0 = Date.now();
+        host.innerHTML = '<div class="iv-rec"><span class="iv-recdot" aria-hidden="true"></span><span>Recording…</span><span class="iv-clock num" id="iv-clock">' + clockText(capMs) + '</span><button type="button" class="btn btn-primary" data-stop>Stop and review</button></div>';
+        say("Recording. " + Math.round(capMs / 60000) + " minutes.");
+        var t = setInterval(function () {
+          var left = capMs - (Date.now() - t0), c = $("#iv-clock", host);
+          if (c) c.textContent = clockText(left);
+          if (left <= 0) { clearInterval(t); review(); say("Time is up."); }
+        }, 250);
+        timers.push(t);
+        $("[data-stop]", host).focus();
+      }
+      function review() {
+        clearTimers();
+        host.innerHTML = '<div class="pr-field"><label for="iv-ans">Your answer <span class="pr-hint">' + esc(C.editHint || "") + '. Nothing was transcribed here, so type what you would say.</span></label><textarea id="iv-ans" rows="6"></textarea></div>' +
+          '<p class="iv-row"><button type="button" class="btn btn-primary" data-submit>' + submitLabel + "</button></p>";
+        $("#iv-ans", host).focus();
+      }
+      host.onclick = function (e) {
+        if (e.target.closest("[data-rec]")) recording();
+        else if (e.target.closest("[data-type]") || e.target.closest("[data-stop]")) review();
+        else if (e.target.closest("[data-submit]")) onSubmit(($("#iv-ans", host) || {}).value || "");
+      };
+      ready();
+    }
+
+    var RENDER = {
+      lobby: function (el) {
+        var wk = W[iv.week - 1] || { days: [] };
+        el.innerHTML = '<h2 id="iv-lobby-h">Customize your interview</h2>' +
+          '<div class="iv-panel"><div class="iv-cols">' +
+          '<div class="pr-field"><label for="iv-week">Week</label><select class="pr-input" id="iv-week">' + W.map(function (w) { return '<option value="' + w.w + '"' + (w.w === iv.week ? " selected" : "") + ">Week " + w.w + "</option>"; }).join("") + "</select></div>" +
+          '<fieldset class="pr-field iv-fs"><legend class="pr-hint">Days (optional — leave empty for the whole week)</legend><div class="iv-days">' +
+          wk.days.map(function (d, i) { return '<button type="button" class="chip" data-day="' + i + '" aria-pressed="' + (iv.days.indexOf(i) >= 0) + '" title="' + esc(d.t) + '">' + (F.WEEKDAYS || ["Mon", "Tue", "Wed", "Thu", "Fri"])[i] + '<span class="vh">: ' + esc(d.t) + "</span></button>"; }).join("") +
+          '</div><p class="pr-hint" id="iv-scope"></p></fieldset></div>' +
+          '<label class="pr-checkrow"><input type="checkbox" id="iv-cum"' + (iv.cum ? " checked" : "") + "> <span>Cumulative — also draw from prior weeks' material</span></label>" +
+          '<div class="pr-field"><label for="iv-count">Number of questions <b class="num" id="iv-count-v"></b></label><input type="range" class="iv-slider" id="iv-count" min="2" max="20" step="1"></div>' +
+          '<p class="iv-est"><span class="pr-hint">Est. time</span><b class="num" id="iv-est"></b><span class="pr-hint">About 3 minutes a question, plus 15 minutes to read your feedback.</span></p></div>' +
+          '<div class="iv-panel"><h3>How it works</h3><ol class="iv-how">' + PR.how.map(function (h) { return "<li>" + esc(h) + "</li>"; }).join("") + "</ol></div>" +
+          '<p class="iv-row"><button type="button" class="btn btn-quiet" data-show="arena">Back</button><button type="button" class="btn btn-primary" id="iv-start">Start interview</button></p>';
+        function sync() {
+          iv.count = Math.max(scopeMin(), Math.min(20, iv.count));
+          var s = $("#iv-count", el); s.value = iv.count;
+          $("#iv-count-v", el).textContent = iv.count;
+          $("#iv-est", el).textContent = est(iv.count);
+          $("#iv-scope", el).textContent = iv.days.length ? "Specific days: 2 questions minimum." : "Whole week: 10 questions minimum.";
+        }
+        el.onchange = function (e) {
+          if (e.target.id === "iv-week") { iv.week = +e.target.value; iv.days = []; RENDER.lobby(el); $("#iv-week", el).focus(); }
+          if (e.target.id === "iv-cum") iv.cum = e.target.checked;
+        };
+        el.oninput = function (e) { if (e.target.id === "iv-count") { iv.count = +e.target.value; sync(); } };
+        el.onclick = function (e) {
+          var d = e.target.closest("[data-day]");
+          if (d) { var i = +d.getAttribute("data-day"), k = iv.days.indexOf(i); if (k >= 0) iv.days.splice(k, 1); else iv.days.push(i); d.setAttribute("aria-pressed", String(k < 0)); sync(); }
+          if (e.target.id === "iv-start") { iv.answers = []; iv.qi = 0; show("question"); }
+        };
+        sync();
+      },
+      question: function (el) {
+        var n = iv.count, i = iv.qi, wk = W[iv.week - 1] || { days: [] };
+        var scope = "Week " + iv.week + (iv.days.length ? ", " + iv.days.slice().sort().map(function (d) { return (F.WEEKDAYS_LONG || [])[d] || ""; }).join(", ") : "") + (iv.cum ? " and earlier weeks" : "");
+        el.innerHTML = '<h2 id="iv-q-h">Question ' + (i + 1) + " of " + n + "</h2>" +
+          '<div class="iv-ticks" aria-hidden="true">' + Array.from({ length: n }, function (_, j) { return "<i" + (j < i ? " data-done" : j === i ? " data-cur" : "") + "></i>"; }).join("") + "</div>" +
+          '<div class="iv-panel"><div class="iv-slot"><b>The question is read aloud here</b><span>The live interview draws it from ' + esc(scope) + (wk.title ? ", " + esc(wk.title) : "") + '. Questions come from the interview service, so this draft has none.</span></div><div id="iv-ans-box"></div></div>';
+        answerBox($("#iv-ans-box", el), 120000, i + 1 < n ? "Submit answer" : "Submit and finish", function (text) {
+          iv.answers.push(text.trim());
+          iv.qi++;
+          if (iv.qi < n) { show("question"); say("Answer saved. Question " + (iv.qi + 1) + "."); } else show("scoring");
+        });
+      },
+      scoring: function (el) {
+        el.innerHTML = '<h2 id="iv-s-h">Scoring your interview</h2><p class="iv-lede" role="status">' + esc(C.scoring || "") + "</p>";
+        timers.push(setTimeout(function () { show("results"); }, 1400));
+      },
+      results: function (el) {
+        el.innerHTML = '<h2 id="iv-r-h">Interview complete</h2>' +
+          '<div class="iv-panel"><p class="iv-score"><b>—</b><span class="pr-hint">/100</span></p><p class="pr-hint">On the live site an AI judge scores substance, mindset, and delivery. This draft does not score, so every number stays empty.</p>' +
+          '<div class="iv-dims">' + ["Substance", "Mindset", "Delivery"].map(function (d) { return '<p class="iv-dim"><span>' + d + "</span><b>—</b></p>"; }).join("") + "</div></div>" +
+          '<div class="iv-panel"><h3>Per-question breakdown</h3>' + iv.answers.map(function (a, i) {
+            return '<details class="pr-disc"><summary><span>Question ' + (i + 1) + '</span><span class="pr-hint">' + (a ? a.split(/\s+/).length + " words" : "no answer") + '</span></summary><div class="pr-disc-body"><p>' + (a ? esc(a) : "(no answer captured)") + "</p></div></details>";
+          }).join("") + "</div>" +
+          '<p class="pr-hint iv-gap">' + esc(C.notSaved || "") + "</p>" +
+          '<p class="iv-row"><button type="button" class="btn btn-primary" data-show="arena">Back to the arena</button></p>';
+      },
+      design: function (el) {
+        var ph = PR.phases.slice(0, 3);
+        el.innerHTML = '<h2 id="iv-d-h">System Design Simulator</h2><p class="iv-lede">' + esc(C.sdSub || "") + "</p>" +
+          '<div class="iv-panel"><div class="iv-phases" aria-hidden="true">' + ph.map(function (p, i) { return '<span class="iv-phase" data-ph="' + i + '"><i></i>' + esc(p[0].replace(/^\d\.\s*/, "")) + ", " + esc(p[2]) + "</span>"; }).join("") + "</div>" +
+          '<p class="pr-hint num" id="iv-elapsed" role="timer" aria-live="off">Design budget: 0:00 of 20:00</p></div>' +
+          '<div class="iv-design"><div class="iv-canvas" role="img" aria-label="Diagram canvas placeholder"><b>Diagram canvas</b><span>The live simulator embeds a drawing canvas here, where you sketch boxes and arrows. This draft does not load it.</span></div>' +
+          '<div class="iv-panel iv-panel-flush"><h3>Client brief</h3><div class="iv-slot"><b>' + esc(trackTitle()) + "</b><span>The brief comes from the scenario service on the live site.</span></div>" +
+          '<p class="pr-hint">' + esc(C.brief1 || "") + '</p><p class="pr-hint">' + esc(C.brief2 || "") + "</p>" +
+          '<h3>Clarify with the client</h3><p class="pr-hint">' + esc(C.clarify || "") + '</p><ul class="iv-chatlog" id="iv-clog"></ul>' +
+          '<form class="pc-row" id="iv-clar"><label class="sr-only" for="iv-clar-in">Question for the client</label><textarea class="pr-input" id="iv-clar-in" rows="2" placeholder="' + esc(C.clarifyPh || "") + '"></textarea><button type="submit" class="btn btn-outline">Ask</button></form></div></div>' +
+          '<p class="iv-row"><button type="button" class="btn btn-quiet" data-show="track">Back</button><button type="button" class="btn btn-primary" data-show="explain">Done, explain and submit</button></p>';
+        function drawLog() {
+          $("#iv-clog", el).innerHTML = sd.asks.map(function (q) { return "<li data-me>" + esc(q) + "</li><li>Draft: the client answers on the live site. Your question is kept for the report.</li>"; }).join("");
+        }
+        el.onsubmit = function (e) {
+          e.preventDefault();
+          var inp = $("#iv-clar-in", el), q = inp.value.trim(); if (!q) return;
+          sd.asks.push(q); inp.value = ""; drawLog(); say("Question kept. " + sd.asks.length + " clarifying questions so far.");
+        };
+        drawLog();
+        function frame() {
+          var ms = Date.now() - sd.start, m = ms / 60000, bounds = [[0, 5], [5, 15], [15, 20]];
+          $("#iv-elapsed", el).textContent = "Design budget: " + clockText(ms) + " of 20:00";
+          $$(".iv-phase", el).forEach(function (p, i) {
+            var b = bounds[i], f = Math.max(0, Math.min(1, (m - b[0]) / (b[1] - b[0])));
+            p.style.setProperty("--p", f.toFixed(3));
+            p.toggleAttribute("data-cur", m >= b[0] && (m < b[1] || i === 2));
+          });
+        }
+        frame(); timers.push(setInterval(frame, 1000));
+      },
+      explain: function (el) {
+        sd.end = sd.end || Date.now();
+        el.innerHTML = '<h2 id="iv-x-h">Explain your design</h2><p class="iv-lede">' + esc(C.explain || "") + "</p>" +
+          '<div class="iv-panel"><p class="pr-hint">' + esc(C.explainHint || "") + '</p><div id="iv-x-box"></div></div>';
+        answerBox($("#iv-x-box", el), 600000, "Submit design for review", function (t) { sd.explain = t.trim(); show("reviewing"); });
+      },
+      reviewing: function (el) {
+        el.innerHTML = '<h2 id="iv-v-h">Two experts are reviewing your design</h2><p class="iv-lede" role="status">' + esc(C.reviewing || "") + "</p>";
+        timers.push(setTimeout(function () { show("adapt"); }, 1600));
+      },
+      adapt: function (el) {
+        el.innerHTML = '<h2 id="iv-a-h">Design submitted, one more round</h2><p class="iv-lede">' + esc(C.adaptLede || "") + "</p>" +
+          '<div class="iv-panel"><h3>Re-think your design (adaptability round)</h3><p class="pr-hint">' + esc(C.adaptHow || "") + "</p>" +
+          '<div class="iv-slot"><b>Follow-up question</b><span>The two critics write the follow-ups on the live site, from your own design.</span></div><div id="iv-a-box"></div></div>';
+        answerBox($("#iv-a-box", el), 120000, "Submit and reveal my feedback", function (t) { sd.follow = t.trim(); show("dresults"); });
+      },
+      dresults: function (el) {
+        var mins = Math.max(1, Math.round(((sd.end || Date.now()) - sd.start) / 60000));
+        el.innerHTML = '<h2 id="iv-dr-h">Design complete</h2>' +
+          '<div class="iv-panel"><p class="iv-score"><b>—</b><span class="pr-hint">/100</span></p><p class="pr-hint">A systems-design expert and a senior FDE score the live run. This draft has no critics, so only your delivery time is real.</p>' +
+          '<div class="iv-dims">' + [["Systems-design expert", "—"], ["Senior FDE", "—"], ["Adaptability", "—"], ["Delivery time", mins + " min (target 20)"]].map(function (d) { return '<p class="iv-dim"><span>' + d[0] + "</span><b>" + d[1] + "</b></p>"; }).join("") + "</div></div>" +
+          '<div class="iv-panel"><h3>Clarifying questions (' + sd.asks.length + ")</h3>" + (sd.asks.length ? "<ol class=\"iv-how\">" + sd.asks.map(function (q) { return "<li>" + esc(q) + "</li>"; }).join("") + "</ol>" : '<p class="pr-hint">None asked. Scoping is graded on the live site.</p>') +
+          "<h3>Your spoken explanation</h3><p>" + (sd.explain ? esc(sd.explain) : '<span class="pr-hint">(none captured)</span>') + "</p>" +
+          "<h3>Adaptability round</h3><p>" + (sd.follow ? esc(sd.follow) : '<span class="pr-hint">(none captured)</span>') + "</p></div>" +
+          '<p class="iv-row"><button type="button" class="btn btn-primary" data-show="track">Another scenario</button><button type="button" class="btn btn-quiet" data-show="arena">Back to the arena</button></p>';
+      },
+      collab: function (el) {
+        el.innerHTML = '<h2 id="iv-c-h">Collaborator Chat</h2><div class="iv-panel"><h3>How it works</h3><ol class="iv-how">' + PR.collabHow.map(function (h) { return "<li>" + esc(h) + "</li>"; }).join("") + "</ol>" +
+          '<div class="iv-slot"><b>Your teammate’s first message</b><span>The teammate is played by the live service, so this draft has no chat to show.</span></div></div>' +
+          '<p class="iv-row"><button type="button" class="btn btn-quiet" data-show="arena">Back</button></p>';
+      },
+      playbook: function (el) {
+        el.innerHTML = '<h2 id="iv-p-h">System design playbook</h2><p class="iv-lede">' + esc(C.playbook || "") + "</p>" +
+          '<div class="iv-panel"><h3>How to spend your time</h3><div class="sv-wrap"><table class="iv-table"><thead><tr><th scope="col">Phase</th><th scope="col">Where</th><th scope="col">Target time</th></tr></thead><tbody>' +
+          PR.phases.map(function (r) { return "<tr><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + '</td><td class="num">' + esc(r[2]) + "</td></tr>"; }).join("") + "</tbody></table></div></div>" +
+          '<div class="iv-panel"><h3>The five moves</h3><ol class="iv-moves">' + PR.moves.map(function (m) { return '<li><span class="n num" aria-hidden="true">' + m.n + "</span><b>" + esc(m.t) + "</b><p>" + esc(m.b) + "</p></li>"; }).join("") + "</ol></div>" +
+          '<div class="iv-panel iv-two"><div><h3>Earns points</h3><ul>' + PR.earns.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></div><div><h3>Loses points</h3><ul>" + PR.loses.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></div></div>" +
+          '<p class="iv-row"><button type="button" class="btn btn-quiet" data-show="arena">Back</button></p>';
+      }
+    };
+  }
+
+  /* =================================================================== coding */
+  /* Coding prep (the coding() part of the draft) is added with the Coding prep page: it links out to practice
+     problems and solution videos, which this shared file does not carry yet. */
+
+  /* =================================================================== insights */
+  function insights() {
+    var root = $("#in-steps"); if (!root) return;
+    var say = announcer("in-live"), vals = ls("insights", {});
+    var stepper = Stepper(root, "insights-step");
+    $$("[data-in]", root).forEach(function (el) {
+      var k = el.getAttribute("data-in");
+      if (el.type === "checkbox") el.checked = !!vals[k]; else el.value = vals[k] || "";
+    });
+    function runState(n) {
+      if ((vals["r" + n + ".one"] || "").trim()) return "done";
+      return Object.keys(vals).some(function (k) { return k.indexOf("r" + n + ".") === 0 && vals[k]; }) ? "in-progress" : "not-started";
+    }
+    function sync() {
+      $$("#in-dots li").forEach(function (li) {
+        var n = +li.getAttribute("data-run"), s = runState(n);
+        li.setAttribute("data-state", s);
+        $(".vh", li).textContent = ", " + (F.stateWord ? F.stateWord(s) : s).toLowerCase();
+        stepper.mark(n, s === "done");
+      });
+      stepper.mark(0, Object.keys(vals).length > 0);
+      stepper.mark(6, ["three.0", "three.1", "three.2"].every(function (k) { return (vals[k] || "").trim(); }));
+    }
+    root.addEventListener("input", function (e) {
+      var k = e.target.getAttribute && e.target.getAttribute("data-in"); if (!k) return;
+      vals[k] = e.target.type === "checkbox" ? e.target.checked : e.target.value;
+      save("insights", vals); sync();
+    });
+    root.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-copy]"); if (!b) return;
+      var k = b.getAttribute("data-copy");
+      copyText(PR[k] + "\n\n" + PR.rubric + "\n", b, say);
+    });
+    sync();
+  }
+
+  /* =================================================================== survey */
+  function survey() {
+    var root = $("#sv-steps"); if (!root) return;
+    var vals = ls("survey-w" + PR.week, {}), topics = PR.topics || [];
+    $$("[data-sv]", root).forEach(function (el) {
+      var k = el.getAttribute("data-sv"), v = vals[k];
+      if (v == null) return;
+      if (el.type === "radio") el.checked = String(v) === el.value; else el.value = v;
+    });
+    function answered(i) { return !!(vals["min" + i] || vals["diff" + i] || vals["conf" + i]); }
+    var stepper = Stepper(root, "survey-step", function (i) { if (i === topics.length + 1) summary(); });
+    function sync() {
+      var n = 0;
+      topics.forEach(function (t, i) { var a = answered(i); if (a) n++; stepper.mark(i, a); });
+      stepper.mark(topics.length, PR.qs.some(function (q) { return vals[q.k]; }));
+      stepper.mark(topics.length + 1, !!vals._submitted);
+      $("#sv-prog").textContent = n + " of " + topics.length + " topics answered";
+      $("#sv-bar").style.setProperty("--p", (n / topics.length).toFixed(3));
+    }
+    function summary() {
+      var dash = '<span class="pr-hint">—</span>';
+      $("#sv-summary").innerHTML = '<div class="sv-wrap"><table class="sv-sum"><thead><tr>' + PR.cols.map(function (c) { return '<th scope="col">' + esc(c) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+        topics.map(function (t, i) {
+          return '<tr><th scope="row">' + esc(t.replace(" · ", ": ")) + '</th><td class="num">' + (vals["min" + i] ? esc(vals["min" + i]) : dash) + '</td><td class="num">' + (vals["diff" + i] || dash) + '</td><td class="num">' + (vals["conf" + i] || dash) + "</td></tr>";
+        }).join("") + "</tbody></table></div>" +
+        '<dl class="pc-req sv-dl">' + PR.qs.map(function (q) { return "<dt>" + q.label + "</dt><dd>" + (vals[q.k] ? esc(vals[q.k]) : dash) + "</dd>"; }).join("") + "</dl>";
+    }
+    root.addEventListener("input", onIn); root.addEventListener("change", onIn);
+    function onIn(e) {
+      var k = e.target.getAttribute && e.target.getAttribute("data-sv"); if (!k) return;
+      vals[k] = e.target.value; delete vals._submitted;
+      save("survey-w" + PR.week, vals); sync();
+      $("#sv-msg").textContent = "";
+    }
+    $("#sv-submit").addEventListener("click", function () {
+      vals._submitted = new Date().toISOString(); save("survey-w" + PR.week, vals); sync();
+      $("#sv-msg").textContent = "Saved in this browser. The live survey sends it to the program.";
+    });
+    sync();
+  }
+
+  var page = document.body.getAttribute("data-page");
+  var run = { persona: persona, interview: interview, insights: insights, survey: survey }[page];
+  if (run) run();
+})();
