@@ -181,6 +181,16 @@
       "inputs": "Static HTML per page with body[data-page] and inline window.PR data. No network calls.",
       "used_in": ["fde-insights", "persona-communications"],
       "could_apply": ["ai-interview", "coding-prep", "survey"]
+    },
+    {
+      "id": "news-brief",
+      "decision": "one-off",
+      "files": ["next/news.css", "next/news.js", "next/news-data.js"],
+      "shows": "The weekly AI market brief: one week at a time, a lead story card and a grid of story cards with a drawn topic tile, filters for the learner's place in the course and topic chips, the lesson each story touches, and Ask over the briefs.",
+      "inputs": "next/news-data.js, built from the weekly brief files (brief-pipeline).",
+      "used_in": ["news"],
+      "could_apply": [],
+      "why_one_off": "It is the only page that reads the brief data; the reading-guide template is for authored step-by-step pages."
     }
   ]
 }
