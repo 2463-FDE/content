@@ -35,4 +35,3 @@
 .demo-opts { margin: 0 0 8px; padding: 0; border: 0; display: grid; gap: 8px; }
 .demo .fb { margin: 8px 0 0; font-size: var(--t-small); }
 /* A long chapter opens on its first paragraph; when that paragraph introduces a demo, the demo stays in view. */
-.prose[data-collapsed] > :first-child + :is(.ix-temp, .ix-spot, .ix-predict, .ix-cost, .ix-retry) { display: block; }

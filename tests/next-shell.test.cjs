@@ -210,7 +210,7 @@ test("Week 4 uses the shared templates and the week's one flow, and keeps only t
     assert.ok(/window\.QUIZ = \{/.test(data) && JSON.parse(data.match(/window\.QUIZ = (\{.*\});/)[1]).questions.length >= 5, id + " keeps its check");
   }
   // Days 1 and 2 keep their optional depth outside Core 30
-  for (const id of ["w04d1", "w04d2"]) assert.match(read(id + ".html"), /class="step deep"/, id);
+  for (const id of ["w04d1", "w04d2"]) assert.match(read(id + ".html"), /<details class="deep-dive"/, id);
   assert.match(read("w04d2.html"), /crash-and-resume simulator is coming to this page/, "the Day 2 simulator leaves a placeholder note");
   assert.match(read("w04d5.html"), /class="next" href="w05d1\.html"/, "Week 4 Day 5 leads to Week 5 Day 1");
 });
@@ -227,7 +227,7 @@ test("Week 3 uses the shared templates and the week's one flow, and leaves place
     assert.match(data, /"spec":"\.\/board\/specs\/w03-single-agent\.js"/, id);
     assert.match(data, new RegExp('"start":"' + start + '"'), id + " opens the flow on its own run");
   }
-  assert.match(read("w03d1.html"), /Go deeper\. Optional, outside Core 30/, "steps inside the lesson's optional-depth block stay optional");
+  assert.match(read("w03d1.html"), /<details class="deep-dive" id="[^"]+" data-fig="[^"]+"><summary><span class="dd-t">/, "steps inside the lesson's optional-depth block stay optional");
   assert.match(read("w03d5.html"), /Source milestone · traced delivery/, "the source briefs are kept");
   assert.doesNotMatch(read("w03d2.html"), /read-only Python popup/, "the Python lab stays on the current lesson");
   assert.match(read("w02d5.html"), /class="next" href="w03d1\.html"/, "Week 2 Day 5 leads to the new Week 3 Day 1");
@@ -451,4 +451,36 @@ test("the hub and client pages send News to the new news page", () => {
     assert.match(s, /<a href="news\.html" data-nav="news">News<\/a>/, f + ": News goes to news.html");
     assert.doesNotMatch(s, /market-brief\.html/, f + ": no link to the old market brief");
   }
+});
+
+test("Go deeper reading opens in place under its chapter, and required chapters show in full", () => {
+  const files = fs.readdirSync(dir).filter((x) => /^w\d\dd\d\.html$/.test(x));
+  let n = 0;
+  for (const f of files) {
+    const s = read(f);
+    assert.doesNotMatch(s, /class="step deep"/, f + ": no Go deeper step of its own");
+    for (const c of s.split("<section ").slice(1)) {
+      const k = (c.match(/<details class="deep-dive"/g) || []).length;
+      if (!k) continue;
+      n += k;
+      assert.match(c, /^class="step core/, f + ": a deep dive sits inside a required chapter");
+      assert.match(c, /<div class="deeper"><h3 class="deeper-h">Go deeper, optional<\/h3><details class="deep-dive"/, f + ": deep dives sit under one Go deeper heading");
+    }
+  }
+  assert.ok(n >= 60, "the lessons' deep dives were all moved in place (" + n + ")");
+  const js = read("lesson.js"), css = read("lesson.css");
+  assert.doesNotMatch(js, /more-btn|data-collapsed|isDeep|deeper-list/, "no cut chapters and no Go deeper steps in the script");
+  assert.match(js, /var dd = target\.closest && target\.closest\("details\.deep-dive"\);\s*if \(dd\) dd\.open = true;/, "a link into a deep dive opens it");
+  assert.match(js, /stepsEl\.addEventListener\("toggle", function \(e\) \{/, "opening a deep dive moves the figure");
+  assert.doesNotMatch(css + read("demos.css"), /data-collapsed|\.more-btn|^\.deep \{/m, "no styles for cut chapters or deep steps");
+  assert.ok(JSON.parse(read(path.join("viz", "registry.json"))).components.some((t) => t.id === "deep-dive"), "deep-dive is a registered template");
+});
+
+test("the top bar never stacks the signed-in badge over the links, and the lesson Next button fits a phone", () => {
+  const nav = read("topnav.css"), badge = read("learner.css"), lesson = read("lesson.css");
+  assert.match(badge, /@media \(max-width: 1099px\) \{ \.id-badge \.id-name, \.id-badge \.id-role \{ display: none; \} \}/, "the badge keeps only its dot and Log out below 1100px");
+  assert.match(nav, /@media \(min-width: 760px\) and \(max-width: 859px\) \{[^}]*--header-h: 96px;[^]*?\.nm \.topnav \{ order: 3; flex: 1 0 100%/, "the links take their own row up to 859px");
+  assert.match(nav, /@media \(min-width: 640px\) and \(max-width: 959px\) \{\s*\.nm \.search-btn \.lbl, \.nm \.search-btn kbd \{ display: none; \}/, "Search is icon-only up to 959px");
+  assert.match(lesson, /\.step-nav \{ display: grid; grid-template-columns: minmax\(0, 1fr\);/, "the step nav column can shrink to the screen");
+  assert.match(lesson, /\.nav-row \.btn span \{ min-width: 0; overflow: hidden; text-overflow: ellipsis;/, "a long Next title ends in an ellipsis");
 });
