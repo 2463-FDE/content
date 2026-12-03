@@ -23,6 +23,9 @@ window.FDE_LEAD_PAGE = true;
     try { var i = JSON.parse(localStorage.getItem("fde_identity") || "null"); return i && i.role; } catch (e) { return ""; }
   }
 
+  // Trainers preview locked weeks: the curriculum page links their days too.
+  window.FDE_canPreview = function () { return role() === "trainer"; };
+
   function softenLinks(root) {
     if (role() === "trainer") return;   // trainers preview locked weeks, so their links stay live
     Array.prototype.forEach.call((root || document).querySelectorAll("a[href]"), function (a) {
