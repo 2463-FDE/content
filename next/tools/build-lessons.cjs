@@ -140,8 +140,7 @@ function weekData(D, id) {
     quiz: { id: id + "-check", title: "Check your understanding", questions: L.checks || [] } };
 }
 
-const LINKS = { hub: "index.html", hubWeek1: "index.html#week-1", resources: "index.html#resources",
-  client: "client-delivery.html", news: "../market-brief.html" };
+const LINKS = { hub: "index.html", resources: "index.html#resources", client: "client-delivery.html", news: "news.html" };
 const MATCH_TEXT = { item: "answer", items: "answers", target: "situation" };
 
 /* the week's client ask, as Day 1 shows it, from next/client-delivery-data.js; the link opens that week's packet */
@@ -214,8 +213,7 @@ function build(id) {
   const D = DAYS[id];
   const src = srcOf(D);
   const dayN = (D.week - 1) * 5 + D.day;
-  const current = "../" + src;
-  const R = lib.readLesson(read(src), src, current, weekData(D, id));
+  const R = lib.readLesson(read(src), src, null, weekData(D, id));
   if (!R.title || !R.seq.length || !R.quiz) throw new Error(src + ": could not read the lesson");
   // sanitize the diagram data: plain strings and numbers only, as the step diagram draws text, never markup
   const diagrams = JSON.parse(JSON.stringify(R.diagrams, (k, v) => typeof v === "string" ? v.replace(/<[^>]+>/g, "") : v));
@@ -263,17 +261,13 @@ function build(id) {
   const seen = {};
   const uid = (base) => { let u = base, k = 2; while (seen[u]) u = base + "-" + k++; seen[u] = 1; return u; };
   const slug = (h) => h.replace(/<[^>]+>/g, "").toLowerCase().replace(/&[a-z]+;/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").split("-").slice(0, 4).join("-") || "step";
+  let partBrief = "", partWords = 0;
   for (const s of R.seq) {
     if (s.kind === "brief") {
       if (briefN++ === 0) continue; // the first brief is the start step's launch sequence
-      const next = steps[steps.findIndex((x) => R.seq.indexOf(x) > R.seq.indexOf(s))];
-      const bid = uid("part-" + briefN);
-      pathN++;
-      parent = bid;
-      html += '<section class="step core part" id="' + bid + '" data-zone="window" data-fig="' + (next ? next.part + "." + next.step : "0.0") + '" data-core="' + pathN + '" data-path aria-labelledby="' + bid + '-h">' +
-        '<p class="step-kicker"><i aria-hidden="true"></i>Part ' + briefN + ' brief, <span class="num">about ' + minutes(words(s.html)) + " min</span></p>" +
-        '<h2 id="' + bid + '-h" class="step-h">' + s.h + '</h2><div class="prose">' + s.html + "</div></section>";
-      items.push({ href: "#" + bid, t: "Part " + briefN + ": " + s.h.replace(/<[^>]+>/g, ""), m: minutes(words(s.html)) + " min" });
+      // a later part's brief opens the next required step, under that step's heading: a part is a heading, not a step
+      partBrief += '<div class="part-brief"><p class="part-k">Part ' + briefN + '</p><h3 class="part-h">' + s.h + '</h3><div class="prose">' + s.html + "</div></div>";
+      partWords += words(s.html);
       continue;
     }
     if (s.kind === "bridge") {
@@ -281,12 +275,12 @@ function build(id) {
       const prev = steps.filter((x) => R.seq.indexOf(x) < R.seq.indexOf(s)).pop();
       const cut = D.bridges && D.bridges[s.id];
       const body = cut ? s.html.split("</p>").slice(0, cut.keep).join("</p>") + "</p>" +
-        '<p class="slot-note">' + lib.escText(cut.note) + ' stays on <a href="' + current + '">the current lesson</a> for now.</p>' : s.html;
+        '<p class="slot-note">' + lib.escText(cut.note) + " is coming to this page.</p>" : s.html;
       const bid = uid(slug(s.h));
       const mins = minutes(words(body));
       pathN++;
       parent = bid;
-      html += '<section class="step core part" id="' + bid + '" data-zone="window" data-fig="' + (prev ? prev.part + "." + prev.step : "0.0") + '" data-core="' + pathN + '" data-path aria-labelledby="' + bid + '-h">' +
+      html += '<section class="step core bridge" id="' + bid + '" data-zone="window" data-fig="' + (prev ? prev.part + "." + prev.step : "0.0") + '" data-core="' + pathN + '" data-path aria-labelledby="' + bid + '-h">' +
         '<p class="step-kicker"><i aria-hidden="true"></i>' + lib.escText(s.tag || "Brief") + ', <span class="num">about ' + mins + " min</span></p>" +
         '<h2 id="' + bid + '-h" class="step-h">' + s.h + '</h2><div class="prose">' + body + "</div></section>";
       items.push({ href: "#" + bid, t: s.h.replace(/<[^>]+>/g, ""), m: mins + " min" });
@@ -298,16 +292,19 @@ function build(id) {
     if (!s.optional) {
       coreN++; pathN++;
       parent = sid;
+      const total = mins + (partWords ? minutes(partWords) : 0);
       html += '<section class="step core" id="' + sid + '" data-zone="window" data-fig="' + fig + '" data-core="' + pathN + '" data-path aria-labelledby="' + sid + '-h">' +
-        '<p class="step-kicker"><i aria-hidden="true"></i>Core 30, chapter ' + coreN + " of " + coreSteps.length + ', <span class="num">about ' + mins + " min</span></p>" +
-        '<h2 id="' + sid + '-h" class="step-h">' + s.h + '</h2><div class="prose">' + s.html + "</div></section>";
-      items.push({ href: "#" + sid, t: s.h.replace(/<[^>]+>/g, ""), m: mins + " min" });
+        '<p class="step-kicker"><i aria-hidden="true"></i>Core 30, chapter ' + coreN + " of " + coreSteps.length + ', <span class="num">about ' + total + " min</span></p>" +
+        '<h2 id="' + sid + '-h" class="step-h">' + s.h + "</h2>" + partBrief + '<div class="prose">' + s.html + "</div></section>";
+      items.push({ href: "#" + sid, t: s.h.replace(/<[^>]+>/g, ""), m: total + " min" });
+      partBrief = ""; partWords = 0;
     } else {
       html += '<section class="step deep" id="' + sid + '" data-zone="window" data-fig="' + fig + '" data-parent="' + parent + '" aria-labelledby="' + sid + '-h">' +
         '<p class="step-kicker deep-kicker">' + (s.extra ? "Reference. Optional, outside Core 30" : "Go deeper. Optional, outside Core 30") + ', <span class="num">about ' + mins + " min</span></p>" +
         '<h2 id="' + sid + '-h" class="step-h">' + s.h + '</h2><div class="prose">' + s.html + "</div></section>";
     }
   }
+  if (partBrief) throw new Error(id + ": a part brief has no required step after it");
   items.forEach((it, n) => { it.n = n; });
 
   // the flow board: one step, with a picker when the day has two flows
@@ -335,15 +332,14 @@ function build(id) {
     '<div><h3 class="sub-h">Today’s deliverable</h3><p>Commit this to your project repo.</p><ul class="deliv">' + R.deliverable.map((d) => "<li>" + d + "</li>").join("") + "</ul></div></div>" +
     R.closures.map((c) => '<h3 class="sub-h">' + c.h + '</h3><div class="prose">' + c.html + "</div>").join("") +
     (deep ? '<h3 class="sub-h">Deep dives, optional</h3>' + deep : "") +
-    '<p class="slot-note">The sources and further reading for today are listed at the end of <a href="' + current + '">the current lesson</a>.</p>' +
+    (R.sources.length ? '<h3 class="sub-h">Sources and further reading</h3><ul class="sources">' + R.sources.map((x) => "<li>" + x + "</li>").join("") + "</ul>" : "") +
     '<div class="finish js-only"><h3 class="sub-h">Finish Day ' + D.day + '</h3><ul class="status-list" id="finish-list"></ul><div class="row" id="finish-row"></div></div>' +
     '<a class="next" href="' + D.next.href + '"><span class="next-label">Next</span><b>' + lib.escText(D.next.label.replace(/^(.*Day \d+):\s*/, "$1, ")) + "</b><span>" + lib.escText(D.next.note) + "</span></a></section>";
   items.push({ href: "#finish", t: "Check, goals and deliverable", m: "Wrap up", n: boardN + 1 });
 
   const stepper = "<ol>" + items.map((it) =>
     '<li><a class="step-a" href="' + it.href + '" data-step="' + it.n + '"><span class="step-dot" aria-hidden="true">' + (it.n + 1) + "</span>" +
-    '<span class="step-t">' + lib.escText(it.t) + '</span><span class="step-m num">' + lib.escText(it.m) + '</span><span class="sr-only"></span></a></li>').join("") + "</ol>" +
-    '<p class="stepper-cap"><span>Core 30 path, about ' + REQ_MIN + ' min</span><span id="step-pos" class="num"></span></p>';
+    '<span class="step-t">' + lib.escText(it.t) + '</span><span class="step-m num">' + lib.escText(it.m) + '</span><span class="sr-only"></span></a></li>').join("") + "</ol>";
 
   const LESSON = {
     id, week: D.week, day: D.day, dayOf: "Day " + dayN + " of 50", dayTitle: D.short, weekTitle: D.weekTitle,
@@ -373,7 +369,7 @@ function build(id) {
     .replace("@FOOTER_DAY@", "Week " + D.week + " Day " + D.day)
     .replace("@EXTRA_CSS@", '<link rel="stylesheet" href="viz/stepdiagram.css">\n<link rel="stylesheet" href="viz/cloudpath.css">' + (D.rag ? '\n<link rel="stylesheet" href="viz/rag.css">' : ""))
     .replace("@EXTRA_JS@", '<script src="viz/stepdiagram.js"></script>\n<script src="viz/cloudpath.js"></script>' + (D.rag ? '\n<script src="viz/rag.js"></script>' : ""))
-    .split("@HUB@#week-1").join(LINKS.hubWeek1)
+    .split("@HUB@#week-1").join(LINKS.hub + "#week-" + D.week)
     .split("@HUB@").join(LINKS.hub)
     .split("@RESOURCES@").join(LINKS.resources)
     .split("@CLIENT@").join(LINKS.client)
