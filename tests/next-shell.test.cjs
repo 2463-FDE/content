@@ -349,3 +349,10 @@ test("the curriculum page follows the approved hub draft: Today, week tabs, the 
   assert.match(hcss, /\.wk-tab:focus-visible/);
   execFileSync(process.execPath, [path.join(dir, "tools", "build-hub-core.cjs"), "--check"], { stdio: "pipe" });
 });
+
+test("trainers preview locked weeks: the curriculum page links their days and lesson links stay live", () => {
+  const ow = read("open-weeks.js"), hub = read("hub.js");
+  assert.match(ow, /FDE_canPreview = function \(\) \{ return role\(\) === "trainer"; \}/);
+  assert.match(ow, /if \(role\(\) === "trainer"\) return;/, "trainers keep links to locked weeks");
+  assert.match(hub, /\(open\(w\) \|\| preview\(\)\) && have\[/, "the curriculum page links a locked week's days for trainers");
+});
