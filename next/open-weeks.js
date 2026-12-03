@@ -6,8 +6,8 @@
    - a locked week's own page shows a notice in place of the lesson for learners;
      trainers see the page with a preview note. */
 window.FDE_OPEN_WEEKS = [1];
-// The client lead's chat and email page comes with content PR 62 (client-lead.html). Set true once it is live.
-window.FDE_LEAD_PAGE = false;
+// The client lead chat and email page (client-lead.html) is live: the top bar shows its links and unread counts.
+window.FDE_LEAD_PAGE = true;
 
 (function () {
   "use strict";
@@ -24,6 +24,7 @@ window.FDE_LEAD_PAGE = false;
   }
 
   function softenLinks(root) {
+    if (role() === "trainer") return;   // trainers preview locked weeks, so their links stay live
     Array.prototype.forEach.call((root || document).querySelectorAll("a[href]"), function (a) {
       var href = a.getAttribute("href");
       if (/^(https?:|\.\.\/|\/)/.test(href)) return;   // only links to this folder's lesson pages

@@ -93,7 +93,7 @@
     function pick(node) {
       detail.hidden = false;
       detail.innerHTML = "<b></b> <span></span>";
-      detail.querySelector("b").textContent = plain(node.label) + ".";
+      detail.querySelector("b").textContent = plain(node.label).replace(/[.!?]$/, "") + ".";
       detail.querySelector("span").innerHTML = node.detail;   // lesson's own trusted markup
       if (opts.onDetail) opts.onDetail(node);
     }
@@ -123,7 +123,7 @@
         }
       });
       cap.innerHTML = (specs[p].captions && specs[p].captions[s]) || "";
-      label.textContent = (specs[p].title ? specs[p].title + ". " : "") + "Showing: " + shown.join("; ") + ".";
+      label.textContent = ((specs[p].title ? specs[p].title + ". " : "") + "Showing: " + shown.join("; ") + ".").replace(/([.!?])\.$/, "$1");
     }
     return { set: set, get count() { return specs.length; }, get part() { return part; }, get step() { return step; } };
   }

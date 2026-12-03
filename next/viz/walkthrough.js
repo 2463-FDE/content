@@ -8,7 +8,7 @@
 
    A step whose target is missing or hidden is skipped, so one list serves wide and narrow layouts.
    Accessible: the card is a modal dialog (focus stays in it, Esc skips, focus returns where it was); the lit part is
-   also named in the card for screen readers. Done state: localStorage "fde-d:tour:<id>". Reduced motion: no glide. */
+   also named in the card for screen readers. Done state: localStorage "fde-d:tour:<id>" plus a cookie, set when the tour first shows. Reduced motion: no glide. */
 (function () {
   "use strict";
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -17,14 +17,22 @@
 
   function find(t) { var el = typeof t === "function" ? t() : typeof t === "string" ? document.querySelector(t) : t; return el && visible(el) ? el : null; }
   function visible(el) { var r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden"; }
-  function done(id) { try { return localStorage.getItem(KEY(id)) === "done"; } catch (e) { return true; } }
-  function setDone(id) { try { localStorage.setItem(KEY(id), "done"); } catch (e) {} }
+  function cookie(id) { return "fde_tour_" + String(id).replace(/[^a-z0-9_-]/gi, ""); }
+  function done(id) {
+    try { if (localStorage.getItem(KEY(id)) === "done") return true; } catch (e) { return true; }
+    return document.cookie.split("; ").indexOf(cookie(id) + "=done") > -1;
+  }
+  function setDone(id) {
+    try { localStorage.setItem(KEY(id), "done"); } catch (e) {}
+    try { document.cookie = cookie(id) + "=done; max-age=31536000; path=/; samesite=lax"; } catch (e) {}
+  }
 
   function start(id, steps, opts) {
     opts = opts || {};
     if (active) active.end(false);
     var list = steps.filter(function (s) { return find(s.target); });
     if (!list.length) return null;
+    setDone(id);                           // seen once it shows, so leaving mid-tour never brings it back
     var back = document.activeElement;
     var root = document.createElement("div");
     root.className = "wt";
@@ -41,14 +49,25 @@
 
     function place() {
       if (!target) return;
-      var r = target.getBoundingClientRect(), pad = 6, vw = window.innerWidth, vh = window.innerHeight;
-      hole.style.left = (r.left - pad) + "px"; hole.style.top = (r.top - pad) + "px";
-      hole.style.width = (r.width + pad * 2) + "px"; hole.style.height = (r.height + pad * 2) + "px";
+      // clientWidth leaves out the scrollbar, so the card never sits under it.
+      var r = target.getBoundingClientRect(), pad = 6, vw = document.documentElement.clientWidth || window.innerWidth, vh = window.innerHeight;
+      // Keep the ring inside the window: a target in the top bar would otherwise lose its top edge.
+      var ht = Math.max(3, r.top - pad), hl = Math.max(3, r.left - pad);
+      var hb = Math.min(vh - 3, r.bottom + pad), hr = Math.min(vw - 3, r.right + pad);
+      hole.style.left = hl + "px"; hole.style.top = ht + "px";
+      hole.style.width = Math.max(0, hr - hl) + "px"; hole.style.height = Math.max(0, hb - ht) + "px";
       var cw = card.offsetWidth, ch = card.offsetHeight, gap = 14;
       if (vw < 640) { card.style.left = ""; card.style.top = ""; root.setAttribute("data-sheet", ""); return; }
       root.removeAttribute("data-sheet");
-      var top = r.bottom + gap + ch < vh ? r.bottom + gap : r.top - gap - ch > 0 ? r.top - gap - ch : Math.max(12, (vh - ch) / 2);
-      var left = Math.min(Math.max(12, r.left), vw - cw - 12);
+      var edge = 16, top, left;
+      if (r.bottom + gap + ch < vh) { top = r.bottom + gap; left = r.left; }
+      else if (r.top - gap - ch > 0) { top = r.top - gap - ch; left = r.left; }
+      // A tall target: beside it, else over its lower corner where it covers least.
+      else if (r.right + gap + cw < vw - edge) { top = Math.max(edge, Math.min(r.top, vh - ch - edge)); left = r.right + gap; }
+      else if (r.left - gap - cw > edge) { top = Math.max(edge, Math.min(r.top, vh - ch - edge)); left = r.left - gap - cw; }
+      else { top = vh - ch - edge; left = vw - cw - edge; }
+      left = Math.min(Math.max(edge, left), vw - cw - edge);
+      top = Math.min(Math.max(edge, top), vh - ch - edge);
       card.style.left = left + "px"; card.style.top = top + "px";
     }
     function show(n) {
@@ -56,7 +75,7 @@
       var s = list[k];
       target = find(s.target);
       if (!target) { if (k < list.length - 1) return show(k + 1); return end(true); }
-      target.scrollIntoView({ block: "center", behavior: reduce && reduce.matches ? "auto" : "smooth" });
+      target.scrollIntoView({ block: target.getBoundingClientRect().height > window.innerHeight * 0.6 ? "start" : "center", behavior: reduce && reduce.matches ? "auto" : "smooth" });
       root.querySelector("#wt-count").textContent = "Tour, " + (k + 1) + " of " + list.length;
       root.querySelector("#wt-title").textContent = s.title;
       root.querySelector("#wt-text").innerHTML = s.text;            // the page's own trusted wording

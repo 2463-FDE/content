@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17191d" media="(prefers-color-scheme: dark)">
+<script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("fde-d:theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="stylesheet" href="shell.css">
+<meta name="fde-shell" content="next">
+<meta name="fde-root" content="../">
+<title>System Design Challenge | FDE program</title>
+<meta name="description" content="One design challenge a week, tied to that week’s lessons and scored in the AI interview.">
+<link rel="stylesheet" href="reading.css">
+</head>
+<body class="rd-page">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar material">
+  <div class="wrap topbar-in">
+    <a class="brand" href="index.html" aria-label="FDE program, curriculum">
+      <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false"><rect x="1" y="1" width="20" height="20" rx="6"/><path d="M7 15.5V6.5h7M7 11h5.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="brand-text">FDE program</span>
+    </a>
+    <nav class="topnav" aria-label="Primary">
+      <a href="index.html">Curriculum</a>
+      <a href="index.html#resources" data-nav="resources" aria-current="true">Resources</a>
+      <a href="client-delivery.html">Client</a>
+      <a href="news.html" data-nav="news">News</a>
+    </nav>
+    <button type="button" class="search-btn" data-palette-open aria-keyshortcuts="Control+K Meta+K /"><span data-icon="search"></span><span class="lbl">Search</span><kbd>/</kbd></button>
+    <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch theme"></button>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <div class="wrap">
+    <div class="page-head rd-head">
+      <h1>System design challenge</h1>
+      <p class="page-sub">One targeted system-design challenge per week, tied to the week's curriculum.
+    <b>Released Tuesday, defended Friday.</b> Pick the week below: you'll get the simulator challenge you'll be
+    <b>scored</b> on in the AI Interview — a different domain each week, to stretch you outside your project. Research ahead so you
+    come with questions: <b>one attempt per day</b>, and your best this week clears the mastery bar.</p>
+      
+    </div>
+    <div class="rd-guide" data-guide="design">
+      <div class="rd-side">
+        <div class="rd-progress js-only" aria-hidden="true"><span class="rd-meter"><i></i></span></div>
+        <nav class="rd-rail" aria-label="System design challenge sections"><ol><li><a href="#step-how" data-step-link="step-how"><span class="rd-rail-n num">1</span><span class="rd-rail-t">How it works</span></a></li><li><a href="#step-week" data-step-link="step-week"><span class="rd-rail-n num">2</span><span class="rd-rail-t">This week’s challenge</span></a></li><li><a href="#step-practice" data-step-link="step-practice"><span class="rd-rail-n num">3</span><span class="rd-rail-t">Practice library</span><span class="rd-rail-tag">Optional</span></a></li></ol></nav>
+      </div>
+      <div class="rd-stage">
+<section class="rd-step" id="step-how" data-title="How it works" tabindex="-1">
+<h2>How it works</h2>
+<p class="rd-pills"><span class="rd-pill">Released Tuesday</span><span class="rd-pill">Defended Friday</span><span class="rd-pill">Weeks 1 to 8</span></p>
+<h3>What good looks like</h3>
+<ol class="rd-good"><li><b>Scope before you draw</b> — ask the client about scale, latency, data shape, security, and the success criteria. Jumping straight to boxes is the #1 thing we penalize.</li><li><b>Drive a coherent high-level design</b> — major components + the core end-to-end workflow. High-level and minimal is correct for a ~20-min design.</li><li><b>Deep-dive the 1–2 riskiest parts</b> — failure modes, scale, consistency. The deep dives carry the most weight (~40%). Don't gold-plate the easy parts.</li><li><b>Defend the WHY, then adapt</b> — name a tradeoff and an alternative for each major choice; when a constraint changes in the follow-ups, rework live and narrate it.</li></ol>
+<p class="rd-callout"><b>One attempt per day.</b> Daily attempts are practice; your best of the week’s attempts that clears <b>75</b> is the mastery signal, a rotating, novel brief, so you can’t game it by re-running.</p>
+</section>
+<section class="rd-step" id="step-week" data-title="This week’s challenge" tabindex="-1">
+<h2>This week’s challenge</h2>
+<p class="rd-note">Pick a week. Each is a different domain, to stretch you outside your project.</p>
+<div class="rd-tabs rd-chips" data-tabs="sdweek"><ul class="rd-tablist" aria-label="Challenge week"><li><a href="#sd-w1" data-tab-link="sd-w1">Week 1</a></li><li><a href="#sd-w2" data-tab-link="sd-w2">Week 2</a></li><li><a href="#sd-w3" data-tab-link="sd-w3">Week 3</a></li><li><a href="#sd-w4" data-tab-link="sd-w4">Week 4</a></li><li><a href="#sd-w5" data-tab-link="sd-w5">Week 5</a></li><li><a href="#sd-w6" data-tab-link="sd-w6">Week 6</a></li><li><a href="#sd-w7" data-tab-link="sd-w7">Week 7</a></li><li><a href="#sd-w8" data-tab-link="sd-w8">Week 8</a></li><li><a href="#sd-cap" data-tab-link="sd-cap">Capstone</a></li></ul><div class="rd-panel" id="sd-w1" data-tab-title="Week 1"><h3>Week 1: LLM Engineering for Production</h3><div class="rd-brief"><p class="rd-brief-k">The client brief (deliberately vague, scope it)</p><p>In the live site this week’s brief loads from the program server once you sign in. Draft: no network calls, so it shows here as an empty slot.</p></div><p class="rd-act"><a class="btn btn-outline" href="../gauntlet.html">Start the challenge</a><span class="rd-note">Scored in the AI interview</span></p></div><div class="rd-panel" id="sd-w2" data-tab-title="Week 2"><h3>Week 2: RAG &amp; Knowledge Retrieval</h3><div class="rd-brief"><p class="rd-brief-k">The client brief (deliberately vague, scope it)</p><p>In the live site this week’s brief loads from the program server once you sign in. Draft: no network calls, so it shows here as an empty slot.</p></div><p class="rd-act"><a class="btn btn-outline" href="../gauntlet.html">Start the challenge</a><span class="rd-note">Scored in the AI interview</span></p></div><div class="rd-panel" id="sd-w3" data-tab-title="Week 3"><h3>Week 3: Single-Agent Design &amp; Memory</h3><div class="rd-brief"><p class="rd-brief-k">The client brief (deliberately vague, scope it)</p><p>In the live site this week’s brief loads from the program server once you sign in. Draft: no network calls, so it shows here as an empty slot.</p></div><p class="rd-act"><a class="btn btn-outline" href="../gauntlet.html">Start the challenge</a><span class="rd-note">Scored in the AI interview</span></p></div><div class="rd-panel" id="sd-w4" data-tab-title="Week 4"><h3>Week 4: Multi-Agent &amp; Knowledge Graphs</h3><div class="rd-brief"><p class="rd-brief-k">The client brief (deliberately vague, scope it)</p><p>In the live site this week’s brief loads from the program server once you sign in. Draft: no network calls, so it shows here as an empty slot.</p></div><p class="rd-act"><a class="btn btn-outline" href="../gauntlet.html">Start the challenge</a><span class="rd-note">Scored in the AI interview</span></p></div><div class="rd-panel" id="sd-w5" data-tab-title="Week 5"><h3>Week 5: Neo4j Knowledge Graphs &amp; Context Engineering</h3><div class="rd-brief"><p class="rd-brief-k">The client brief (deliberately vague, scope it)</p><p>In the live site this week’s brief loads from the program server once you sign in. Draft: no network calls, so it shows here as an empty slot.</p></div><p class="rd-act"><a class="btn btn-outline" href="../gauntlet.html">Start the challenge</a><span class="rd-note">Scored in the AI interview</span></p></div><div class="rd-panel" id="sd-w6" data-tab-title="Week 6"><h3>Week 6: Kafka &amp; Event-Driven AI Pipelines</h3><div class="rd-brief"><p class="rd-brief-k">The client brief (deliberately vague, scope it)</p><p>In the live site this week’s brief loads from the program server once you sign in. Draft: no network calls, so it shows here as an empty slot.</p></div><p class="rd-act"><a class="btn btn-outline" href="../gauntlet.html">Start the challenge</a><span class="rd-note">Scored in the AI interview</span></p></div><div class="rd-panel" id="sd-w7" data-tab-title="Week 7"><h3>Week 7: Terraform + Ansible &amp; AI CI/CD</h3><div class="rd-brief"><p class="rd-brief-k">The client brief (deliberately vague, scope it)</p><p>In the live site this week’s brief loads from the program server once you sign in. Draft: no network calls, so it shows here as an empty slot.</p></div><p class="rd-act"><a class="btn btn-outline" href="../gauntlet.html">Start the challenge</a><span class="rd-note">Scored in the AI interview</span></p></div><div class="rd-panel" id="sd-w8" data-tab-title="Week 8"><h3>Week 8: AI Observability, SRE &amp; Reliability Guardrails</h3><div class="rd-brief"><p class="rd-brief-k">The client brief (deliberately vague, scope it)</p><p>In the live site this week’s brief loads from the program server once you sign in. Draft: no network calls, so it shows here as an empty slot.</p></div><p class="rd-act"><a class="btn btn-outline" href="../gauntlet.html">Start the challenge</a><span class="rd-note">Scored in the AI interview</span></p></div><div class="rd-panel" id="sd-cap" data-tab-title="Capstone"><h3>Capstone defense, Weeks 9 and 10</h3><p>The capstone is defended at the gate \u2014 there's no single weekly simulator scenario. Keep repping the simulator from the AI Interview hub.</p><p class="rd-act"><a class="btn btn-outline" href="../gauntlet.html">Open the simulator</a></p></div></div>
+</section>
+<section class="rd-step" id="step-practice" data-title="Practice library" tabindex="-1">
+<h2>Practice library</h2>
+<p class="rd-lede">The one targeted challenge above is required. These are optional reps — generic system-design
+    prompts you can whiteboard anytime to build the muscle. No project tie-in; just design and defend.</p>
+<div class="rd-tabs rd-chips" data-tabs="reps"><ul class="rd-tablist" aria-label="Practice reps"><li><a href="#rep-1" data-tab-link="rep-1">Rep 1, LLM gateway</a></li><li><a href="#rep-2" data-tab-link="rep-2">Rep 2, Idempotent intake</a></li><li><a href="#rep-3" data-tab-link="rep-3">Rep 3, RAG eval harness</a></li><li><a href="#rep-4" data-tab-link="rep-4">Rep 4, Append-only audit trail</a></li></ul><div class="rd-panel" id="rep-1" data-tab-title="Rep 1, LLM gateway"><h3>Rep 1, LLM gateway</h3><p>Design a rate-limited, multi-tenant <b>LLM gateway</b>: per-tenant token budgets, a fallback model on
+        timeout/overload, structured-output validation, and cost/latency observability. Defend the failure modes —
+        what happens when the primary model is down or a tenant blows its budget?</p></div><div class="rd-panel" id="rep-2" data-tab-title="Rep 2, Idempotent intake"><h3>Rep 2, Idempotent intake</h3><p>Design an <b>idempotent webhook/event receiver</b> for a third-party source (payments, eligibility, lab
+        results): dedup, at-least-once delivery, ordering, and replay. Where's the dedup key, and what does it cost
+        you to get it wrong?</p></div><div class="rd-panel" id="rep-3" data-tab-title="Rep 3, RAG eval harness"><h3>Rep 3, RAG eval harness</h3><p>Design a <b>RAG eval harness</b> from scratch: gold-set construction, recall / precision / groundedness
+        metrics, and how you'd detect retrieval <b>drift</b> as the corpus changes over time. What would tell you the
+        index is silently degrading?</p></div><div class="rd-panel" id="rep-4" data-tab-title="Rep 4, Append-only audit trail"><h3>Rep 4, Append-only audit trail</h3><p>Design an <b>append-only audit/event log</b> that can answer "who did what to record X, and when?" — schema,
+        the immutability guarantee, retention, and an anomaly/breach-detection signal layered on top. Defend why app
+        logs don't count.</p></div></div>
+</section>
+        <div class="rd-pager js-only"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap"><p>FDE program.</p><p><a class="linkish" href="index.html#resources">All resources</a></p></div>
+</footer>
+<p class="vh" id="rd-live" aria-live="polite"></p>
+
+<script src="data.js"></script>
+<script src="pages.js"></script>
+<script src="shell.js"></script>
+<script src="reading.js"></script>
+</body>
+</html>

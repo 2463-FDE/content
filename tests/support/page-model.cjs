@@ -124,6 +124,7 @@ class Document {
   get body() { return this.root.querySelector("body"); }
   createElement(tag) { return new Node(this, tag.toLowerCase()); }
   createElementNS(_, tag) { return new Node(this, tag.toLowerCase()); }
+  createTextNode(text) { const node = new Node(this, "#text"); node.data = String(text); return node; }
   getElementById(id) { return this.root.getElementById(id); }
   querySelectorAll(selector) { return this.root.querySelectorAll(selector); }
   querySelector(selector) { return this.root.querySelector(selector); }

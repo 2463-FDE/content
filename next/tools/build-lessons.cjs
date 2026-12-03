@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Builds the redesigned lessons after Week 1 Day 1: next/w01d2.html to next/w01d5.html, next/w02d1.html to
-   next/w02d5.html, next/w05d1.html to next/w05d5.html, and their -data.js files.
+   next/w02d5.html, next/w03d1.html to next/w03d5.html, next/w04d1.html to next/w04d5.html, next/w05d1.html to next/w05d5.html, and their -data.js files.
    Run from the repository root:  node next/tools/build-lessons.cjs          (write the files)
                                   node next/tools/build-lessons.cjs --check  (exit 1 if any is out of date)
                                   node next/tools/build-lessons.cjs w01d3    (one day only)
@@ -23,6 +23,7 @@ const words = (html) => html.replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolea
 const PROJECT = { phase: "Foundation AI Engineering", project: "Juniper Vale Mutual Loss Desk, solo, Weeks 1 to 5" };
 const WEEK1 = Object.assign({ weekTitle: "Production LLM Engineering on Bedrock & Claude Code" }, PROJECT);
 const WEEK2 = Object.assign({ weekTitle: "RAG & Knowledge Retrieval", rag: true }, PROJECT);
+const WEEK3 = Object.assign({ weekTitle: "Single-Agent Design & Memory" }, PROJECT, { phase: "Agentic Systems" });
 /* Week 5 keeps its diagrams, checks and decision labs in its own script, not in the pages (see weekData below). */
 const WEEK5 = Object.assign({}, PROJECT, { weekTitle: "Neo4j Knowledge Graphs & Context Engineering", phase: "Agentic Systems",
   script: "assets/js/curriculum-week5.js", depthSteps: true });
@@ -30,9 +31,15 @@ const WEEK5 = Object.assign({}, PROJECT, { weekTitle: "Neo4j Knowledge Graphs & 
 const GRAPH_BOARD = (start) => [{ spec: "w05-graphrag-service.js", name: "The governed GraphRAG service", start }];
 /* Week 2 shares one flow, the RAG pipeline the Week 2 videos play; each day opens on its own run. */
 const RAG_BOARD = (start) => [{ spec: "w02-rag-pipeline.js", name: "The RAG pipeline", start }];
+/* Week 3 shares one flow too: the Loss Desk's single agent, built up over the week; each day opens on its own run. */
+const AGENT_BOARD = (start) => [{ spec: "w03-single-agent.js", name: "The single agent", start }];
+const WEEK4 = Object.assign({ weekTitle: "Multi-Agent Systems & Architecture Defense" }, PROJECT, { phase: "Agentic Systems" });
+/* Week 4 shares one flow, the claims triage flow split into agents; each day opens on its own run. */
+const TEAM_BOARD = (start) => [{ spec: "w04-multi-agent-triage.js", name: "The multi-agent triage flow", start }];
 /* One entry per day. boards: the flow specs for the Flow tab (start: the run a shared flow opens on).
    next: where the page's "Next day" card goes. video: the title the day's video carries.
-   rag: the day uses the Week 2 retrieval demos (next/viz/rag.js). */
+   rag: the day uses the Week 2 retrieval demos (next/viz/rag.js).
+   bridges: Week 3 on, a source-bridge brief (by its id) that keeps only its first paragraphs, with a note for the rest. */
 const DAYS = {
   w01d2: Object.assign({ week: 1, day: 2, weekday: "Tuesday", short: "Model selection & API patterns",
     video: "Model Selection & API Patterns",
@@ -64,7 +71,39 @@ const DAYS = {
     next: { label: "Day 5: The RAG eval harness, end to end", href: "w02d5.html", note: "Week 2, Friday. In the new design." } }, WEEK2),
   w02d5: Object.assign({ week: 2, day: 5, weekday: "Friday", short: "The RAG eval harness, end to end",
     video: "RAG Eval Harness + End-to-End", boards: RAG_BOARD("harness"),
-    next: { label: "Week 3, Day 1: Agent architectures & the ReAct loop", href: "../weeks/w03/w03d1.html", note: "Week 3, Monday. Still in the current design." } }, WEEK2),
+    next: { label: "Week 3, Day 1: Agent architectures & the ReAct loop", href: "w03d1.html", note: "Week 3, Monday. In the new design." } }, WEEK2),
+  w03d1: Object.assign({ week: 3, day: 1, weekday: "Monday", short: "Agent architectures & the ReAct loop",
+    video: "Agent Architectures & the ReAct Loop", boards: AGENT_BOARD("loop"),
+    next: { label: "Day 2: Tools & MCP", href: "w03d2.html", note: "Week 3, Tuesday. In the new design." } }, WEEK3),
+  w03d2: Object.assign({ week: 3, day: 2, weekday: "Tuesday", short: "Tools & MCP",
+    video: "Tools & MCP", boards: AGENT_BOARD("tools"),
+    // the policy lab's first paragraph (the bands) is reading; its Python popup stays on the current lesson
+    bridges: { "w03-policy-lab": { keep: 1, note: "The read-only Python lab for this policy" } },
+    next: { label: "Day 3: The agent framework landscape", href: "w03d3.html", note: "Week 3, Wednesday. In the new design." } }, WEEK3),
+  w03d3: Object.assign({ week: 3, day: 3, weekday: "Wednesday", short: "The agent framework landscape",
+    video: "The Agent Framework Landscape", boards: AGENT_BOARD("framework"),
+    next: { label: "Day 4: Agent memory", href: "w03d4.html", note: "Week 3, Thursday. In the new design." } }, WEEK3),
+  w03d4: Object.assign({ week: 3, day: 4, weekday: "Thursday", short: "Agent memory",
+    video: "Agent Memory", boards: AGENT_BOARD("memory"),
+    next: { label: "Day 5: Building a production single agent", href: "w03d5.html", note: "Week 3, Friday. In the new design." } }, WEEK3),
+  w03d5: Object.assign({ week: 3, day: 5, weekday: "Friday", short: "Building a production single agent",
+    video: "Building a Production Single Agent", boards: AGENT_BOARD("prod"),
+    next: { label: "Week 4, Day 1: Multi-agent orchestration patterns", href: "w04d1.html", note: "Week 4, Monday. In the new design." } }, WEEK3),
+  w04d1: Object.assign({ week: 4, day: 1, weekday: "Monday", short: "Multi-agent orchestration patterns",
+    video: "Multi-Agent Orchestration Patterns", boards: TEAM_BOARD("handoff"),
+    next: { label: "Day 2: LangGraph state & persistence", href: "w04d2.html", note: "Week 4, Tuesday. In the new design." } }, WEEK4),
+  w04d2: Object.assign({ week: 4, day: 2, weekday: "Tuesday", short: "LangGraph state & persistence",
+    video: "LangGraph State & Persistence", boards: TEAM_BOARD("resume"),
+    next: { label: "Day 3: Multi-agent framework landscape", href: "w04d3.html", note: "Week 4, Wednesday. In the new design." } }, WEEK4),
+  w04d3: Object.assign({ week: 4, day: 3, weekday: "Wednesday", short: "Multi-agent framework landscape",
+    video: "Multi-Agent Framework Landscape", boards: TEAM_BOARD("port"),
+    next: { label: "Day 4: Operating multi-agent systems", href: "w04d4.html", note: "Week 4, Thursday. In the new design." } }, WEEK4),
+  w04d4: Object.assign({ week: 4, day: 4, weekday: "Thursday", short: "Operating multi-agent systems",
+    video: "Operating Multi-Agent Systems", boards: TEAM_BOARD("fanout"),
+    next: { label: "Day 5: Multi-agent architecture defense", href: "w04d5.html", note: "Week 4, Friday. In the new design." } }, WEEK4),
+  w04d5: Object.assign({ week: 4, day: 5, weekday: "Friday", short: "Multi-agent architecture defense",
+    video: "Multi-Agent Architecture Defense", boards: TEAM_BOARD("defend"),
+    next: { label: "Week 5, Day 1: Property-graph domain model", href: "w05d1.html", note: "Week 5, Monday. In the new design." } }, WEEK4),
   w05d1: Object.assign({ week: 5, day: 1, weekday: "Monday", short: "Property-graph domain model",
     video: "Model the Client Domain as a Property Graph", boards: GRAPH_BOARD("model"),
     next: { label: "Day 2: Governed graph schema", href: "w05d2.html", note: "Week 5, Tuesday. In the new design." } }, WEEK5),
@@ -88,7 +127,7 @@ const srcOf = (D) => D.week === 1 ? "weeks/w01/d" + D.day + ".html" : "weeks/w0"
 /* a week whose diagrams, checks and labs live in its own script (D.script), read as data in a sandbox */
 const weekScripts = {};
 function weekData(D, id) {
-  if (!D.script) return { depthSteps: !!D.depthSteps };
+  if (!D.script) return { depthSteps: !!D.depthSteps, optionalDepth: D.week >= 3 };
   if (!weekScripts[D.script]) {
     const ctx = { module: { exports: {} } };
     vm.createContext(ctx);
@@ -97,23 +136,23 @@ function weekData(D, id) {
   }
   const L = weekScripts[D.script][id];
   if (!L) throw new Error(D.script + ": no entry for " + id);
-  return { depthSteps: !!D.depthSteps, lab: L.lab, diagrams: L.diagram ? [L.diagram] : [],
+  return { depthSteps: !!D.depthSteps, optionalDepth: D.week >= 3, lab: L.lab, diagrams: L.diagram ? [L.diagram] : [],
     quiz: { id: id + "-check", title: "Check your understanding", questions: L.checks || [] } };
 }
 
 const LINKS = { hub: "index.html", hubWeek1: "index.html#week-1", resources: "index.html#resources",
-  client: "../client-delivery.html", news: "../market-brief.html" };
+  client: "client-delivery.html", news: "../market-brief.html" };
 const MATCH_TEXT = { item: "answer", items: "answers", target: "situation" };
 
-/* the week's client ask, as Day 1 shows it */
+/* the week's client ask, as Day 1 shows it, from next/client-delivery-data.js; the link opens that week's packet */
 function clientAsk(week) {
-  const cd = read("client-delivery.html");
+  const cd = read("next/client-delivery-data.js");
   const w1 = cd.match(new RegExp(String.raw`\n\s*${week}:\s*\{[\s\S]*?\bask:\s*"((?:[^"\\]|\\.)*)"`));
-  if (!w1) throw new Error("no Week " + week + " ask in client-delivery.html");
+  if (!w1) throw new Error("no Week " + week + " ask in next/client-delivery-data.js");
   const ask = JSON.parse('"' + w1[1] + '"');
   const firstSentence = (t) => { const f = ((t.match(/^.*?[.!?](\s|$)/) || [t])[0]).trim(); return f.length > 96 ? f.slice(0, 96).replace(/\s+\S*$/, "") : f; };
   return "This week&rsquo;s client ask, from Juniper Vale Mutual Loss Desk: " +
-    '<a href="' + LINKS.client + '">&ldquo;' + lib.escText(firstSentence(ask.replace(/^Welcome to [^!]*!\s*/, ""))).replace(/[.!?]$/, "") + "…&rdquo;</a>";
+    '<a href="' + LINKS.client + "?w=" + week + '">&ldquo;' + lib.escText(firstSentence(ask.replace(/^Welcome to [^!]*!\s*/, ""))).replace(/[.!?]$/, "") + "…&rdquo;</a>";
 }
 
 function loadSpec(file) {
@@ -235,6 +274,22 @@ function build(id) {
         '<p class="step-kicker"><i aria-hidden="true"></i>Part ' + briefN + ' brief, <span class="num">about ' + minutes(words(s.html)) + " min</span></p>" +
         '<h2 id="' + bid + '-h" class="step-h">' + s.h + '</h2><div class="prose">' + s.html + "</div></section>";
       items.push({ href: "#" + bid, t: "Part " + briefN + ": " + s.h.replace(/<[^>]+>/g, ""), m: minutes(words(s.html)) + " min" });
+      continue;
+    }
+    if (s.kind === "bridge") {
+      // a short required brief between steps; it keeps the figure of the step before it
+      const prev = steps.filter((x) => R.seq.indexOf(x) < R.seq.indexOf(s)).pop();
+      const cut = D.bridges && D.bridges[s.id];
+      const body = cut ? s.html.split("</p>").slice(0, cut.keep).join("</p>") + "</p>" +
+        '<p class="slot-note">' + lib.escText(cut.note) + ' stays on <a href="' + current + '">the current lesson</a> for now.</p>' : s.html;
+      const bid = uid(slug(s.h));
+      const mins = minutes(words(body));
+      pathN++;
+      parent = bid;
+      html += '<section class="step core part" id="' + bid + '" data-zone="window" data-fig="' + (prev ? prev.part + "." + prev.step : "0.0") + '" data-core="' + pathN + '" data-path aria-labelledby="' + bid + '-h">' +
+        '<p class="step-kicker"><i aria-hidden="true"></i>' + lib.escText(s.tag || "Brief") + ', <span class="num">about ' + mins + " min</span></p>" +
+        '<h2 id="' + bid + '-h" class="step-h">' + s.h + '</h2><div class="prose">' + body + "</div></section>";
+      items.push({ href: "#" + bid, t: s.h.replace(/<[^>]+>/g, ""), m: mins + " min" });
       continue;
     }
     const sid = uid(slug(s.h));
