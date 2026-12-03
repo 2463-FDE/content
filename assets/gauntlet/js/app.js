@@ -292,7 +292,7 @@
     // 3-zone navbar mirroring the content site: brand + Home (left), shared
     // page nav (center), app controls + whoami (right).
     head.appendChild(el("div", { class: "topbar-left" }, [
-      el("span", { class: "brand" }, [el("a", { href: "index.html", html: "<b>2463</b>·FDE" })]),
+      el("span", { class: "brand" }, [el("a", { href: "index.html", html: "<b>FDE</b> program" })]),
       el("a", { class: "topnav", href: "index.html", text: "Home" })
     ]));
 
@@ -344,7 +344,7 @@
       class: "field",
       id: "codeInput",
       type: "password",
-      placeholder: "Your 2463 access code",
+      placeholder: "Your access code",
       autocomplete: "off"
     });
     if (pid && pid.code) code.value = pid.code;
@@ -390,7 +390,7 @@
       el("p", { class: "gate-sub", text: "Speak your answers. Design real systems. AI critics score them — sharpen your interview and system-design reps." }),
       form,
       el("p", { class: "gate-back" }, [
-        el("a", { href: "index.html", class: "gate-back__link", text: "← Back to the 2463 program" })
+        el("a", { href: "index.html", class: "gate-back__link", text: "← Back to the FDE program" })
       ])
     ]);
 
@@ -1569,7 +1569,7 @@
     return "<!DOCTYPE html><html><head><meta charset='utf-8'/>" +
       "<title>" + esc(title) + "</title><style>" + css + "</style></head>" +
       "<body><div class='report'>" +
-      "<p class='brandline'>🎤 2463-FDE · AI Interview</p>" +
+      "<p class='brandline'>🎤 FDE program · AI Interview</p>" +
       "<h1>Interview Feedback</h1>" +
       "<div class='meta'>" + metaBits.join("") + "</div>" +
       overallHtml +
