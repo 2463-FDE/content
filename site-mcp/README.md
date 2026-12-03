@@ -23,7 +23,7 @@ You need Node.js 18 or newer and Claude Code.
 1. Get a copy of the site:
 
    ```
-   git clone https://github.com/2463-FDE/content.git
+   git clone https://github.com/fde-program/content.git
    cd content
    ```
 
