@@ -149,3 +149,23 @@ test("the System design simulator runs on the program through live.js, with the 
   assert.match(js, /target="_blank" rel="noopener">/);
   assert.match(js, /\/\^\[a-z0-9-\]\{1,80\}\$\/\.test\(want\)/, "the ?sd= id is checked before use");
 });
+
+test("the curriculum page, the resource pages, News and the top bar link only to pages in next/", () => {
+  // Lesson pages have their own check in next-shell.test.cjs; the client pages and the staging shell are listed below.
+  const own = ["index.html", "news.html", "atlas.html", "ai-interview.html", "system-design.html", "coding-prep.html", "survey.html",
+    "fde-insights.html", "persona-communications.html", "certifications.html", "alt-research.html", "alt-research-example.html",
+    "delivery-track.html", "estimating-delivery.html"];
+  const old = /(?:href=|\.href = )["']\.\.\/(?!assets\/)[^"'#?]*(?:\.html|\/)["'#?]/;
+  for (const f of own) {
+    assert.ok(fs.existsSync(path.join(__dirname, "..", "next", f)), f);
+    assert.doesNotMatch(read(f), old, f + " links an old page");
+  }
+  for (const f of ["practice.js", "sd-brief.js", "news.js", "reading.js", "hub.js", "topnav.js"]) assert.doesNotMatch(read(f), old, f + " builds an old-page link");
+  const nav = read("topnav.js");
+  assert.doesNotMatch(nav, /ROOT|gauntlet|atlas\/index|weeks\//, "the top bar's resource links stay in next/");
+  for (const h of ["ai-interview.html", "system-design.html", "coding-prep.html", "atlas.html", "survey.html", "persona-communications.html",
+    "estimating-delivery.html", "delivery-track.html", "certifications.html", "alt-research.html", "fde-insights.html"]) {
+    assert.ok(nav.includes('"' + h + '"'), "top bar: " + h);
+    assert.ok(fs.existsSync(path.join(__dirname, "..", "next", h)), h + " exists in next/");
+  }
+});
