@@ -164,6 +164,26 @@ function xf(n, ctx) {
     return '<div class="' + rag + '"' + RAG_ATTR.filter((a) => /^[a-z0-9]{1,24}$/.test(n.attrs[a] || ""))
       .map((a) => " " + a + '="' + n.attrs[a] + '"').join("") + "></div>";
   }
+  // MAP (Week 5): div.w5-lab, a one-pick decision whose answer and feedback live in the week's script (ctx.lab),
+  // -> the shared single-choice practice, div.ix-cloud; without ctx.lab it points to the current lesson
+  if (has(n, "w5-lab")) {
+    const legend = first(n, (x) => x.tag === "legend");
+    const opts = all(n, (x) => x.tag === "label").map((l) => ({ input: first(l, (x) => x.tag === "input"), text: textOf(l).replace(/\s+/g, " ").trim() }));
+    const lab = ctx.lab;
+    if (!lab || !legend || !opts.length || !opts.some((o) => o.input && o.input.attrs.value === lab.answer))
+      return '<p class="slot-note">This decision practice is on <a href="' + ctx.current + '">the current lesson</a> for now.</p>';
+    const k = first(n, (x) => has(x, "ix-k"));
+    const kick = k ? textOf(k).replace(/^.*·\s*/, "").trim() : "";
+    return '<div class="ix-cloud">' + (kick ? '<p class="ix-cloud-k">' + escText(kick) + "</p>" : "") +
+      '<p class="ix-cloud-q">' + kids(legend, ctx).replace(/\s+/g, " ").trim() + '</p><ol class="ix-cloud-options">' +
+      opts.map((o) => "<li" + (o.input && o.input.attrs.value === lab.answer ? " data-correct" : "") + ' data-why="' + escAttr(lab.feedback) + '">' + escText(o.text) + "</li>").join("") +
+      "</ol></div>";
+  }
+  // MAP (Week 5): figure.fde-diagram is a hand-drawn SVG, which is not carried over: its caption stays, with a pointer
+  if (tag === "figure" && has(n, "fde-diagram")) {
+    const cap = first(n, (x) => x.tag === "figcaption");
+    return '<p class="slot-note">' + (cap ? kids(cap, ctx).trim() + " " : "") + 'The drawn figure is on <a href="' + ctx.current + '">the current lesson</a>.</p>';
+  }
   // MAP: div.core-practice (Week 4 on) is a static "pick, then reveal" check: its fieldset becomes the question and a
   // list of the choices (the inputs are dropped), and its details the reveal
   if (has(n, "core-practice")) {
@@ -249,6 +269,8 @@ function runData(src, name, html) {
   return JSON.parse(JSON.stringify(ctx.window[name]));
 }
 
+/* opts (optional): data a week keeps in its own script rather than in the page, as Week 5 does
+   (assets/js/curriculum-week5.js): { quiz, diagrams, lab: { answer, feedback } }, and depthSteps (see below) */
 /* opts.optionalDepth: steps inside a <details class="deep" data-core="optional"> wrapper are optional depth, as the
    current lesson shows them (Week 3 on; Weeks 1 and 2 keep their pages as built). */
 function readLesson(html, from, current, opts) {
@@ -256,7 +278,7 @@ function readLesson(html, from, current, opts) {
   const root = parse(html);
   const modals = {};
   for (const m of all(root, (x) => has(x, "modal-overlay") && x.attrs.id)) modals[m.attrs.id] = m;
-  const ctx = { from, modals, current };
+  const ctx = { from, modals, current, lab: opts.lab || null };
   const main = first(root, (x) => x.tag === "main") || root;
   const lede = first(main, (x) => has(x, "lede"));
   const h1 = lede && first(lede, (x) => x.tag === "h1");
@@ -283,6 +305,18 @@ function readLesson(html, from, current, opts) {
       } else if (has(c, "w1-core-brief")) {
         const h = first(c, (x) => x.tag === "h2");
         seq.push({ kind: "brief", h: h ? clean(h.children, ctx) : "", html: clean(c.children.filter((x) => x !== h), ctx) });
+      } else if (has(c, "lesson-activity-host") || c.tag === "figure" && has(c, "fde-diagram")) {
+        // a practice or figure between two steps belongs to the step before it
+        const last = seq.filter((x) => x.kind === "step").pop();
+        if (last) last.html += clean([c], ctx);
+      } else if (opts.depthSteps && c.tag === "details" && has(c, "deep") && c.attrs["data-step"] === undefined && seq.some((x) => x.kind === "step")) {
+        // opts.depthSteps (Week 5): optional depth blocks after the steps, outside any step, each become a "Go deeper"
+        // step on the last part. Off by default, so earlier weeks' pages stay as they were built.
+        const last = seq.filter((x) => x.kind === "step").pop();
+        const sum = c.children.find((x) => x.tag === "summary");
+        seq.push({ kind: "step", part: last.part, step: last.step, optional: true, extra: false, tag: "",
+          h: sum ? SUMMARY_TRIM(clean(sum.children, ctx)).replace(/\s*·\s*optional depth\s*$/i, "") : "Go deeper",
+          html: clean(c.children.filter((x) => x !== sum), ctx) });
       } else if (has(c, "step") && c.attrs["data-step"] !== undefined) {
         const sum = c.tag === "details" ? c.children.find((x) => x.tag === "summary") : null;
         const tagEl = first(c, (x) => has(x, "tag"));
@@ -311,15 +345,22 @@ function readLesson(html, from, current, opts) {
   // Week 2 on: the project's step for the day (aside.project-progress) and the milestone close (section.project-closure)
   const prog = first(main, (x) => has(x, "project-progress"));
   const progB = prog && first(prog, (x) => x.tag === "b");
-  const progress = prog ? { label: progB ? textOf(progB).replace(/\s+/g, " ").trim() : "Project progress",
+  let progress = prog ? { label: progB ? textOf(progB).replace(/\s+/g, " ").trim() : "Project progress",
     html: clean(prog.children.filter((x) => x !== progB), ctx) } : null;
+  // Week 5: the project line is p.project-context in the lede, led by a <strong>
+  const pctx = !prog && lede && first(lede, (x) => has(x, "project-context"));
+  if (pctx) {
+    const lead = first(pctx, (x) => x.tag === "strong" || x.tag === "b");
+    progress = { label: lead ? textOf(lead).replace(/\s+/g, " ").replace(/\.\s*$/, "").trim() : "Project",
+      html: "<p>" + clean(pctx.children.filter((x) => x !== lead), ctx) + "</p>" };
+  }
   const closures = all(main, (x) => has(x, "project-closure")).map((c) => {
     const h = first(c, (x) => x.tag === "h2");
     return { h: h ? clean(h.children, ctx) : "Milestone", html: clean(c.children.filter((x) => x !== h), ctx) };
   });
 
   let diagrams = runData(html, "DIAGRAMS", html);
-  if (!diagrams) { const one = runData(html, "DIAGRAM", html); diagrams = one ? [one] : []; }
+  if (!diagrams) { const one = runData(html, "DIAGRAM", html); diagrams = one ? [one] : (opts.diagrams || []); }
   return {
     title: h1 ? textOf(h1).replace(/\s+/g, " ").trim() : "",
     subtitle: metaSpans[1] ? textOf(metaSpans[1]).trim() : "",
@@ -329,7 +370,7 @@ function readLesson(html, from, current, opts) {
     goals: listItems((x) => has(x, "goals-list")),
     deliverable: listItems((x) => has(x, "deliv-list")),
     deepDives, progress, closures,
-    quiz: runData(html, "QUIZ", html),
+    quiz: runData(html, "QUIZ", html) || opts.quiz || null,
     diagrams: diagrams.filter((d) => !/check your understanding/i.test(d.title || "")),
   };
 }
