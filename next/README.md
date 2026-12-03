@@ -25,6 +25,10 @@ This folder holds the redesigned FDE program site while it is built one pull req
 - `context/w01d1.md`: what Ask knows about the day.
 - `dayvideo.js`, `tools/video.part.html`, `tools/transcripts/`, `media/`: the day's video player, transcript and poster. Videos are hosted outside git; a day's player is only built in when `tools/media.json` names its file, and until then the page shows a placeholder.
 
+## Content check
+
+`node next/tools/content-check.cjs` reports, for every lesson page, whether its words fit the new design: required chapters short enough to read in full on one cloud, paragraphs of 90 words at most, deep dives short and under the chapter they extend, no placeholder notes, no words that assume one layout ("on the right", "the sidebar"). Run it after building the pages. A day with a rewrite note, `next/tools/rewritten/<day>.md`, fails `tests/next-content.test.cjs` on any error; the note is added in the pull request that rewrites the day and says what each chapter became and what moved where.
+
 ## Rollout order
 
 1. Shell and tokens (this folder as it stands).

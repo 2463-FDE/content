@@ -73,11 +73,10 @@ function stepBody(inner) {
   const h2 = (t.match(/<h2[^>]*>([\s\S]*?)<\/h2>/) || [])[1] || "";
   const parts = [...t.matchAll(/<(p|ol|ul)\b[^>]*>[\s\S]*?<\/\1>|<div class="ix-(?:temp|spot)"[\s\S]*?<\/div>/g)]
     .map((x) => x[1] ? oneLine(x[0]).replace(/^<(p|ol|ul)\b[^>]*>/, "<$1>") : x[0]);
-  // A sentence that ends in a colon introduced a demo. Where that demo is the live call (it needs the signed-in
-  // backend, which the new site doesn't have yet), point to the current lesson instead of leaving the colon hanging.
-  const out = parts.map((h, i) => /:<\/p>$/.test(h) && !/^<div class="ix-/.test(parts[i + 1] || "")
-    ? h + '<p class="slot-note">The live try-it for this step, which runs a real call once you are signed in, is coming to this page.</p>'
-    : h);
+  // The live call (div.ix-run) needs the signed-in backend the new site doesn't have yet, so it is left out with no
+  // placeholder note (Charles, Dec 3). next/tools/content-check.cjs flags a sentence that ends in a colon with nothing
+  // after it, so the text never points at something that isn't there.
+  const out = parts;
   return { tag: oneLine(tag).trim(), h2: oneLine(h2).trim(), html: out.join("") };
 }
 
