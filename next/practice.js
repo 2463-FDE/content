@@ -414,13 +414,16 @@
       interview: { steps: ["Customize", "Questions", "Scoring", "Results"], at: { lobby: 0, question: 1, scoring: 2, results: 3 } },
       design: { steps: ["Track", "Scope and design", "Explain", "Adapt", "Results"], at: { track: 0, design: 1, explain: 2, reviewing: 3, adapt: 3, dresults: 4 } }
     };
-    var iv = { week: 1, days: [], cum: false, count: 10, answers: [], qi: 0 };
+    var iv = { week: 1, days: [], cum: false, count: 10, qi: 0, qs: [], recs: [], id: null, queue: null, done: null };
     var sd = { track: null, start: 0, end: 0, asks: [], explain: "", follow: "" };
     var timers = [];
     function clearTimers() { timers.forEach(function (t) { clearInterval(t); clearTimeout(t); }); timers = []; }
     function screen(name) { return $('[data-screen="' + name + '"]', root); }
+    var curRec = null;
     function show(name) {
       clearTimers();
+      if (curRec) { try { curRec.stop(); } catch (e) { /* already stopped */ } curRec = null; }
+      hush();
       var el = screen(name);
       if (RENDER[name]) RENDER[name](el);
       $$(".iv-screen", root).forEach(function (s) { s.hidden = s !== el; });
@@ -445,52 +448,118 @@
     function scopeMin() { return iv.days.length ? 2 : 10; }
     function est(n) { var m = n * 3 + 15; return m >= 60 ? Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : "") : m + " min"; }
 
-    /* an answer box: Record (a real countdown, no microphone) or Type instead, then review and submit */
+    /* an answer box: Record (speech to text in this browser, with a real countdown) or Type instead, then
+       review the transcript and submit. onSubmit gets the text and the delivery numbers the judge reads. */
+    var STT = window.STT || null, MAXC = 2200;
+    function words(s) { s = String(s || "").trim(); return s ? s.split(/\s+/).length : 0; }
+    function fillers(s) {
+      s = " " + String(s || "").toLowerCase() + " ";
+      var n = 0;
+      ["um", "uh", "uhh", "er", "erm", "ah", "like", "you know", "kind of", "sort of", "i mean"].forEach(function (w) {
+        var re = new RegExp("(^|[^a-z])" + w.replace(/ /g, "\\s+") + "(?=[^a-z]|$)", "g");
+        while (re.exec(s)) n++;
+      });
+      return n;
+    }
+    function delivery(text, t0, t1, spoken) {
+      var w = words(text), ms = spoken && t0 && t1 > t0 ? t1 - t0 : null, f = fillers(text);
+      return { durationMs: ms, words: w, wpm: ms ? Math.round(w / (ms / 60000)) : null, fillerCount: f, fillerRate: Math.round(f / Math.max(w, 1) * 1000) / 1000, mode: spoken ? "speech" : "typed" };
+    }
     function answerBox(host, capMs, submitLabel, onSubmit) {
+      var rec = null, t0 = 0, t1 = 0, spoken = false, canSpeak = !!(STT && STT.supported());
       function ready() {
-        host.innerHTML = '<div class="iv-rec"><button type="button" class="btn btn-primary" data-rec>Record</button><button type="button" class="btn btn-quiet" data-type>Type instead</button></div>' +
-          '<p class="pr-hint">Draft: no microphone is used. Record runs the real countdown, then gives you a box to type what you said.</p>';
+        host.innerHTML = '<div class="iv-rec">' + (canSpeak ? '<button type="button" class="btn btn-primary" data-rec>Record</button>' : "") + '<button type="button" class="btn btn-' + (canSpeak ? "quiet" : "primary") + '" data-type>Type instead</button></div>' +
+          '<p class="pr-hint">' + (canSpeak ? "Record turns your speech into text in this browser, for up to " + Math.round(capMs / 60000) + " minutes. You review the text before you submit." : "Speaking your answer needs Chrome or Edge. Type it here instead.") + "</p>";
       }
       function recording() {
-        var t0 = Date.now();
-        host.innerHTML = '<div class="iv-rec"><span class="iv-recdot" aria-hidden="true"></span><span>Recording…</span><span class="iv-clock num" id="iv-clock">' + clockText(capMs) + '</span><button type="button" class="btn btn-primary" data-stop>Stop and review</button></div>';
+        spoken = true; t0 = Date.now(); t1 = 0;
+        host.innerHTML = '<div class="iv-rec"><span class="iv-recdot" aria-hidden="true"></span><span>Recording…</span><span class="iv-clock num" id="iv-clock">' + clockText(capMs) + '</span><button type="button" class="btn btn-primary" data-stop>Stop and review</button></div><p class="pr-hint num" id="iv-wc" aria-live="off">0 words</p>';
+        rec = STT.createRecorder({
+          onUpdate: function (t) { var n = $("#iv-wc", host); if (n) n.textContent = words(t) + " words" + (words(t) > 270 ? ", nearly at the limit" : ""); if (words(t) >= 300) stop(); },
+          onError: function (e) { if (e && e.error !== "no-speech" && e.error !== "aborted") { var r0 = rec; rec = null; curRec = null; try { if (r0) r0.stop(); } catch (x) { /* gone */ } say("Speech capture stopped. Type your answer instead."); spoken = false; review("", "Speech capture isn't working in this browser right now, so type your answer."); } }
+        });
+        curRec = rec; rec.start();
         say("Recording. " + Math.round(capMs / 60000) + " minutes.");
         var t = setInterval(function () {
           var left = capMs - (Date.now() - t0), c = $("#iv-clock", host);
           if (c) c.textContent = clockText(left);
-          if (left <= 0) { clearInterval(t); review(); say("Time is up."); }
+          if (left <= 0) { stop(); say("Time is up."); }
         }, 250);
         timers.push(t);
         $("[data-stop]", host).focus();
       }
-      function review() {
+      function stop() {
+        if (!rec) return;
+        var r = rec; rec = null; curRec = null; t1 = Date.now();
+        try { r.stop(); } catch (e) { /* already stopped */ }
+        var got = r.getTranscript();
+        if (!got) { spoken = false; review("", "Nothing was picked up. Type your answer, or record again."); }
+        else review(got, "");
+      }
+      function review(text, note) {
         clearTimers();
-        host.innerHTML = '<div class="pr-field"><label for="iv-ans">Your answer <span class="pr-hint">' + esc(C.editHint || "") + '. Nothing was transcribed here, so type what you would say.</span></label><textarea id="iv-ans" rows="6"></textarea></div>' +
-          '<p class="iv-row"><button type="button" class="btn btn-primary" data-submit>' + submitLabel + "</button></p>";
-        $("#iv-ans", host).focus();
+        host.innerHTML = '<div class="pr-field"><label for="iv-ans">Your answer <span class="pr-hint">' + esc(note || (spoken ? C.editHint || "" : "Type what you would say")) + '</span></label><textarea id="iv-ans" rows="7" maxlength="' + MAXC + '"></textarea><p class="pr-hint num" id="iv-wc" aria-live="off"></p></div>' +
+          '<p class="iv-row"><button type="button" class="btn btn-primary" data-submit>' + submitLabel + "</button>" + (canSpeak ? '<button type="button" class="btn btn-quiet" data-rec>Record again</button>' : "") + "</p>";
+        var ta = $("#iv-ans", host);
+        ta.value = String(text || "").slice(0, MAXC);
+        function count() { var n = words(ta.value); $("#iv-wc", host).textContent = n + " words" + (n > 245 ? ". " + (C.long || "") : ""); }
+        ta.oninput = count; count(); ta.focus();
       }
       host.onclick = function (e) {
-        if (e.target.closest("[data-rec]")) recording();
-        else if (e.target.closest("[data-type]") || e.target.closest("[data-stop]")) review();
-        else if (e.target.closest("[data-submit]")) onSubmit(($("#iv-ans", host) || {}).value || "");
+        var b = e.target.closest("button"); if (!b || b.disabled) return;
+        if (b.hasAttribute("data-rec")) recording();
+        else if (b.hasAttribute("data-stop")) stop();
+        else if (b.hasAttribute("data-type")) { spoken = false; review("", ""); }
+        else if (b.hasAttribute("data-submit")) {
+          var text = (($("#iv-ans", host) || {}).value || "").trim();
+          if (!text) { say("Write or record an answer first."); $("#iv-ans", host).focus(); return; }
+          b.disabled = true;
+          onSubmit(text, delivery(text, t0, t1, spoken));
+        }
       };
       ready();
     }
 
+    /* the scored interview: questions, judging and the final scores all come from the program, through live.js.
+       The access code goes only in the body of /session and /interview/start; the rest carry the interview's id. */
+    function live() { return window.FDE_LIVE && window.FDE_LIVE.ready() ? window.FDE_LIVE : null; }
+    function slug(w, d) { return "w" + String(w).padStart(2, "0") + "d" + (d + 1); }
+    function judge(r) {
+      var L = live(), body = { interviewId: iv.id, questionId: r.q.id, transcript: r.text, delivery: r.delivery };
+      function once() { return L.post("/judge", body).then(function (x) { if (!x.ok || !x.data || !x.data.ok) throw new Error("judge"); return x.data; }); }
+      return once().catch(function () { return once(); }).then(function (d) { r.fb = d; }, function () { r.fb = null; });
+    }
+    var tts = ls("iv-tts", true);
+    function speak(t) { if (STT && STT.tts) STT.tts.speak(t, tts); }
+    function hush() { if (STT && STT.tts) STT.tts.cancel(); }
+
     var RENDER = {
       lobby: function (el) {
-        var wk = W[iv.week - 1] || { days: [] };
+        var wk = W[iv.week - 1] || { days: [] }, L = live(), code = L ? L.code() : "";
         el.innerHTML = '<h2 id="iv-lobby-h">Customize your interview</h2>' +
+          '<p class="pr-hint" id="iv-sess" role="status"></p>' +
           '<div class="iv-panel"><div class="iv-cols">' +
           '<div class="pr-field"><label for="iv-week">Week</label><select class="pr-input" id="iv-week">' + W.map(function (w) { return '<option value="' + w.w + '"' + (w.w === iv.week ? " selected" : "") + ">Week " + w.w + "</option>"; }).join("") + "</select></div>" +
           '<fieldset class="pr-field iv-fs"><legend class="pr-hint">Days (optional — leave empty for the whole week)</legend><div class="iv-days">' +
           wk.days.map(function (d, i) { return '<button type="button" class="chip" data-day="' + i + '" aria-pressed="' + (iv.days.indexOf(i) >= 0) + '" title="' + esc(d.t) + '">' + (F.WEEKDAYS || ["Mon", "Tue", "Wed", "Thu", "Fri"])[i] + '<span class="vh">: ' + esc(d.t) + "</span></button>"; }).join("") +
           '</div><p class="pr-hint" id="iv-scope"></p></fieldset></div>' +
           '<label class="pr-checkrow"><input type="checkbox" id="iv-cum"' + (iv.cum ? " checked" : "") + "> <span>Cumulative — also draw from prior weeks' material</span></label>" +
+          '<label class="pr-checkrow"><input type="checkbox" id="iv-tts"' + (tts ? " checked" : "") + "> <span>Read each question aloud</span></label>" +
           '<div class="pr-field"><label for="iv-count">Number of questions <b class="num" id="iv-count-v"></b></label><input type="range" class="iv-slider" id="iv-count" min="2" max="20" step="1"></div>' +
           '<p class="iv-est"><span class="pr-hint">Est. time</span><b class="num" id="iv-est"></b><span class="pr-hint">About 3 minutes a question, plus 15 minutes to read your feedback.</span></p></div>' +
           '<div class="iv-panel"><h3>How it works</h3><ol class="iv-how">' + PR.how.map(function (h) { return "<li>" + esc(h) + "</li>"; }).join("") + "</ol></div>" +
-          '<p class="iv-row"><button type="button" class="btn btn-quiet" data-show="arena">Back</button><button type="button" class="btn btn-primary" id="iv-start">Start interview</button></p>';
+          '<p class="iv-row"><button type="button" class="btn btn-quiet" data-show="arena">Back</button><button type="button" class="btn btn-primary" id="iv-start">Start interview</button></p><p class="pr-hint" id="iv-start-msg" role="status"></p>';
+        var sess = $("#iv-sess", el), startBtn = $("#iv-start", el);
+        if (!L) { sess.textContent = "Interviews aren't available right now. Try again later."; startBtn.disabled = true; }
+        else if (!code) { sess.textContent = "Sign in to take a scored interview."; startBtn.disabled = true; }
+        else L.post("/session", { passcode: code }).then(function (r) {
+          var d = r.data || {};
+          if (!r.ok || !d.ok) { if (d.error === "bad_passcode") { sess.textContent = "Your sign-in wasn't recognized. Log out and sign in again."; startBtn.disabled = true; } return; }
+          if (d.practice) { sess.textContent = "Practice account: no daily limit."; return; }
+          var left = d.attemptsRemaining | 0;
+          sess.textContent = (left ? left + " interview" + (left > 1 ? "s" : "") + " left today. " : "No interviews left today. Back tomorrow. ") + (d.weeklyInterviewDone ? "This week's interview is done, so extra runs are all upside." : "You haven't done this week's interview yet.");
+          if (!left) startBtn.disabled = true;
+        }, function () { /* the lobby still works; start reports any problem */ });
         function sync() {
           iv.count = Math.max(scopeMin(), Math.min(20, iv.count));
           var s = $("#iv-count", el); s.value = iv.count;
@@ -501,40 +570,99 @@
         el.onchange = function (e) {
           if (e.target.id === "iv-week") { iv.week = +e.target.value; iv.days = []; RENDER.lobby(el); $("#iv-week", el).focus(); }
           if (e.target.id === "iv-cum") iv.cum = e.target.checked;
+          if (e.target.id === "iv-tts") { tts = e.target.checked; save("iv-tts", tts); if (!tts) hush(); }
         };
         el.oninput = function (e) { if (e.target.id === "iv-count") { iv.count = +e.target.value; sync(); } };
         el.onclick = function (e) {
           var d = e.target.closest("[data-day]");
           if (d) { var i = +d.getAttribute("data-day"), k = iv.days.indexOf(i); if (k >= 0) iv.days.splice(k, 1); else iv.days.push(i); d.setAttribute("aria-pressed", String(k < 0)); sync(); }
-          if (e.target.id === "iv-start") { iv.answers = []; iv.qi = 0; show("question"); }
+          if (e.target.id === "iv-start" && !startBtn.disabled) begin();
         };
+        function begin() {
+          var msg = $("#iv-start-msg", el), sel = iv.days.length ? iv.days.slice().sort() : wk.days.map(function (_, i) { return i; });
+          startBtn.disabled = true; msg.textContent = "Starting…";
+          L.post("/interview/start", { passcode: L.code(), days: sel.map(function (i) { return slug(iv.week, i); }), cumulative: iv.cum, count: iv.count }).then(function (r) {
+            var dd = r.data || {};
+            if (r.ok && dd.ok && dd.questions && dd.questions.length) {
+              iv.id = dd.interviewId; iv.qs = dd.questions; iv.count = dd.questions.length; iv.qi = 0; iv.recs = []; iv.queue = Promise.resolve(); iv.done = null;
+              return show("question");
+            }
+            startBtn.disabled = false;
+            msg.textContent = dd.error === "cap_reached" ? "You've used today's interviews. Back tomorrow." : dd.error === "bad_passcode" ? "Your sign-in wasn't recognized. Log out and sign in again." : "The interview didn't start. Try again in a moment.";
+          }, function () { startBtn.disabled = false; msg.textContent = "The interview didn't start. Check your connection and try again."; });
+        }
         sync();
       },
       question: function (el) {
-        var n = iv.count, i = iv.qi, wk = W[iv.week - 1] || { days: [] };
-        var scope = "Week " + iv.week + (iv.days.length ? ", " + iv.days.slice().sort().map(function (d) { return (F.WEEKDAYS_LONG || [])[d] || ""; }).join(", ") : "") + (iv.cum ? " and earlier weeks" : "");
+        var n = iv.count, i = iv.qi, q = iv.qs[i] || {};
         el.innerHTML = '<h2 id="iv-q-h">Question ' + (i + 1) + " of " + n + "</h2>" +
           '<div class="iv-ticks" aria-hidden="true">' + Array.from({ length: n }, function (_, j) { return "<i" + (j < i ? " data-done" : j === i ? " data-cur" : "") + "></i>"; }).join("") + "</div>" +
-          '<div class="iv-panel"><div class="iv-slot"><b>The question is read aloud here</b><span>The live interview draws it from ' + esc(scope) + (wk.title ? ", " + esc(wk.title) : "") + '. Questions come from the interview service, so this draft has none.</span></div><div id="iv-ans-box"></div></div>';
-        answerBox($("#iv-ans-box", el), 120000, i + 1 < n ? "Submit answer" : "Submit and finish", function (text) {
-          iv.answers.push(text.trim());
+          '<div class="iv-panel"><div class="iv-q">' + (q.topic ? '<span class="chip">' + esc(q.topic) + "</span>" : "") + '<p class="iv-q-t">' + esc(q.prompt || "") + "</p>" +
+          (STT && STT.tts && STT.tts.supported() ? '<button type="button" class="btn btn-quiet btn-sm" id="iv-say">Read it again</button>' : "") + '</div><div id="iv-ans-box"></div></div>';
+        var again = $("#iv-say", el); if (again) again.onclick = function () { STT.tts.speak(q.prompt, true); };
+        speak(q.prompt);
+        answerBox($("#iv-ans-box", el), 120000, i + 1 < n ? "Submit answer" : "Submit and finish", function (text, dl) {
+          hush();
+          var r = { q: q, text: text, delivery: dl, fb: undefined };
+          iv.recs.push(r);
+          iv.queue = iv.queue.then(function () { return judge(r); });
           iv.qi++;
           if (iv.qi < n) { show("question"); say("Answer saved. Question " + (iv.qi + 1) + "."); } else show("scoring");
         });
       },
       scoring: function (el) {
-        el.innerHTML = '<h2 id="iv-s-h">Scoring your interview</h2><p class="iv-lede" role="status">' + esc(C.scoring || "") + "</p>";
-        timers.push(setTimeout(function () { show("results"); }, 1400));
+        el.innerHTML = '<h2 id="iv-s-h">Scoring your interview</h2><p class="iv-lede" role="status" id="iv-s-msg">' + esc(C.scoring || "") + "</p>" +
+          '<p class="pr-hint num" id="iv-s-prog"></p><p class="iv-row" id="iv-s-retry" hidden><button type="button" class="btn btn-primary">Try again</button></p>';
+        var prog = $("#iv-s-prog", el), retry = $("#iv-s-retry", el);
+        var tick = setInterval(function () { var d = iv.recs.filter(function (r) { return r.fb !== undefined; }).length; prog.textContent = d + " of " + iv.recs.length + " answers scored"; }, 300);
+        timers.push(tick);
+        function finish() {
+          retry.hidden = true; $("#iv-s-msg", el).textContent = C.scoring || "";
+          iv.queue.then(function () { return live().post("/interview/finish", { interviewId: iv.id }); }).then(function (r) {
+            if (!r.ok || !r.data || !r.data.ok) throw new Error("finish");
+            iv.done = r.data; show("results");
+          }).catch(function () { $("#iv-s-msg", el).textContent = "Your answers are in, but the final score didn't come back."; retry.hidden = false; $("button", retry).focus(); });
+        }
+        $("button", retry).onclick = finish;
+        finish();
       },
       results: function (el) {
+        var d = iv.done || {}, ov = d.overall || {}, by = {};
+        iv.recs.forEach(function (r) { by[r.q.id] = r; });
+        var pq = (d.perQuestion || []).map(function (p) { var r = by[p.questionId] || {}; return { n: (p.idx | 0) + 1, prompt: p.prompt, topic: p.topic, score: p.score, strengths: p.strengths || [], improvements: p.improvements || [], delivery: p.delivery, answer: r.text || "", model: r.fb && r.fb.modelAnswer }; });
+        function list(t, a) { return a && a.length ? "<h4>" + t + "</h4><ul>" + a.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : ""; }
+        iv.report = pq;
         el.innerHTML = '<h2 id="iv-r-h">Interview complete</h2>' +
-          '<div class="iv-panel"><p class="iv-score"><b>—</b><span class="pr-hint">/100</span></p><p class="pr-hint">On the live site an AI judge scores substance, mindset, and delivery. This draft does not score, so every number stays empty.</p>' +
-          '<div class="iv-dims">' + ["Substance", "Mindset", "Delivery"].map(function (d) { return '<p class="iv-dim"><span>' + d + "</span><b>—</b></p>"; }).join("") + "</div></div>" +
-          '<div class="iv-panel"><h3>Per-question breakdown</h3>' + iv.answers.map(function (a, i) {
-            return '<details class="pr-disc"><summary><span>Question ' + (i + 1) + '</span><span class="pr-hint">' + (a ? a.split(/\s+/).length + " words" : "no answer") + '</span></summary><div class="pr-disc-body"><p>' + (a ? esc(a) : "(no answer captured)") + "</p></div></details>";
+          '<div class="iv-panel"><p class="iv-score"><b class="num">' + (d.interviewScore | 0) + '</b><span class="pr-hint">/100</span>' + (d.personalBestToday ? '<span class="chip">Personal best today</span>' : "") + "</p>" +
+          (ov.summary ? '<p class="iv-sum">' + esc(ov.summary) + "</p>" : "") +
+          '<div class="iv-two">' + "<div>" + list("Top strengths", ov.topStrengths) + "</div><div>" + list("Focus areas", ov.focusAreas) + "</div></div>" +
+          (ov.softSkills ? "<h4>Delivery and soft skills</h4><p>" + esc(ov.softSkills) + "</p>" : "") + "</div>" +
+          '<div class="iv-panel"><h3>Per-question breakdown</h3>' + pq.map(function (p) {
+            return '<details class="pr-disc"><summary><span>Question ' + p.n + (p.topic ? ", " + esc(p.topic) : "") + '</span><b class="num">' + (p.score | 0) + '</b></summary><div class="pr-disc-body">' +
+              '<p class="pr-hint">' + esc(p.prompt || "") + "</p><h4>Your answer</h4><p>" + (p.answer ? esc(p.answer) : '<span class="pr-hint">(no answer captured)</span>') + "</p>" +
+              list("Strengths", p.strengths) + list("Improve", p.improvements) + (p.delivery ? "<h4>Delivery</h4><p>" + esc(p.delivery) + "</p>" : "") +
+              (p.model ? "<h4>A strong answer</h4><p>" + esc(p.model) + "</p>" : "") + "</div></details>";
           }).join("") + "</div>" +
-          '<p class="pr-hint iv-gap">' + esc(C.notSaved || "") + "</p>" +
-          '<p class="iv-row"><button type="button" class="btn btn-primary" data-show="arena">Back to the arena</button></p>';
+          '<p class="pr-hint iv-gap">' + esc(C.notSaved || "") + " Download it before you leave this page.</p>" +
+          '<p class="iv-row"><button type="button" class="btn btn-primary" id="iv-dl">Download my feedback</button><button type="button" class="btn btn-quiet" data-show="arena">Back to the arena</button></p>';
+        $("#iv-dl", el).onclick = function () {
+          var lines = ["AI interview feedback", "Score: " + (d.interviewScore | 0) + "/100", ""];
+          if (ov.summary) lines.push(ov.summary, "");
+          (ov.topStrengths || []).forEach(function (x) { lines.push("+ " + x); });
+          (ov.focusAreas || []).forEach(function (x) { lines.push("- " + x); });
+          if (ov.softSkills) lines.push("", "Delivery: " + ov.softSkills);
+          pq.forEach(function (p) {
+            lines.push("", "Question " + p.n + " (" + (p.score | 0) + "/100): " + (p.prompt || ""), "Your answer: " + (p.answer || "(none)"));
+            p.strengths.forEach(function (x) { lines.push("+ " + x); });
+            p.improvements.forEach(function (x) { lines.push("- " + x); });
+            if (p.delivery) lines.push("Delivery: " + p.delivery);
+          });
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/plain" }));
+          a.download = "ai-interview-feedback.txt";
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+        };
       },
       design: function (el) {
         var ph = PR.phases.slice(0, 3);
