@@ -30,5 +30,9 @@ window.PAGES = [
   { file: "w02d5.html", group: "Curriculum", title: "Week 2, Day 5: The RAG eval harness, end to end", need: "required",
     when: "Week 2, Friday", purpose: "Wire the pipeline end to end and prove a change helped with a harness run." },
   { file: "delivery-track.html", group: "Delivery", title: "Delivery track", need: "required",
-    when: "Every week", purpose: "The delivery skills, week by week: steering meetings, blockers, estimates and the weekly loop." }
+    when: "Every week", purpose: "The delivery skills, week by week: steering meetings, blockers, estimates and the weekly loop." },
+  { file: "alt-research-example.html", group: "Delivery", title: "Alternative research, worked example", need: "",
+    when: "", purpose: "A full worked example of an alternative-research brief: the shape and depth expected before you write your own." },
+  { file: "system-design.html", group: "Interview prep", title: "System design challenge", need: "required",
+    when: "Weekly, released Tuesday", purpose: "One system-design challenge a week, tied to the curriculum, defended in the AI interview." }
 ];
