@@ -31,7 +31,7 @@ test("Coding prep writes every problem into the page, each with a new-tab LeetCo
 });
 
 test("preview pages say so and send learners to the live feature until it is connected here", () => {
-  for (const [f, live] of [["ai-interview.html", "../gauntlet.html"], ["coding-prep.html", "../coding-prep.html"]]) {
+  for (const [f, live] of [["ai-interview.html", "../gauntlet.html"], ["coding-prep.html", "../coding-prep.html"], ["survey.html", "../weeks/w01/survey.html"]]) {
     const html = read(f);
     assert.match(html, new RegExp('<p class="sim-banner"><span>[^<]*preview[^<]*</span><a class="btn btn-primary" href="' + live.replace(/\./g, "\\.") + '">'), f);
   }

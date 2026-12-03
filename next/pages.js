@@ -66,5 +66,7 @@ window.PAGES = [
   { file: "ai-interview.html", group: "Interview prep", title: "AI interview", need: "",
     when: "Weekly", purpose: "Spoken interview practice and system design reps, scored by AI critics." },
   { file: "coding-prep.html", group: "Interview prep", title: "Coding challenge prep", need: "",
-    when: "", purpose: "Tiered modules to clear the coding-screen bar: read, watch, solve the essentials, then the reps." }
+    when: "", purpose: "Tiered modules to clear the coding-screen bar: read, watch, solve the essentials, then the reps." },
+  { file: "survey.html", group: "Think and reflect", title: "Weekly survey", need: "",
+    when: "Weekly", purpose: "Two minutes on how the week went: time, difficulty and confidence per topic, plus the week as a whole." }
 ];
