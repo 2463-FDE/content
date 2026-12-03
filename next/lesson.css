@@ -818,3 +818,13 @@ body[data-sheet-open] .dv-fab { opacity: 0; pointer-events: none; }
 .ring-n { display: flex; align-items: center; justify-content: center; }
 .ring-n small { margin-left: 1px; }
 .ring-fg[stroke-dasharray^="0.0 "] { display: none; }
+
+/* ---------- Notes is the day's home (Charles, Dec 3, 5:36 PM) ----------
+   Goals, the deliverable and Finish (the day summary with Dictate, or Mark done) sit in the Notes panel; the last
+   chapter keeps the checks, notes and sources. Without JavaScript, and in print, the chapter still lists goals and deliverable. */
+.notes-finish { margin: 24px 0; padding-top: 16px; border-top: 1px solid var(--hairline); }
+.notes-finish .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.notes-finish .lsum .panel-h3 { display: none; }   /* "Finish Day N" already heads it */
+html.js .finish-grid.nojs-only { display: none; }
+/* Mindset Atlas pointers in a chapter sit side by side and wrap when there is no room (Charles, Dec 3, 5:36 PM). */
+.step .atlas-link { display: inline-block; vertical-align: top; margin-right: 12px; }
