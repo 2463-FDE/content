@@ -1,0 +1,143 @@
+/* privacy-notice.js — first-login privacy notice for learners.
+ *
+ * auth.js loads this for signed-in learners only. It asks the Worker whether the
+ * learner has accepted the current notice (GET /auth/privacy). If not, it shows the
+ * notice once; ticking the box and pressing Continue records the version and time
+ * on the learner's profile (POST /auth/privacy/ack), where trainers can see it.
+ *
+ * NOTICE_VERSION must match PRIVACY_NOTICE_VERSION in fde-backend. Bump both, and
+ * privacy.html, whenever the wording changes, so every learner sees it again.
+ *
+ * It never blocks learning on a failure: if the Worker doesn't have the route yet
+ * or can't be reached, the page carries on and the learner is asked next time.
+ */
+(function () {
+  "use strict";
+
+  var NOTICE_VERSION = "2026-12-03";
+  var OK_KEY = "fde_privacy_ok";
+  var RUN = (window.FDE_RUN_URL || "https://fde-backend.jestercharles.workers.dev").replace(/\/$/, "");
+  var BASE = document.currentScript && document.currentScript.src
+    ? new URL("../../", document.currentScript.src).href
+    : "";
+
+  var ITEMS = [
+    ["What we keep", "your name and access code, your progress, check and quiz answers, surveys, daily summaries, interview and system design results, and what you type or say to the site's assistants and client leads."],
+    ["How long", "live chat sessions expire within 6 to 48 hours, and finished design reports after 30 days. Your progress, daily summaries, scores and trainer reports stay until the program deletes them."],
+    ["Who sees it", "you, your trainers and the program owner. Client leads and other learners don't see your interview or design results."],
+    ["AI providers", "your messages go to Anthropic's Claude API to get a reply, and each call is logged in Langfuse, with your first name, so trainers can review and fix problems. The FDE program doesn't use your data to train AI models, and Anthropic doesn't train on API data."],
+    ["Your code", "your fork lives in the program's GitHub organization and is public. Code reviews on your pull requests run with OpenAI Codex."],
+    ["Voice answers", "speaking an answer uses your browser's speech recognition. In Chrome, that sends the audio to Google."],
+    ["Your browser", "the site keeps your sign-in and progress in your browser's local storage. It sets no cookies and runs no ads or analytics."],
+    ["Please don't share", "passwords, keys, real client or company data, or personal details about anyone, in chats or in your repo."],
+    ["Questions or deletion", "ask your trainer."]
+  ];
+
+  function remembered() { try { return localStorage.getItem(OK_KEY) === NOTICE_VERSION; } catch (e) { return false; } }
+  function remember() { try { localStorage.setItem(OK_KEY, NOTICE_VERSION); } catch (e) {} }
+
+  async function request(path, opts) {
+    var token = window.FDE_ensureSession ? await window.FDE_ensureSession() : "";
+    if (!token) return null;
+    var headers = { authorization: "Bearer " + token };
+    if (opts && opts.body) headers["content-type"] = "application/json";
+    var r = await fetch(RUN + path, Object.assign({ headers: headers }, opts || {}));
+    var data = null;
+    try { data = await r.json(); } catch (e) { data = null; }
+    return { status: r.status, data: data };
+  }
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function show() {
+    var o = el("div", "login-overlay privacy-overlay");
+    o.setAttribute("role", "dialog");
+    o.setAttribute("aria-modal", "true");
+    o.setAttribute("aria-labelledby", "privacy-title");
+    var card = el("div", "login-card privacy-card");
+    var h = el("h2", null, "How the FDE program uses your data");
+    h.id = "privacy-title";
+    var intro = el("p", null, "Please read this once before you start.");
+    var list = el("ul", "privacy-list");
+    ITEMS.forEach(function (it) {
+      var li = el("li");
+      li.appendChild(el("b", null, it[0] + ": "));
+      li.appendChild(document.createTextNode(it[1]));
+      list.appendChild(li);
+    });
+    var more = el("p", "privacy-more");
+    var a = el("a", null, "Open this notice on its own page");
+    a.href = BASE + "privacy.html";
+    a.target = "_blank";
+    a.rel = "noopener";
+    more.appendChild(a);
+    var row = el("label", "privacy-check");
+    var box = document.createElement("input");
+    box.type = "checkbox";
+    box.id = "privacy-ok";
+    row.appendChild(box);
+    row.appendChild(document.createTextNode(" I've read this."));
+    var go = el("button", "btn lc-go", "Continue");
+    go.type = "button";
+    go.disabled = true;
+    var err = el("div", "lc-err");
+    err.setAttribute("role", "status");
+    err.setAttribute("aria-live", "polite");
+    card.append(h, intro, list, more, row, go, err);
+    o.appendChild(card);
+    document.body.appendChild(o);
+
+    var hidden = [];
+    Array.from(document.body.children).forEach(function (node) {
+      if (node === o || node.tagName === "SCRIPT" || node.inert) return;
+      node.inert = true;
+      node.setAttribute("aria-hidden", "true");
+      hidden.push(node);
+    });
+    function close() {
+      hidden.forEach(function (node) { node.inert = false; node.removeAttribute("aria-hidden"); });
+      o.remove();
+    }
+
+    box.addEventListener("change", function () { go.disabled = !box.checked; });
+    go.addEventListener("click", async function () {
+      go.disabled = true; err.textContent = "";
+      try {
+        var r = await request("/auth/privacy/ack", { method: "POST", body: JSON.stringify({ version: NOTICE_VERSION }) });
+        if (r && r.status === 200 && r.data && r.data.ok) { remember(); close(); return; }
+        if (r && r.status === 409) { err.textContent = "This notice was just updated. Reload the page to read the new version."; return; }
+        err.textContent = "That didn't save. Check your connection and press Continue again.";
+      } catch (e) {
+        err.textContent = "That didn't save. Check your connection and press Continue again.";
+      }
+      go.disabled = !box.checked;
+    });
+    o.addEventListener("keydown", function (e) {
+      if (e.key !== "Tab") return;
+      var focusable = Array.from(o.querySelectorAll("a, input, button")).filter(function (n) { return !n.disabled; });
+      if (!focusable.length) return;
+      var first = focusable[0], last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+    setTimeout(function () { box.focus(); }, 50);
+  }
+
+  async function check() {
+    if (remembered()) return;
+    try {
+      var r = await request("/auth/privacy");
+      if (!r || r.status !== 200 || !r.data || !r.data.ok) return; // route not live yet, or no session
+      if (!r.data.needed) { remember(); return; }
+      if (r.data.version && r.data.version !== NOTICE_VERSION) return; // stale page; next load picks up the new text
+      show();
+    } catch (e) { /* never block learning on a failure */ }
+  }
+
+  window.FDEPrivacyNotice = { version: NOTICE_VERSION, items: ITEMS, check: check };
+})();

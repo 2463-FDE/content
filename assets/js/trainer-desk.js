@@ -67,6 +67,16 @@
     if (gap < 0) return { k: "ahead", w: "Ahead by " + (-gap), tone: "healthy" };
     return { k: "on", w: "On pace", tone: "healthy" };
   }
+  // Learner's privacy notice acceptance, from the overview's privacyAck/privacyCurrent.
+  function privacyWord(l) {
+    if (l.role !== "learner") return "Not asked";
+    var a = l.privacyAck;
+    if (!a || !a.at) return "Not yet";
+    var when = new Date(a.at);
+    var day = isNaN(when) ? "" : when.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    return (l.privacyCurrent === false ? "Older version, accepted " : "Accepted ") + day;
+  }
+
   function lastWord(s) {
     if (!s) return "No activity yet";
     var n = Math.round((parse(S.today) - parse(s)) / 864e5);
@@ -211,7 +221,8 @@
       '<dl class="dk-facts"><div><dt>Furthest day</dt><dd>' + (l.furthestDay ? esc(dayName(l.furthestDay)) : "None yet") + "</dd></div>" +
       "<div><dt>Last active</dt><dd>" + esc(lastWord(l.lastActive)) + "</dd></div>" +
       "<div><dt>Days finished</dt><dd>" + (l.daysCompleted == null ? "n/a" : esc(l.daysCompleted)) + "</dd></div>" +
-      "<div><dt>This week’s mock interview</dt><dd>" + (l.weeklyInterviewDone ? "Done" : "Not yet") + "</dd></div></dl>" +
+      "<div><dt>This week’s mock interview</dt><dd>" + (l.weeklyInterviewDone ? "Done" : "Not yet") + "</dd></div>" +
+      "<div><dt>Privacy notice</dt><dd>" + esc(privacyWord(l)) + "</dd></div></dl>" +
       '<h3 class="dk-h3">Best scores</h3><dl class="dk-facts"><div><dt>Mock interview</dt><dd>' + score(l.interviewBest) + "</dd></div><div><dt>Pair work</dt><dd>" + score(l.collabBest) +
       "</dd></div><div><dt>System design</dt><dd>" + score(l.sdBest) + (l.sdMastered ? " · mastered" : "") + "</dd></div></dl>" +
       '<h3 class="dk-h3">Weak spots</h3><p>' + ((l.weakConcepts && l.weakConcepts.length) ? l.weakConcepts.slice(0, 6).map(esc).join(" · ") : '<span class="dk-muted">None open</span>') + "</p>" +
