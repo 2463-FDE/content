@@ -23,7 +23,7 @@ const words = (html) => html.replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolea
 const PROJECT = { phase: "Foundation AI Engineering", project: "Juniper Vale Mutual Loss Desk, solo, Weeks 1 to 5" };
 const WEEK1 = Object.assign({ weekTitle: "Production LLM Engineering on Bedrock & Claude Code" }, PROJECT);
 const WEEK2 = Object.assign({ weekTitle: "RAG & Knowledge Retrieval", rag: true }, PROJECT);
-const WEEK3 = Object.assign({ weekTitle: "Single-Agent Design & Memory" }, PROJECT);
+const WEEK3 = Object.assign({ weekTitle: "Single-Agent Design & Memory" }, PROJECT, { phase: "Agentic Systems" });
 /* Week 2 shares one flow, the RAG pipeline the Week 2 videos play; each day opens on its own run. */
 const RAG_BOARD = (start) => [{ spec: "w02-rag-pipeline.js", name: "The RAG pipeline", start }];
 /* Week 3 shares one flow too: the Loss Desk's single agent, built up over the week; each day opens on its own run. */
