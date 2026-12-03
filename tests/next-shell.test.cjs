@@ -356,3 +356,11 @@ test("trainers preview locked weeks: the curriculum page links their days and le
   assert.match(ow, /if \(role\(\) === "trainer"\) return;/, "trainers keep links to locked weeks");
   assert.match(hub, /\(open\(w\) \|\| preview\(\)\) && have\[/, "the curriculum page links a locked week's days for trainers");
 });
+
+test("the page leaves room at its end for the floating Ask and video buttons", () => {
+  assert.match(read("ask.css"), /body:has\(\.ask-fab\), body:has\(\.dv-fab\) \{ padding-bottom: calc\(80px/);
+});
+
+test("a disabled button looks disabled", () => {
+  assert.match(read("shell.css"), /\.btn:disabled, \.btn\[aria-disabled="true"\] \{ background: var\(--surface-2\); color: var\(--text-muted\)/);
+});
