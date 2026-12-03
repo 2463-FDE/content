@@ -439,3 +439,11 @@ test("lessons link only inside next/: placeholders say what is coming, and sourc
   assert.match(read("w01d2.html"), /<div class="part-brief"><p class="part-k">Part 2<\/p><h3 class="part-h">/, "Day 2's part brief opens its next chapter");
   assert.match(read("w03d1.html"), /<p class="lede-where"><a href="index\.html#week-3">/, "the day line points at its own week");
 });
+
+test("the hub and client pages send News to the new news page", () => {
+  for (const f of ["index.html", "client-delivery.html", "client-lead.html"]) {
+    const s = read(f);
+    assert.match(s, /<a href="news\.html" data-nav="news">News<\/a>/, f + ": News goes to news.html");
+    assert.doesNotMatch(s, /market-brief\.html/, f + ": no link to the old market brief");
+  }
+});
