@@ -85,6 +85,17 @@
   .rep-sec ul { margin:4px 0 0; padding-left:20px; font-size:15px; line-height:1.5; }
   .rep-empty { color:var(--ink-soft); font-size:14px; }
   .btn.secondary { border-color:var(--line); background:var(--surface); color:var(--ink); }
+  .tr-hold { position:relative; overflow:hidden; font:inherit; font-size:14px; font-weight:600; cursor:pointer; border:1px solid var(--bad-line); background:var(--bad-soft); color:var(--bad-ink); border-radius:10px; padding:9px 16px; touch-action:none; user-select:none; }
+  .tr-hold[disabled] { opacity:.45; cursor:not-allowed; }
+  .tr-hold .fill { position:absolute; inset:0; transform-origin:left; transform:scaleX(0); background:var(--bad-line); opacity:.35; pointer-events:none; }
+  .tr-hold.holding .fill { transform:scaleX(1); transition:transform 10s linear; }
+  .tr-hold span { position:relative; }
+  .tr-phrase { font-family:var(--mono, ui-monospace, monospace); background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:1px 6px; }
+  .tr-snaps { list-style:none; margin:10px 0 0; padding:0; }
+  .tr-snaps li { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:7px 0; border-top:1px solid var(--line); font-size:14px; }
+  .tr-audit { font-size:13px; max-height:320px; overflow:auto; margin-top:10px; }
+  .tr-audit div { padding:5px 0; border-top:1px solid var(--line); }
+  @media (prefers-reduced-motion: reduce) { .tr-hold.holding .fill { transition:none; } }
 </style>
 </head>
 <body>
@@ -134,6 +145,8 @@
   // ---- cohort state (shared across the reports + logins panels) ----
   let COHORTS = [];      // [{slug,label,createdAt}] — registered cohorts
   let OV_LEARNERS = [];  // last-loaded overview rows (each carries a bucketed .cohort)
+  let YOU = { id: "", owner: false, cohorts: [] }; // from /auth/list: owners manage trainers + cohorts
+  let LOGINS = [];       // logins this trainer may manage (each has a stable .id)
 
   // Build <option>s for a cohort <select>. opts: {all} adds "All cohorts" (value
   // __all), {uat} adds a UAT option, {none} adds an empty "none (UAT)" option.
@@ -204,9 +217,9 @@
         '<div class="tr-tabpanel" id="panel-logins" role="tabpanel" aria-labelledby="tab-logins" data-panel="logins" hidden>' +
           '<div class="tr-card">' +
             '<h2>Cohorts</h2>' +
-            '<p class="tr-sub">Add a cohort number first, then assign learners to it — when you generate a code or afterwards. Anyone not assigned to a registered cohort (and non-trainers) is treated as a <b>UAT</b> account.</p>' +
-            '<div class="tr-form">' +
-              '<div class="tr-field"><label for="c-num">Cohort number</label><input id="c-num" type="text" placeholder="e.g. 2463" autocomplete="off" spellcheck="false"></div>' +
+            '<p class="tr-sub">You see and manage learners in your own cohorts only. Anyone not assigned to a registered cohort is a <b>UAT</b> account. Only an owner adds or removes cohorts.</p>' +
+            '<div class="tr-form" data-owner-only hidden>' +
+              '<div class="tr-field"><label for="c-num">Cohort number</label><input id="c-num" type="text" placeholder="e.g. 12" autocomplete="off" spellcheck="false"></div>' +
               '<button class="btn" id="c-go" type="button">Add cohort</button>' +
             '</div>' +
             '<div class="tr-err" id="c-err" role="status" aria-live="polite" aria-atomic="true"></div>' +
@@ -217,7 +230,7 @@
             '<div class="tr-form">' +
               '<div class="tr-field"><label for="f-name">Name</label><input id="f-name" type="text" placeholder="Full name" autocomplete="off" spellcheck="false"></div>' +
               '<div class="tr-field"><label for="f-role">Role</label>' +
-                '<select id="f-role"><option value="learner">learner</option><option value="trainer">trainer</option><option value="practice">practice</option></select>' +
+                '<select id="f-role"><option value="learner">learner</option><option value="practice">practice</option><option value="trainer" data-owner-only hidden>trainer</option></select>' +
               '</div>' +
               '<div class="tr-field"><label for="f-cohort">Cohort</label><select id="f-cohort"></select></div>' +
               '<button class="btn" id="f-go" type="button">Generate code</button>' +
@@ -236,6 +249,48 @@
             '<div id="list-msg" class="tr-msg">Loading…</div>' +
             '<table class="tr-list" id="list-tbl" style="display:none"><thead><tr><th>Name</th><th>Role</th><th>Cohort</th><th>Source</th><th></th></tr></thead><tbody id="list-body"></tbody></table>' +
           '</div>' +
+          '<div class="tr-card">' +
+            '<h2>Revoked logins</h2>' +
+            '<p class="tr-sub">Revoking signs the person out everywhere and stops their code. Nothing is deleted: restore brings the same code and progress back.</p>' +
+            '<div id="rv-msg" class="tr-msg">Nothing revoked.</div>' +
+            '<table class="tr-list" id="rv-tbl" style="display:none"><thead><tr><th>Name</th><th>Role</th><th>Revoked</th><th></th></tr></thead><tbody id="rv-body"></tbody></table>' +
+          '</div>' +
+          '<div class="tr-card">' +
+            '<h2>Roll back reading progress</h2>' +
+            '<p class="tr-sub">Progress is saved once a day. Rolling back one learner keeps a copy of what it replaced, so you can undo it from the same list.</p>' +
+            '<div class="rep-pick">' +
+              '<div class="tr-field rep-learner-field"><label for="sn-who">Learner</label><select id="sn-who"><option value="">Select a learner…</option></select></div>' +
+              '<button class="btn secondary" id="sn-load" type="button">Show saved points</button>' +
+            '</div>' +
+            '<div class="tr-err" id="sn-err" role="status" aria-live="polite"></div>' +
+            '<ul class="tr-snaps" id="sn-list"></ul>' +
+          '</div>' +
+          '<div class="tr-card" data-owner-only hidden>' +
+            '<h2>Owner tools</h2>' +
+            '<h3 style="font-size:15px;margin:6px 0">Trainer cohorts</h3>' +
+            '<p class="tr-sub">A trainer sees only the cohorts ticked here. A trainer with none sees nobody.</p>' +
+            '<div id="tc-list" class="tr-msg">Loading…</div>' +
+            '<h3 style="font-size:15px;margin:18px 0 6px">Whole-cohort changes</h3>' +
+            '<p class="tr-sub">These touch everyone in a cohort, so they need the exact phrase typed and the button held for ten seconds.</p>' +
+            '<div class="tr-form">' +
+              '<div class="tr-field"><label for="bk-action">Change</label><select id="bk-action"><option value="cohort.rollback">Roll back cohort progress</option><option value="cohort.delete">Delete cohort</option></select></div>' +
+              '<div class="tr-field"><label for="bk-cohort">Cohort</label><select id="bk-cohort"></select></div>' +
+              '<div class="tr-field" id="bk-date-f"><label for="bk-date">Back to</label><input id="bk-date" type="date"></div>' +
+              '<button class="btn secondary" id="bk-start" type="button">Continue</button>' +
+            '</div>' +
+            '<div id="bk-step" hidden style="margin-top:12px">' +
+              '<p class="tr-sub" style="margin:0 0 8px">Type <span class="tr-phrase" id="bk-phrase"></span> to confirm.</p>' +
+              '<div class="tr-form">' +
+                '<div class="tr-field"><label for="bk-typed">Phrase</label><input id="bk-typed" type="text" autocomplete="off" spellcheck="false"></div>' +
+                '<button class="tr-hold" id="bk-hold" type="button" disabled><i class="fill"></i><span>Hold for 10 seconds</span></button>' +
+                '<button class="btn secondary" id="bk-cancel" type="button">Cancel</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="tr-err" id="bk-err" role="status" aria-live="polite"></div>' +
+            '<h3 style="font-size:15px;margin:18px 0 6px">Activity log</h3>' +
+            '<button class="btn secondary" id="au-load" type="button">Show recent changes</button>' +
+            '<div class="tr-audit" id="au-list"></div>' +
+          '</div>' +
         '</div>' +
       '</div>';
 
@@ -253,6 +308,14 @@
     document.getElementById("ov-cohort").addEventListener("change", renderOverview);
     document.getElementById("rep-view").addEventListener("click", () => viewReport(document.getElementById("rep-name").value));
     document.getElementById("rep-gen").addEventListener("click", () => genReport(document.getElementById("rep-name").value));
+    document.getElementById("sn-load").addEventListener("click", () => loadSnapshots(document.getElementById("sn-who").value));
+    document.getElementById("bk-action").addEventListener("change", resetBulk);
+    document.getElementById("bk-cohort").addEventListener("change", resetBulk);
+    document.getElementById("bk-start").addEventListener("click", startBulk);
+    document.getElementById("bk-cancel").addEventListener("click", resetBulk);
+    document.getElementById("bk-typed").addEventListener("input", syncHold);
+    bindHold(document.getElementById("bk-hold"), runBulk);
+    document.getElementById("au-load").addEventListener("click", loadAudit);
     // Cohorts load first so the add-login + filter selects are populated before use.
     loadCohorts().then(() => { loadList(); loadOverview(); });
   }
@@ -276,6 +339,8 @@
     if (fc) { const cur = fc.value || ""; fc.innerHTML = cohortOptions(cur, { none: true }); }
     const oc = document.getElementById("ov-cohort");
     if (oc) { const cur = oc.value || "__all"; oc.innerHTML = cohortOptions(cur, { all: true, uat: true }); }
+    const bc = document.getElementById("bk-cohort");
+    if (bc) { const cur = bc.value || ""; bc.innerHTML = cohortOptions(cur, {}); }
     renderCohortList();
   }
 
@@ -286,7 +351,7 @@
     el.innerHTML = COHORTS.map(c =>
       '<span class="tr-pill role" style="margin:0 8px 8px 0;font-size:13px;padding:5px 10px;display:inline-flex;align-items:center;gap:8px">' +
       esc(c.label || c.slug) +
-      '<button class="tr-revoke" data-slug="' + esc(c.slug) + '" style="padding:1px 7px;font-size:12px" title="Remove cohort">✕</button></span>'
+      (YOU.owner ? '<button class="tr-revoke" data-slug="' + esc(c.slug) + '" style="padding:1px 7px;font-size:12px" title="Remove cohort" aria-label="Remove cohort ' + esc(c.label || c.slug) + '">✕</button>' : '') + '</span>'
     ).join("");
     el.querySelectorAll(".tr-revoke[data-slug]").forEach(b =>
       b.addEventListener("click", () => deleteCohort(b.getAttribute("data-slug"))));
@@ -318,23 +383,20 @@
     go.disabled = false;
   }
 
-  async function deleteCohort(slug) {
-    if (!confirm('Remove cohort "' + slug + '"? Learners tagged with it become UAT until reassigned.')) return;
-    try {
-      const r = await fetch(RUN + "/trainer/cohort/delete", { method: "POST", headers: authHeaders(), body: JSON.stringify({ cohort: slug }) });
-      const data = await r.json();
-      if (r.ok && data && data.ok) {
-        // Optimistically drop it (KV list may still return it briefly).
-        COHORTS = COHORTS.filter(c => c.slug !== slug);
-        syncCohortUI(); loadList(); loadOverview();
-      }
-      else alert("Could not remove cohort (" + (data && data.error ? data.error : r.status) + ").");
-    } catch (e) { alert("Roster service is temporarily unavailable. Your changes were not saved. Check your connection and try again."); }
+  // Deleting a cohort touches everyone in it, so it goes through the owner's
+  // typed-phrase + ten-second hold flow in Owner tools.
+  function deleteCohort(slug) {
+    document.getElementById("bk-action").value = "cohort.delete";
+    document.getElementById("bk-cohort").value = slug;
+    resetBulk();
+    const card = document.getElementById("bk-start").closest(".tr-card");
+    card.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById("bk-start").focus({ preventScroll: true });
   }
 
-  async function setLoginCohort(name, cohort) {
+  async function setLoginCohort(id, cohort) {
     try {
-      const r = await fetch(RUN + "/auth/set-cohort", { method: "POST", headers: authHeaders(), body: JSON.stringify({ name, cohort }) });
+      const r = await fetch(RUN + "/auth/set-cohort", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id, cohort }) });
       const data = await r.json();
       if (!(r.ok && data && data.ok)) { alert("Could not set cohort (" + (data && data.error ? data.error : r.status) + ")."); loadList(); return; }
       loadOverview(); // reflect the new bucket in the reports table
@@ -406,8 +468,8 @@
     // Report picker follows the same filter (learners in the shown cohort only).
     const cur = sel.value;
     sel.innerHTML = '<option value="">Select a learner…</option>' +
-      rows.map(l => '<option value="' + esc(l.name) + '">' + esc(l.name) + ' (' + esc(l.cohort) + ')</option>').join("");
-    if (cur && rows.some(l => l.name === cur)) sel.value = cur;
+      rows.map(l => '<option value="' + esc(l.id) + '">' + esc(l.name) + ' (' + esc(l.cohort) + ')</option>').join("");
+    if (cur && rows.some(l => l.id === cur)) sel.value = cur;
   }
 
   function renderReport(rep) {
@@ -423,28 +485,28 @@
       '<div class="rep-sec"><h3>Action items</h3>' + list(rep.actionItems) + '</div>';
   }
 
-  async function viewReport(name) {
+  async function viewReport(id) {
     const err = document.getElementById("rep-err");
     err.textContent = "";
-    if (!name) { err.textContent = "Pick a learner first."; return; }
+    if (!id) { err.textContent = "Pick a learner first."; return; }
     document.getElementById("rep-body").innerHTML = '<p class="rep-empty">Loading…</p>';
     try {
-      const r = await fetch(RUN + "/trainer/report?name=" + encodeURIComponent(name), { headers: authHeaders() });
+      const r = await fetch(RUN + "/trainer/report?id=" + encodeURIComponent(id), { headers: authHeaders() });
       const data = await r.json();
       if (!(r.ok && data && data.ok)) { err.textContent = "Could not load report."; document.getElementById("rep-body").innerHTML = ""; return; }
       renderReport(data.report);
     } catch (e) { err.textContent = "Roster service is temporarily unavailable. Your changes were not saved. Check your connection and try again."; }
   }
 
-  async function genReport(name) {
+  async function genReport(id) {
     const err = document.getElementById("rep-err");
     const btn = document.getElementById("rep-gen");
     err.textContent = "";
-    if (!name) { err.textContent = "Pick a learner first."; return; }
+    if (!id) { err.textContent = "Pick a learner first."; return; }
     btn.disabled = true; const old = btn.textContent; btn.textContent = "Generating…";
     document.getElementById("rep-body").innerHTML = '<p class="rep-empty">Generating report (calls Claude — a few seconds)…</p>';
     try {
-      const r = await fetch(RUN + "/trainer/report/generate", { method: "POST", headers: authHeaders(), body: JSON.stringify({ name }) });
+      const r = await fetch(RUN + "/trainer/report/generate", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id }) });
       const data = await r.json();
       if (!(r.ok && data && data.ok)) { err.textContent = r.status === 403 ? "Trainer session required." : "Could not generate report."; document.getElementById("rep-body").innerHTML = ""; return; }
       renderReport(data.report);
@@ -484,6 +546,19 @@
     go.disabled = false;
   }
 
+  // Owner-only controls stay hidden unless /auth/list says this session is an owner.
+  function applyOwnerUI() {
+    document.querySelectorAll("[data-owner-only]").forEach(el => { el.hidden = !YOU.owner; });
+    const role = document.getElementById("f-role");
+    if (role && !YOU.owner && role.value === "trainer") role.value = "learner";
+    renderCohortList();
+  }
+
+  function cohortSelect(l) {
+    return '<select class="tr-cohort" data-id="' + esc(l.id) + '" aria-label="Cohort for ' + esc(l.name) + '" style="font:inherit;font-size:13px;padding:4px 6px;border:1.5px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)">' +
+      cohortOptions(knownCohort(l.cohort), { none: true }) + '</select>';
+  }
+
   async function loadList() {
     const msg = document.getElementById("list-msg");
     const tbl = document.getElementById("list-tbl");
@@ -492,59 +567,264 @@
       const r = await fetch(RUN + "/auth/list", { headers: authHeaders() });
       const data = await r.json();
       if (!(r.ok && data && data.ok)) { msg.textContent = r.status === 403 ? "Your trainer session has expired. Sign in again to manage logins." : "The roster store could not load logins. Nothing was changed; try again."; return; }
-      const logins = data.logins || [];
-      if (!logins.length) { msg.textContent = "No logins yet."; return; }
-      body.innerHTML = logins.map(l => {
-        const builtin = l.source === "builtin";
-        const reset = builtin ? "" :
-          '<button class="tr-reset" data-name="' + esc(l.name) + '" title="Issue a new code, kill the old">Reset code</button>';
-        const revoke = builtin
-          ? '<button class="tr-revoke" disabled title="Built-in — cannot be revoked here">built-in</button>'
-          : '<button class="tr-revoke" data-name="' + esc(l.name) + '">Revoke</button>';
-        const cohortCell = builtin
-          ? '<span class="ov-na">—</span>'
-          : '<select class="tr-cohort" data-name="' + esc(l.name) + '" style="font:inherit;font-size:13px;padding:4px 6px;border:1.5px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)">' +
-            cohortOptions(knownCohort(l.cohort), { none: true }) + '</select>';
+      YOU = data.you || { id: "", owner: false, cohorts: [] };
+      applyOwnerUI();
+      LOGINS = (data.logins || []).filter(l => l.id);
+      renderRevoked(data.revoked || []);
+      renderSnapshotPicker();
+      if (YOU.owner) renderTrainerCohorts();
+      if (!LOGINS.length) { msg.style.display = ""; tbl.style.display = "none"; msg.textContent = "No logins in your cohorts yet."; return; }
+      body.innerHTML = LOGINS.map(l => {
+        const isTrainer = l.role === "trainer";
+        const actions = (isTrainer && !YOU.owner) || l.id === YOU.id ? '<span class="ov-na">—</span>' :
+          '<button class="tr-reset" data-id="' + esc(l.id) + '" title="Issue a new code; the old one stops working">Reset code</button>' +
+          '<button class="tr-revoke" data-id="' + esc(l.id) + '">Revoke</button>';
+        const cohortCell = isTrainer
+          ? esc((l.cohorts || []).join(", ") || "none")
+          : cohortSelect(l);
         return '<tr><td class="who">' + esc(l.name) + '</td>' +
-          '<td><span class="tr-pill role">' + esc(l.role) + '</span></td>' +
+          '<td><span class="tr-pill role">' + esc(l.role) + (l.owner ? " · owner" : "") + '</span></td>' +
           '<td>' + cohortCell + '</td>' +
-          '<td><span class="tr-pill ' + (builtin ? "builtin" : "role") + '">' + esc(l.source) + '</span></td>' +
-          '<td style="text-align:right">' + reset + revoke + '</td></tr>';
+          '<td><span class="tr-pill role">' + esc(l.source) + '</span></td>' +
+          '<td style="text-align:right">' + actions + '</td></tr>';
       }).join("");
       msg.style.display = "none"; tbl.style.display = "table";
-      body.querySelectorAll(".tr-revoke[data-name]").forEach(b =>
-        b.addEventListener("click", () => revoke(b.getAttribute("data-name"))));
-      body.querySelectorAll(".tr-reset[data-name]").forEach(b =>
-        b.addEventListener("click", () => resetCode(b.getAttribute("data-name"))));
-      body.querySelectorAll(".tr-cohort[data-name]").forEach(s =>
-        s.addEventListener("change", () => setLoginCohort(s.getAttribute("data-name"), s.value)));
+      body.querySelectorAll(".tr-revoke[data-id]").forEach(b =>
+        b.addEventListener("click", () => revoke(b.getAttribute("data-id"))));
+      body.querySelectorAll(".tr-reset[data-id]").forEach(b =>
+        b.addEventListener("click", () => resetCode(b.getAttribute("data-id"))));
+      body.querySelectorAll(".tr-cohort[data-id]").forEach(s =>
+        s.addEventListener("change", () => setLoginCohort(s.getAttribute("data-id"), s.value)));
     } catch (e) {
       msg.textContent = "Roster service is temporarily unavailable. Your changes were not saved. Check your connection and try again.";
     }
   }
 
-  async function revoke(name) {
-    if (!confirm('Revoke ALL logins named "' + name + '"? Their code will stop working immediately.')) return;
+  function nameOf(id) { const l = LOGINS.find(x => x.id === id); return l ? l.name : "this login"; }
+
+  async function revoke(id) {
+    const name = nameOf(id);
+    if (!confirm('Revoke ' + name + '? They are signed out everywhere and their code stops working. You can restore them from "Revoked logins".')) return;
     try {
-      const r = await fetch(RUN + "/auth/revoke", { method: "POST", headers: authHeaders(), body: JSON.stringify({ name }) });
+      const r = await fetch(RUN + "/auth/revoke", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id }) });
       const data = await r.json();
       if (r.ok && data && data.ok) loadList();
       else alert("Could not revoke (" + (data && data.error ? data.error : r.status) + ").");
     } catch (e) { alert("Roster service is temporarily unavailable. Your changes were not saved. Check your connection and try again."); }
   }
 
-  // Forgot/lost code: issue a fresh one (old stops working). Codes are one-way
-  // hashed, so the old code can't be recovered — only reissued.
-  async function resetCode(name) {
-    if (!confirm('Issue a NEW code for "' + name + '" and disable the old one?\n\nTheir interview / system-design history is kept; reading-progress (tied to the code) resets.')) return;
+  function renderRevoked(list) {
+    const msg = document.getElementById("rv-msg"), tbl = document.getElementById("rv-tbl"), body = document.getElementById("rv-body");
+    if (!list.length) { msg.style.display = ""; msg.textContent = "Nothing revoked."; tbl.style.display = "none"; return; }
+    body.innerHTML = list.map(l =>
+      '<tr><td class="who">' + esc(l.name) + '</td><td><span class="tr-pill role">' + esc(l.role) + '</span></td>' +
+      '<td>' + esc((l.revokedAt || "").slice(0, 10)) + '</td>' +
+      '<td style="text-align:right"><button class="tr-reset" data-restore="' + esc(l.id) + '">Restore</button></td></tr>').join("");
+    msg.style.display = "none"; tbl.style.display = "table";
+    body.querySelectorAll("[data-restore]").forEach(b => b.addEventListener("click", () => restore(b.getAttribute("data-restore"), b)));
+  }
+
+  async function restore(id, btn) {
+    btn.disabled = true;
     try {
-      const r = await fetch(RUN + "/auth/reset", { method: "POST", headers: authHeaders(), body: JSON.stringify({ name }) });
+      const r = await fetch(RUN + "/auth/restore", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id }) });
+      const data = await r.json();
+      if (r.ok && data && data.ok) { loadList(); return; }
+      alert("Could not restore (" + (data && data.error ? data.error : r.status) + ").");
+    } catch (e) { alert("Roster service is temporarily unavailable. Nothing was changed. Try again."); }
+    btn.disabled = false;
+  }
+
+  // Forgot/lost code: issue a fresh one (old stops working). Codes are one-way
+  // hashed, so the old code can't be recovered, only reissued. Progress carries over.
+  async function resetCode(id) {
+    const name = nameOf(id);
+    if (!confirm('Issue a new code for ' + name + '? The old code stops working and its sessions end. Their reading progress, interview and system-design history carry over.')) return;
+    try {
+      const r = await fetch(RUN + "/auth/reset", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id }) });
       const data = await r.json();
       if (r.ok && data && data.ok) {
-        window.prompt("New code for " + name + " — copy + share it now (it won't be shown again):", data.code);
+        window.prompt("New code for " + name + ". Copy and share it now; it won't be shown again:", data.code);
         loadList();
       } else alert("Could not reset (" + (data && data.error ? data.error : r.status) + ").");
     } catch (e) { alert("Roster service is temporarily unavailable. Your changes were not saved. Check your connection and try again."); }
+  }
+
+  // ---- per-learner rollback ----
+  function renderSnapshotPicker() {
+    const sel = document.getElementById("sn-who");
+    if (!sel) return;
+    const cur = sel.value;
+    const rows = LOGINS.filter(l => l.role !== "trainer");
+    sel.innerHTML = '<option value="">Select a learner…</option>' +
+      rows.map(l => '<option value="' + esc(l.id) + '">' + esc(l.name) + ' (' + esc(l.bucket || l.cohort || "UAT") + ')</option>').join("");
+    if (cur && rows.some(l => l.id === cur)) sel.value = cur;
+  }
+
+  function snapLabel(sn) {
+    if (sn.kind === "before-rollback") return "Before a rollback on " + esc((sn.at || "").slice(0, 16).replace("T", " ")) + " UTC (undo)";
+    return "End of " + esc(sn.snapshot);
+  }
+
+  async function loadSnapshots(id) {
+    const err = document.getElementById("sn-err"), list = document.getElementById("sn-list");
+    err.textContent = ""; list.innerHTML = "";
+    if (!id) { err.textContent = "Pick a learner first."; return; }
+    try {
+      const r = await fetch(RUN + "/trainer/learner/snapshots?id=" + encodeURIComponent(id), { headers: authHeaders() });
+      const data = await r.json();
+      if (!(r.ok && data && data.ok)) { err.textContent = r.status === 403 ? "That learner isn't in your cohorts." : "Could not load saved points."; return; }
+      if (!data.snapshots.length) { err.textContent = "No saved points yet. One is taken each day the learner has progress."; return; }
+      err.textContent = data.name + " has " + data.daysCompleted + " days done now.";
+      list.innerHTML = data.snapshots.slice().reverse().map(sn =>
+        '<li><span>' + snapLabel(sn) + ' · ' + esc(sn.daysCompleted) + ' days done</span>' +
+        '<button class="tr-reset" data-snap="' + esc(sn.snapshot) + '">Roll back to this</button></li>').join("");
+      list.querySelectorAll("[data-snap]").forEach(b => b.addEventListener("click", () => rollbackLearner(id, b.getAttribute("data-snap"), data.name)));
+    } catch (e) { err.textContent = "Roster service is temporarily unavailable. Try again."; }
+  }
+
+  async function rollbackLearner(id, snapshot, name) {
+    if (!confirm("Roll " + name + "'s reading progress back to this point? What they have now is saved first, so you can undo it from this list.")) return;
+    const err = document.getElementById("sn-err");
+    try {
+      const r = await fetch(RUN + "/trainer/learner/rollback", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id, snapshot }) });
+      const data = await r.json();
+      if (r.ok && data && data.ok) { await loadSnapshots(id); err.textContent = "Rolled back: " + data.from + " → " + data.to + " days done. It shows on their next page load."; loadOverview(); }
+      else err.textContent = "Could not roll back (" + (data && data.error ? data.error : r.status) + ").";
+    } catch (e) { err.textContent = "Roster service is temporarily unavailable. Nothing was changed."; }
+  }
+
+  // ---- owner: trainer cohorts ----
+  function renderTrainerCohorts() {
+    const el = document.getElementById("tc-list");
+    const trainers = LOGINS.filter(l => l.role === "trainer" && !l.owner);
+    if (!trainers.length) { el.textContent = "No other trainers yet."; return; }
+    const slugs = COHORTS.map(c => c.slug).concat(["UAT"]);
+    el.innerHTML = trainers.map(t =>
+      '<fieldset style="border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 8px">' +
+      '<legend style="font-weight:600;padding:0 4px">' + esc(t.name) + '</legend>' +
+      slugs.map(sl => '<label style="margin-right:14px;font-size:14px"><input type="checkbox" data-tc="' + esc(t.id) + '" value="' + esc(sl) + '"' +
+        ((t.cohorts || []).includes(sl) ? " checked" : "") + '> ' + esc(sl) + '</label>').join("") +
+      '</fieldset>').join("");
+    el.querySelectorAll("input[data-tc]").forEach(cb => cb.addEventListener("change", () => saveTrainerCohorts(cb.getAttribute("data-tc"))));
+  }
+
+  async function saveTrainerCohorts(id) {
+    const boxes = Array.from(document.querySelectorAll('input[data-tc="' + CSS.escape(id) + '"]'));
+    const cohorts = boxes.filter(b => b.checked).map(b => b.value);
+    boxes.forEach(b => { b.disabled = true; });
+    try {
+      const r = await fetch(RUN + "/owner/trainer-cohorts", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id, cohorts }) });
+      const data = await r.json();
+      if (!(r.ok && data && data.ok)) alert("Could not save (" + (data && data.error ? data.error : r.status) + ").");
+      const t = LOGINS.find(l => l.id === id); if (t && r.ok) t.cohorts = cohorts;
+    } catch (e) { alert("Roster service is temporarily unavailable. Nothing was changed."); }
+    boxes.forEach(b => { b.disabled = false; });
+  }
+
+  // ---- owner: whole-cohort changes (typed phrase + ten-second hold) ----
+  let BULK = null; // { action, cohort, date, confirmId, phrase, notBefore }
+
+  function resetBulk() {
+    BULK = null;
+    document.getElementById("bk-step").hidden = true;
+    document.getElementById("bk-typed").value = "";
+    document.getElementById("bk-err").textContent = "";
+    document.getElementById("bk-date-f").hidden = document.getElementById("bk-action").value !== "cohort.rollback";
+    syncHold();
+  }
+
+  async function startBulk() {
+    const err = document.getElementById("bk-err");
+    const action = document.getElementById("bk-action").value;
+    const cohort = document.getElementById("bk-cohort").value;
+    const date = document.getElementById("bk-date").value;
+    err.textContent = "";
+    if (!cohort) { err.textContent = "Pick a cohort."; return; }
+    if (action === "cohort.rollback" && !date) { err.textContent = "Pick the date to roll back to."; return; }
+    try {
+      const r = await fetch(RUN + "/owner/confirm", { method: "POST", headers: authHeaders(), body: JSON.stringify({ action, target: cohort }) });
+      const data = await r.json();
+      if (!(r.ok && data && data.ok)) { err.textContent = r.status === 403 ? "Owner session required." : "Could not start (" + (data && data.error ? data.error : r.status) + ")."; return; }
+      BULK = { action, cohort, date, confirmId: data.confirmId, phrase: data.phrase, notBefore: data.notBefore };
+      document.getElementById("bk-phrase").textContent = data.phrase;
+      document.getElementById("bk-step").hidden = false;
+      document.getElementById("bk-typed").focus();
+      syncHold();
+    } catch (e) { err.textContent = "Roster service is temporarily unavailable. Nothing was changed."; }
+  }
+
+  function phraseOk() {
+    const typed = document.getElementById("bk-typed").value.trim().replace(/\s+/g, " ").toLowerCase();
+    return !!BULK && typed === BULK.phrase.toLowerCase();
+  }
+  function syncHold() { document.getElementById("bk-hold").disabled = !phraseOk(); }
+
+  // The button only fires after a continuous ten-second press (pointer, or Space/Enter
+  // held). Letting go early cancels. The server also refuses anything sooner.
+  function bindHold(btn, onDone) {
+    const label = btn.querySelector("span");
+    let timer = null, tick = null;
+    function start(e) {
+      if (btn.disabled || timer) return;
+      if (e && e.type === "keydown" && e.repeat) return;
+      if (e) e.preventDefault();
+      btn.classList.add("holding");
+      const until = Date.now() + 10000;
+      tick = setInterval(() => { label.textContent = "Keep holding… " + Math.max(0, Math.ceil((until - Date.now()) / 1000)) + "s"; }, 200);
+      timer = setTimeout(() => { stop(); onDone(); }, 10000);
+    }
+    function stop() {
+      clearTimeout(timer); clearInterval(tick); timer = null; tick = null;
+      btn.classList.remove("holding"); label.textContent = "Hold for 10 seconds";
+    }
+    btn.addEventListener("pointerdown", start);
+    ["pointerup", "pointerleave", "pointercancel", "blur"].forEach(ev => btn.addEventListener(ev, stop));
+    btn.addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") start(e); });
+    btn.addEventListener("keyup", e => { if (e.key === " " || e.key === "Enter") stop(); });
+    btn.addEventListener("click", e => e.preventDefault());
+  }
+
+  async function runBulk() {
+    const err = document.getElementById("bk-err");
+    if (!phraseOk()) return;
+    const typed = document.getElementById("bk-typed").value;
+    const b = BULK;
+    const path = b.action === "cohort.delete" ? "/trainer/cohort/delete" : "/owner/cohort/rollback";
+    const payload = b.action === "cohort.delete" ? { cohort: b.cohort, confirmId: b.confirmId, typed } : { cohort: b.cohort, date: b.date, confirmId: b.confirmId, typed };
+    try {
+      const r = await fetch(RUN + path, { method: "POST", headers: authHeaders(), body: JSON.stringify(payload) });
+      const data = await r.json();
+      if (r.ok && data && data.ok) {
+        resetBulk();
+        if (b.action === "cohort.delete") {
+          COHORTS = COHORTS.filter(c => c.slug !== b.cohort); syncCohortUI();
+          err.textContent = "Cohort " + b.cohort + " deleted. Its learners now count as UAT; nothing of theirs was removed.";
+        } else {
+          const done = (data.results || []).filter(x => !x.skipped).length;
+          err.textContent = "Rolled back " + done + " of " + (data.results || []).length + " learners in " + b.cohort + ". Each one can be undone from their own saved points.";
+        }
+        loadList(); loadOverview();
+        return;
+      }
+      const why = { confirm_too_soon: "The hold ended too early. Start again.", confirm_phrase_mismatch: "The phrase doesn't match.", confirm_required: "That confirmation expired. Start again." };
+      err.textContent = why[data && data.error] || "Could not finish (" + (data && data.error ? data.error : r.status) + ").";
+      if (data && data.error !== "confirm_phrase_mismatch") resetBulk();
+    } catch (e) { err.textContent = "Roster service is temporarily unavailable. Nothing was changed."; }
+  }
+
+  async function loadAudit() {
+    const el = document.getElementById("au-list");
+    el.textContent = "Loading…";
+    try {
+      const r = await fetch(RUN + "/owner/audit", { headers: authHeaders() });
+      const data = await r.json();
+      if (!(r.ok && data && data.ok)) { el.textContent = "Could not load the log."; return; }
+      if (!data.entries.length) { el.textContent = "No changes logged yet."; return; }
+      el.innerHTML = data.entries.map(e =>
+        '<div><b>' + esc(e.action) + '</b> by ' + esc(e.actorName || e.actorId) + ' · ' + esc((e.at || "").slice(0, 16).replace("T", " ")) + ' UTC' +
+        (e.targetName ? ' · ' + esc(e.targetName) : '') + (e.cohort ? ' · cohort ' + esc(e.cohort) : '') + '</div>').join("");
+    } catch (e) { el.textContent = "Roster service is temporarily unavailable."; }
   }
 
   // auth.js gates login + reloads on success; gate on role once identity exists.

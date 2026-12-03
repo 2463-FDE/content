@@ -19,7 +19,10 @@
   function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
   function appRoot() { return $("#app"); }
 
-  var T = { passcode: null, onExit: null };
+  // T.token is a trainer session token, kept in memory only. Reports show only
+  // learners in the trainer's own cohorts.
+  var T = { token: null, onExit: null };
+  function savedToken() { try { return localStorage.getItem("fde_session") || ""; } catch (e) { return ""; } }
 
   function renderGate() {
     var root = appRoot();
@@ -37,10 +40,14 @@
       var pc = pass.value;
       if (!pc) return;
       btn.disabled = true; btn.textContent = "Checking…";
-      window.API.trainerReport(pc, { limit: 100 })
-        .then(function (data) {
-          if (data && data.ok) { T.passcode = pc; renderReport(data); }
-          else { btn.disabled = false; btn.textContent = "View reports"; window.showToast("Wrong trainer passcode.", "error"); }
+      var fail = function () { btn.disabled = false; btn.textContent = "View reports"; window.showToast("That code isn't a trainer code.", "error"); };
+      window.API.trainerLogin(pc)
+        .then(function (login) {
+          if (!login || !login.ok || login.role !== "trainer" || !login.token) return fail();
+          return window.API.trainerReport(login.token, { limit: 100 }).then(function (data) {
+            if (data && data.ok) { T.token = login.token; pass.value = ""; renderReport(data); }
+            else fail();
+          });
         })
         .catch(function () { btn.disabled = false; btn.textContent = "View reports"; });
     });
@@ -63,7 +70,7 @@
     back.addEventListener("click", function () { if (T.onExit) T.onExit(); });
     var refresh = el("button", { class: "btn", type: "button", text: "↻ Refresh" });
     refresh.addEventListener("click", function () {
-      window.API.trainerReport(T.passcode, { limit: 100 }).then(function (d) { if (d && d.ok) renderReport(d); });
+      window.API.trainerReport(T.token, { limit: 100 }).then(function (d) { if (d && d.ok) renderReport(d); });
     });
 
     // ---- learner summary table ----
@@ -163,7 +170,7 @@
   // report node in a modal with a PDF button.
   function openFullReport(sessionId, btn) {
     if (btn) { btn.disabled = true; btn.textContent = "Loading…"; }
-    window.API.trainerSession(T.passcode, sessionId).then(function (data) {
+    window.API.trainerSession(T.token, sessionId).then(function (data) {
       if (btn) { btn.disabled = false; btn.textContent = "📄 View full report (diagram, explanation, transcript)"; }
       if (!data || !data.ok) { window.showToast("Could not load that report."); return; }
       var r = data.report;
@@ -184,6 +191,14 @@
   }
 
   window.TRAINER = {
-    open: function (onExit) { T.onExit = onExit || null; renderGate(); }
+    open: function (onExit) {
+      T.onExit = onExit || null;
+      // Already signed in on the site as a trainer? Use that session and skip the code box.
+      var tok = savedToken();
+      if (!tok) return renderGate();
+      window.API.trainerReport(tok, { limit: 100 })
+        .then(function (d) { if (d && d.ok) { T.token = tok; renderReport(d); } else renderGate(); })
+        .catch(renderGate);
+    }
   };
 })();

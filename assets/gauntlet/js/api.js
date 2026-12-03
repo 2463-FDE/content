@@ -32,12 +32,14 @@
 
   // Core POST helper. Returns parsed JSON body on any HTTP status (the API uses
   // 401/403 as meaningful bodies), or throws a network/timeout error.
-  function post(path, body) {
+  function post(path, body, token) {
     var url = base() + path;
     var to = timeoutSignal(REQUEST_TIMEOUT_MS);
+    var headers = { "Content-Type": "application/json" };
+    if (token) headers.Authorization = "Bearer " + token;
     return fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: headers,
       body: JSON.stringify(body || {}),
       signal: to.signal
     })
@@ -148,8 +150,12 @@
       throw e;
     });
   }
-  function trainerReport(trainerPasscode, opts) {
-    return post("/trainer/report", Object.assign({ trainerPasscode: trainerPasscode }, opts || {})).catch(function (e) {
+  // Trainer reports need a signed-in trainer session (bearer token), never a passcode.
+  function trainerLogin(code) {
+    return post("/auth/login", { code: code });
+  }
+  function trainerReport(token, opts) {
+    return post("/trainer/report", opts || {}, token).catch(function (e) {
       toast(e.message || "Could not load the trainer report.");
       throw e;
     });
@@ -166,8 +172,8 @@
       throw e;
     });
   }
-  function trainerSession(trainerPasscode, sessionId) {
-    return post("/trainer/session", { trainerPasscode: trainerPasscode, sessionId: sessionId }).catch(function (e) {
+  function trainerSession(token, sessionId) {
+    return post("/trainer/session", { sessionId: sessionId }, token).catch(function (e) {
       toast(e.message || "Could not load that report.");
       throw e;
     });
@@ -218,6 +224,7 @@
     designSnapshot: designSnapshot,
     designSubmit: designSubmit,
     designFollowup: designFollowup,
+    trainerLogin: trainerLogin,
     trainerReport: trainerReport,
     designHistory: designHistory,
     designReport: designReport,

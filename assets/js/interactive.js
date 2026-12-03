@@ -231,7 +231,7 @@
       (function () {
         const idt = window.FDE_getIdentity ? window.FDE_getIdentity() : null;
         const trainee = idt ? idt.code : "anon";
-        fetch(url + "/exec-cache?trainee=" + encodeURIComponent(trainee) + "&id=" + encodeURIComponent(id))
+        fetch(url + "/exec-cache", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ trainee, id }) })
           .then(r => r.ok ? r.json() : null).then(d => {
             if (!d || !d.ok) return;
             Object.assign(cache, d.outputs || {});

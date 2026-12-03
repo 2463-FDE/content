@@ -68,7 +68,12 @@ window.FDE_PROGRESS = (function () {
 
   function sync() {
     var c = code(); if (!c || !WORKER) return;
-    fetch(WORKER + "/uprog?code=" + encodeURIComponent(c))
+    // The code goes in the body, never the URL (URLs end up in logs and history).
+    fetch(WORKER + "/uprog/get", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: c })
+    })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
         if (!d || !d.ok) return;
