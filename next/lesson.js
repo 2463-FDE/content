@@ -644,7 +644,9 @@
     var el = document.getElementById("step-count");
     if (mode === "scroll") { el.textContent = "Reading as one page"; return; }
     if (!currentStep) return;
-    el.textContent = "Step " + (pathSteps.indexOf(currentStep) + 1) + " of " + pathSteps.length;
+    // Numbered like the stepper's dots: the opening section has no dot, so it is not counted.
+    var n = coreIndexFor(currentStep), total = steps.filter(function (s) { return s.hasAttribute("data-core"); }).length;
+    el.textContent = n < 0 ? "Introduction, before step 1 of " + total : "Step " + (n + 1) + " of " + total;
   }
 
   // One-page mode: a reading line a third down the viewport, and a short hold before switching.
