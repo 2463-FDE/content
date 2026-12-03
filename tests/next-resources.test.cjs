@@ -31,7 +31,7 @@ test("Coding prep writes every problem into the page, each with a new-tab LeetCo
 });
 
 test("preview pages say so and send learners to the live feature until it is connected here", () => {
-  for (const [f, live] of [["ai-interview.html", "../gauntlet.html"], ["coding-prep.html", "../coding-prep.html"]]) {
+  for (const [f, live] of [["ai-interview.html", "../gauntlet.html"]]) {
     const html = read(f);
     assert.match(html, new RegExp('<p class="sim-banner"><span>[^<]*preview[^<]*</span><a class="btn btn-primary" href="' + live.replace(/\./g, "\\.") + '">'), f);
   }
@@ -43,7 +43,7 @@ test("live.js is the one way resource pages send, to the program's service and l
   const calls = js.match(/fetch\(([^,)]*)/g) || [];
   assert.deepEqual(calls, ["fetch(RUN + path"], "one fetch, to the service");
   assert.match(js, /if \(PATHS\.indexOf\(path\) < 0\) return Promise\.reject/, "unlisted paths are refused");
-  assert.deepEqual(JSON.parse((js.match(/var PATHS = (\[[^\]]*\]);/) || [])[1]), ["/track"], "listed paths");
+  assert.deepEqual(JSON.parse((js.match(/var PATHS = (\[[^\]]*\]);/) || [])[1]), ["/track", "/coach/brief", "/coach/start", "/coach/message"], "listed paths");
   assert.doesNotMatch(js, /\?code=|[?&]code=/, "the code never goes in the address");
   for (const f of ["live.js", "practice.js"]) assert.doesNotMatch(read(f), /console\./, f + " logs nothing");
   // the resource pages' own scripts send nothing themselves (the top bar and lesson pages have their own checks)
@@ -57,4 +57,15 @@ test("the survey sends the current survey's record through live.js, with no prev
   assert.match(js, /live\.post\("\/track", rec\)/);
   assert.match(js, /id: "survey-w" \+ PR\.week, type: "survey", trainee: trainee, week: PR\.week/, "the record id carries no access code");
   assert.doesNotMatch(js, /"survey-w" \+ PR\.week \+ "-"/, "nothing joins the code onto the id");
+});
+
+test("the coding thinking partner talks to /coach through live.js, with the code only in the body", () => {
+  const html = read("coding-prep.html"), js = read("practice.js");
+  assert.doesNotMatch(html, /sim-banner|\.\.\/coding-prep\.html/, "no banner or old-page link");
+  assert.match(html, /<script src="live\.js"><\/script>\n<script src="practice\.js"><\/script>/);
+  const posts = js.match(/\.post\("[^"]+", \{[^}]*\}/g) || [];
+  assert.deepEqual(posts.map((p) => p.slice(0, p.indexOf(","))).sort(), ['.post("/coach/brief"', '.post("/coach/message"', '.post("/coach/start"'].sort());
+  for (const p of posts.filter((p) => p.includes("/coach/"))) assert.match(p, /\{ (passcode: (who\(\)|code), slug: slug|sessionId: sidFor\(slug\), text: text, code: )/, p);
+  assert.doesNotMatch(js, /save\("[^"]*" \+ (who\(\)|code)|sids\[(who\(\)|code)\]/, "no stored key is built from the access code");
+  assert.doesNotMatch(js, /Preview: the thinking partner/, "the preview note is gone");
 });

@@ -355,6 +355,14 @@ html:not(.js) .pr-pips { display: none; }
 .cd-log li { padding: 10px 14px; border-radius: 16px; font-size: var(--t-small); background: var(--surface-2); max-width: 92%; }
 .cd-log li[data-me] { justify-self: end; background: var(--text); color: var(--bg); }
 .cd-log li small { display: block; margin-top: 4px; font-size: var(--t-label); color: var(--text-muted); }
+.cd-log li[data-sys] { justify-self: center; max-width: 100%; background: transparent; color: var(--text-muted); font-size: var(--t-label); text-align: center; padding: 4px 8px; }
+.cd-log li[data-wait] { color: var(--text-muted); }
+.cd-log li code { font-family: var(--font-mono); font-size: 0.92em; }
+.cd-ask { font-size: var(--t-small); margin-bottom: 10px; }
+.cd-ex { margin: 0 0 8px; padding: 8px 10px; border-radius: var(--r-ctl); background: var(--surface-2); font-family: var(--font-mono); font-size: 12.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cd-cons { padding-left: 18px; margin: 0 0 14px; font-size: var(--t-label); color: var(--text-muted); display: grid; gap: 2px; }
+.cd-cons:empty { display: none; }
+.cd-turns { font-size: var(--t-label); color: var(--text-muted); }
 
 /* ---------- insights ---------- */
 .in-track { margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
