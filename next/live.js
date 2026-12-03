@@ -6,7 +6,7 @@
 (function () {
   "use strict";
   var RUN = String(window.FDE_RUN_URL || "").replace(/\/$/, "");
-  var PATHS = ["/track"];
+  var PATHS = ["/track", "/coach/brief", "/coach/start", "/coach/message"];
 
   function ident() {
     try { return window.FDE_getIdentity ? window.FDE_getIdentity() : JSON.parse(localStorage.getItem("fde_identity") || "null"); } catch (e) { return null; }

@@ -671,17 +671,25 @@
     });
 
     /* the thinking partner, shown the way the lesson's Ask tab is: context chips, a form, an honest note */
-    var sheet, pads = ls("coding-pad", {}), chats = {}, opener = null, curSlug = null, lang = "python";
+    /* The thinking partner talks to the program's /coach/* routes through next/live.js, as the current
+       Coding prep page does: the problem brief and starter come from the service by slug, and each turn
+       sends the learner's words and their scratchpad. The access code goes only in the request body;
+       sessions are kept by the service's own random id. The partner never writes code. */
+    var sheet, pads = ls("coding-pad", {}), chats = ls("coding-chat", {}), sids = ls("coding-sid", {}), briefs = ls("coding-brief", {});
+    var opener = null, curSlug = null, lang = "python", busy = false, capped = false, SID_AGE = 6 * 60 * 60 * 1000;
+    var L = window.FDE_LIVE;
+    function who() { return L && L.ready() ? L.code() : ""; }
     function buildSheet() {
       sheet = document.createElement("dialog");
       sheet.className = "cd-sheet"; sheet.setAttribute("aria-labelledby", "cd-sh-h");
       sheet.innerHTML = '<div class="cd-sheet-in"><div class="cd-sheet-head"><h2 id="cd-sh-h"></h2><span class="cd-diff" id="cd-sh-d"></span><a class="btn btn-outline" id="cd-sh-lc" target="_blank" rel="noopener">Open on LeetCode</a><button type="button" class="btn btn-quiet" data-close>Close</button></div>' +
-        '<div class="cd-sheet-body"><section aria-labelledby="cd-ump-h"><h3 class="pr-h3" id="cd-ump-h">UMPIRE</h3><ol class="cd-ump" id="cd-ump">' + PR.umpire.map(function (u) { return "<li>" + esc(u) + "</li>"; }).join("") + '</ol><p class="cd-rule">' + esc(PR.coachRule || "") + "</p></section>" +
+        '<div class="cd-sheet-body"><section aria-labelledby="cd-task-h"><h3 class="pr-h3" id="cd-task-h">The task</h3><p class="cd-ask" id="cd-ask"></p><div id="cd-ex"></div><ul class="cd-cons" id="cd-cons"></ul>' +
+        '<h3 class="pr-h3" id="cd-ump-h">UMPIRE</h3><ol class="cd-ump" id="cd-ump">' + PR.umpire.map(function (u) { return "<li>" + esc(u) + "</li>"; }).join("") + '</ol><p class="cd-rule">' + esc(PR.coachRule || "") + "</p></section>" +
         '<section class="cd-pad" aria-labelledby="cd-pad-h"><div class="in-prompt-head"><h3 class="pr-h3" id="cd-pad-h">Scratchpad</h3><div class="cd-langs" role="group" aria-label="Language"><button type="button" class="chip" data-lang="python">Python</button><button type="button" class="chip" data-lang="java">Java</button></div></div>' +
         '<label class="sr-only" for="cd-code">Scratchpad code</label><textarea id="cd-code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><p class="pr-hint">' + esc(PR.scratch || "") + "</p></section>" +
-        '<section class="cd-chat" aria-labelledby="cd-chat-h"><h3 class="pr-h3" id="cd-chat-h">Thinking partner</h3><div class="ctx-chips" id="cd-ctx" aria-label="What the partner is using"></div><ul class="cd-log" id="cd-log" aria-live="polite"></ul>' +
-        '<form id="cd-form"><label class="sr-only" for="cd-in">Your thinking</label><textarea class="pr-input" id="cd-in" rows="3" placeholder="' + esc(PR.coachPh || "") + '"></textarea><p class="iv-row iv-row-tight"><button type="submit" class="btn btn-primary">Send</button></p></form>' +
-        '<p class="pr-hint">Preview: the thinking partner isn’t connected here yet, and nothing leaves this page. Each reply is the next UMPIRE step from the checklist; the live partner asks one question per turn and never writes code.</p></section></div></div>';
+        '<section class="cd-chat" aria-labelledby="cd-chat-h"><div class="in-prompt-head"><h3 class="pr-h3" id="cd-chat-h">Thinking partner</h3><span class="cd-turns num" id="cd-turns"></span></div><div class="ctx-chips" id="cd-ctx" aria-label="What the partner is using"></div><ul class="cd-log" id="cd-log" aria-live="polite"></ul>' +
+        '<form id="cd-form"><label class="sr-only" for="cd-in">Your thinking</label><textarea class="pr-input" id="cd-in" rows="3" placeholder="' + esc(PR.coachPh || "") + '"></textarea><p class="iv-row iv-row-tight"><button type="submit" class="btn btn-primary" id="cd-send">Send</button></p></form>' +
+        '<p class="pr-hint" id="cd-foot"></p></section></div></div>';
       document.body.appendChild(sheet);
       sheet.addEventListener("click", function (e) {
         if (e.target === sheet || e.target.closest("[data-close]")) closePartner();
@@ -692,27 +700,90 @@
       $("#cd-in", sheet).addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#cd-form", sheet).requestSubmit(); } });
       $("#cd-form", sheet).addEventListener("submit", function (e) {
         e.preventDefault();
-        var inp = $("#cd-in", sheet), text = inp.value.trim(); if (!text) return;
-        var c = chats[curSlug] = chats[curSlug] || [];
-        c.push({ me: true, t: text });
-        var k = c.filter(function (x) { return x.me; }).length - 1;
-        c.push({ me: false, step: Math.min(k, PR.umpire.length - 1) });
-        inp.value = ""; drawLog();
+        if (busy || capped) return;
+        var inp = $("#cd-in", sheet), text = inp.value.trim(), slug = curSlug; if (!text) return;
+        if (sidFor(slug)) { inp.value = ""; return talk(slug, text); }
+        setBusy(true);
+        start(slug).then(function (ok) { setBusy(false); if (ok && slug === curSlug) { inp.value = ""; talk(slug, text); } });
       });
     }
+    function sidFor(slug) { var x = sids[slug]; return x && Date.now() - x.at < SID_AGE ? x.id : null; }
+    function setSid(slug, id) { if (id) sids[slug] = { id: id, at: Date.now() }; else delete sids[slug]; save("coding-sid", sids); }
+    function add(slug, by, text) {
+      var c = chats[slug] = chats[slug] || [];
+      c.push({ by: by, t: String(text || "") });
+      // notices stay on screen only; the kept transcript is the last 40 turns of the conversation
+      save("coding-chat", Object.keys(chats).reduce(function (o, k) {
+        o[k] = chats[k].filter(function (x) { return x.by !== "sys"; }).slice(-40); return o;
+      }, {}));
+      if (slug === curSlug) drawLog();
+    }
+    function fmt(t) { return esc(t).replace(/`([^`\n]{1,60})`/g, "<code>$1</code>").replace(/\n/g, "<br>"); }
     function syncPad() {
       $$("[data-lang]", sheet).forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang)); });
       $("#cd-code", sheet).value = ((pads[curSlug] || {})[lang]) || "";
     }
     function drawLog() {
-      var c = chats[curSlug] || [], cur = -1;
+      var c = chats[curSlug] || [];
       $("#cd-log", sheet).innerHTML = c.map(function (x) {
-        if (x.me) return "<li data-me>" + esc(x.t) + "</li>";
-        cur = x.step;
-        return "<li>" + esc(PR.umpire[x.step]) + "<small>Next UMPIRE step, from the checklist</small></li>";
-      }).join("");
-      $$("#cd-ump li", sheet).forEach(function (li, i) { li.toggleAttribute("data-cur", i === cur); });
+        if (x.by === "me") return "<li data-me>" + esc(x.t) + "</li>";
+        if (x.by === "sys") return "<li data-sys>" + esc(x.t) + "</li>";
+        return "<li>" + fmt(x.t) + "</li>";
+      }).join("") + (busy ? '<li data-wait><span aria-hidden="true">…</span><span class="vh">The partner is thinking</span></li>' : "");
       var log = $("#cd-log", sheet); log.scrollTop = log.scrollHeight;
+    }
+    function drawBrief(slug, note) {
+      var b = briefs[slug], ask = $("#cd-ask", sheet);
+      $("#cd-ex", sheet).innerHTML = ""; $("#cd-cons", sheet).innerHTML = "";
+      if (!b) { ask.textContent = note || "Open it on LeetCode with the link above to read the problem."; return; }
+      if (b.known === false) { ask.textContent = "This one isn't in the problem bank yet. Open it on LeetCode and tell the partner what it asks in your own words, which is the Understand step anyway."; return; }
+      ask.textContent = b.ask || "";
+      $("#cd-ex", sheet).innerHTML = (b.examples || []).map(function (x) { return '<pre class="cd-ex">' + esc(x) + "</pre>"; }).join("");
+      $("#cd-cons", sheet).innerHTML = (b.constraints || []).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("");
+    }
+    function gotBrief(slug, b) {
+      if (!b) return;
+      briefs[slug] = b; save("coding-brief", briefs);
+      // the official starter fills an empty pad, never one with work in it
+      if (b.starter) ["python", "java"].forEach(function (l) {
+        pads[slug] = pads[slug] || {};
+        if (!(pads[slug][l] || "").trim() && b.starter[l]) pads[slug][l] = String(b.starter[l]);
+      });
+      save("coding-pad", pads);
+      if (slug === curSlug) { drawBrief(slug); syncPad(); }
+    }
+    function setBusy(on) { busy = on; $("#cd-send", sheet).disabled = on || capped; $("#cd-in", sheet).disabled = capped; drawLog(); }
+    function lock(msg) { capped = true; setBusy(busy); $("#cd-foot", sheet).textContent = msg; }
+    function budget(slug, d) {
+      if (slug !== curSlug) return;
+      var t = $("#cd-turns", sheet), left = d.budgetLeft, total = d.budgetTotal;
+      t.textContent = left == null ? "" : left + " message" + (left === 1 ? "" : "s") + " left today";
+      t.title = left == null ? "" : "Shared across every assistant on the site" + (total ? ", " + total + " a day" : "") + ". Reloading doesn't reset it.";
+      var n = window.FDE_usageNotice && left != null ? window.FDE_usageNotice(left, total) : null;
+      if (n && n.text) add(slug, "sys", n.text);
+    }
+    function start(slug) {
+      return L.post("/coach/start", { passcode: who(), slug: slug }).then(function (r) {
+        var d = r.data || {};
+        if (!d.ok) {
+          add(slug, "sys", d.error === "bad_passcode" ? "That access code isn't recognized. Log out from the top bar and sign in again." : "Couldn't reach the partner right now. Your scratchpad still works, so try again in a minute.");
+          return false;
+        }
+        setSid(slug, d.sessionId); gotBrief(slug, d.problem);
+        add(slug, "partner", d.opening); budget(slug, d);
+        return true;
+      }, function () { add(slug, "sys", "Couldn't reach the partner. Your scratchpad still works, so try again in a minute."); return false; });
+    }
+    function talk(slug, text) {
+      add(slug, "me", text); setBusy(true);
+      L.post("/coach/message", { sessionId: sidFor(slug), text: text, code: (((pads[slug] || {})[lang]) || "").slice(0, 4000), lang: lang }).then(function (r) {
+        var d = r.data || {}; setBusy(false);
+        if (d.ok) { add(slug, "partner", d.reply); budget(slug, d); if (d.capped) lock("That's the end of this conversation for this problem."); return; }
+        if (d.error === "cap_reached") { add(slug, "sys", "That's the end of this conversation's runway. Take a real swing at it on LeetCode; that's where the reps count."); lock("That's the end of this conversation for this problem."); }
+        else if (d.error === "day_cap_reached") { add(slug, "sys", "You've used today's partner budget. Come back tomorrow; the module's reading and video are on the page meanwhile."); lock("Today's partner budget is used up."); }
+        else if (d.error === "session_not_found") { setSid(slug, null); add(slug, "sys", "That conversation timed out. Say it again and I'll pick it back up."); }
+        else add(slug, "sys", "Something went wrong on the partner's side. Try that again.");
+      }, function () { setBusy(false); add(slug, "sys", "Network hiccup. Try that again."); });
     }
     function openPartner(row, from) {
       if (!row) return;
@@ -723,7 +794,26 @@
       var dd = $("#cd-sh-d", sheet); dd.textContent = PR.DIFF[d] || ""; dd.setAttribute("data-d", d);
       $("#cd-sh-lc", sheet).href = $("[data-lc]", row).href;
       $("#cd-ctx", sheet).innerHTML = '<span class="ctx-chip">Using: ' + esc(name) + '</span><span class="ctx-chip">' + esc(pat) + '</span><span class="ctx-chip">Your scratchpad rides along</span>';
-      syncPad(); drawLog();
+      capped = false; $("#cd-turns", sheet).textContent = "";
+      $("#cd-foot", sheet).textContent = "Enter sends, Shift+Enter starts a new line. The partner asks one question at a time and never writes code.";
+      var slug = curSlug, code = who();
+      if (!code) {
+        drawBrief(slug, L && L.ready() ? "Sign in to load this problem and talk it through." : "The partner isn't available right now. Open the problem on LeetCode meanwhile.");
+        lock(L && L.ready() ? "Sign in to use the thinking partner." : "The partner isn't available right now.");
+      } else if (sidFor(slug) && (chats[slug] || []).length) {
+        // a live conversation: replay it, and fetch only the brief, which costs nothing
+        drawBrief(slug, "Loading the problem…");
+        if (!briefs[slug]) L.post("/coach/brief", { passcode: code, slug: slug }).then(function (r) {
+          if (r.data && r.data.ok) gotBrief(slug, r.data.problem); else if (slug === curSlug) drawBrief(slug);
+        }, function () { if (slug === curSlug) drawBrief(slug); });
+      } else {
+        // opening a problem starts a conversation, as on the current page; the service's opening is curated and free
+        chats[slug] = []; setSid(slug, null);
+        drawBrief(slug, "Loading the problem…");
+        busy = true;
+        start(slug).then(function () { setBusy(false); if (slug === curSlug && !briefs[slug]) drawBrief(slug); });
+      }
+      syncPad(); setBusy(busy);
       if (typeof sheet.showModal === "function") sheet.showModal(); else sheet.setAttribute("open", "");
       $("#cd-in", sheet).focus();
     }
