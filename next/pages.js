@@ -60,5 +60,7 @@ window.PAGES = [
   { file: "persona-communications.html", group: "Delivery", title: "Persona communications", need: "",
     when: "", purpose: "This practice moved to the client workspace: chat with the client's leads and email the sponsor there." },
   { file: "news.html", group: "News", title: "News: the weekly AI market brief", need: "",
-    when: "Weekly", purpose: "What changed in AI tools, practice and compliance this week, and which lessons it touches." }
+    when: "Weekly", purpose: "What changed in AI tools, practice and compliance this week, and which lessons it touches." },
+  { file: "ai-interview.html", group: "Interview prep", title: "AI interview", need: "",
+    when: "Weekly", purpose: "Spoken interview practice and system design reps, scored by AI critics." }
 ];
