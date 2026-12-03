@@ -404,4 +404,19 @@ function readLesson(html, from, current, opts) {
   };
 }
 
-module.exports = { sources, parse, all, first, has, textOf, decode, escText, escAttr, xf, clean, inlineClean, readLesson };
+
+/* A "Go deeper" block opens in place under the chapter it belongs to (Charles, Dec 3): it is written into the end of
+   its parent chapter's section as a <details class="deep-dive">, never as a step of its own. html must end with the
+   parent's </section>; the first deep dive opens a "Go deeper, optional" list, later ones join it. */
+function addDeepDive(html, d) {
+  const END = "</section>", LIST_END = "</div></section>";
+  if (!html.endsWith(END)) throw new Error("a deep dive (" + d.id + ") has no chapter before it");
+  const dd = '<details class="deep-dive" id="' + d.id + '" data-fig="' + d.fig + '"><summary><span class="dd-t">' + d.title +
+    '</span><span class="dd-m">' + (d.kind || "Go deeper") + ', <span class="num">about ' + d.mins + " min</span></span></summary>" +
+    '<div class="dd-body"><div class="prose">' + d.body + "</div>" + (d.extra || "") + "</div></details>";
+  const last = html.slice(html.lastIndexOf("<section "));
+  if (last.includes('<div class="deeper">')) return html.slice(0, -LIST_END.length) + dd + LIST_END;
+  return html.slice(0, -END.length) + '<div class="deeper"><h3 class="deeper-h">Go deeper, optional</h3>' + dd + "</div>" + END;
+}
+
+module.exports = { addDeepDive, sources, parse, all, first, has, textOf, decode, escText, escAttr, xf, clean, inlineClean, readLesson };
