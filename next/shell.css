@@ -457,8 +457,8 @@ kbd {
 /* Four top-bar links don't fit beside search and theme on a phone: drop News there (Resources and search list it),
    and on the News page itself drop Resources instead. */
 @media (max-width: 479px) {
-  .topnav a[href="news.html"]:not([aria-current]) { display: none; }
-  body[data-page="news"] .topnav a[href="resources.html"] { display: none; }
+  .topnav a[data-nav="news"]:not([aria-current]) { display: none; }
+  body[data-page="news"] .topnav a[data-nav="resources"] { display: none; }
 }
 
 /* Print: the reading only. */

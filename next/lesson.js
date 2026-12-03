@@ -1,0 +1,1093 @@
+/* Lesson, direction D, pass 3: B's chapters, read one step at a time (default) or as one long page,
+   with C's workbench (Visualizer, Flow, Notes; ids window, board, notes) following the reading.
+   The lesson text is already in the HTML (tools/build-lesson.cjs writes it), so this script only adds behaviour:
+   step mode, the scroll-synced workbench, the figure, checks that grade on click, drag-and-drop matching,
+   notes, progress, the bottom sheet, and the board with its play-by-play paired to the text.
+
+   How the workbench follows the reading
+   - Every step carries data-zone: window (chapters, predict, start), board, notes (finish).
+   - Step mode: showing a step follows it at once. One-page mode: an IntersectionObserver watches the steps
+     against a reading line a third of the way down the viewport; a new step must hold that line for 150 ms.
+   - Following sets the figure (data-fig) and, unless the reader pinned a tab, switches to the step's tab.
+     Go deeper steps keep the current tab. Automatic switches cross-fade, announce politely, never move focus.
+   - Clicking a tab (or pressing 1 to 3) pins it; "Follow reading" (or f) turns following back on.
+
+   How the board pairs with the text (the board step)
+   - From 1024px the board fills the Board tab; below that it moves into the board step, sticky above the text.
+   - The board step lists the selected session's steps as text blocks (log, note, and the block's does/runs/fails).
+   - Board Next/Previous (or the arrow keys) light the matching block; clicking a block, or scrolling one onto the
+     reading line, moves the board to that step. Scroll-following acts only on the reader's own scrolling. */
+(function () {
+  "use strict";
+  var F = window.FDE;
+  var L = window.LESSON;
+  var Q = window.QUIZ;
+  var esc = F.esc;
+  if (!L) return;
+
+  var DAY = L.id;                                   // "w01d1"
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var sheetMq = window.matchMedia("(max-width: 1023px)");
+  var live = document.getElementById("live");
+  function say(msg) { live.textContent = ""; setTimeout(function () { live.textContent = msg; }, 30); }
+  function wordsIn(el) { return (el.textContent || "").split(/\s+/).filter(Boolean).length; }
+
+  /* ---------- per-viewer lesson state ---------- */
+  function ls() { var s = F.readStore(); return (s.lesson && s.lesson[DAY]) || {}; }
+  function setLs(fn) { F.patchStore(function (s) { s.lesson = s.lesson || {}; s.lesson[DAY] = s.lesson[DAY] || {}; fn(s.lesson[DAY]); }); }
+  if (F.dayState(DAY) === "not-started") F.setDayState(DAY, "in-progress");
+
+  /* ---------- the steps, as written in the HTML ---------- */
+  var lesson = document.getElementById("lesson");
+  var stepsEl = document.getElementById("steps");
+  var steps = Array.prototype.slice.call(stepsEl.querySelectorAll(".step"));
+  var pathSteps = steps.filter(function (s) { return s.hasAttribute("data-path"); });
+  var cores = steps.filter(function (s) { return s.classList.contains("core"); });
+  var byId = {};
+  steps.forEach(function (s) { byId[s.id] = s; s.querySelector(".step-h").setAttribute("tabindex", "-1"); });
+  function titleOf(s) { return s.querySelector(".step-h").textContent; }
+  function isDeep(s) { return s.classList.contains("deep"); }
+  function deepsOf(p) { return steps.filter(function (s) { return s.getAttribute("data-parent") === p.id; }); }
+  function nextOf(s) {
+    if (!isDeep(s)) return pathSteps[pathSteps.indexOf(s) + 1] || null;
+    var sib = deepsOf(byId[s.getAttribute("data-parent")]);
+    return sib[sib.indexOf(s) + 1] || pathSteps[pathSteps.indexOf(byId[s.getAttribute("data-parent")]) + 1] || null;
+  }
+  function prevOf(s) {
+    if (!isDeep(s)) return pathSteps[pathSteps.indexOf(s) - 1] || null;
+    var parent = byId[s.getAttribute("data-parent")], sib = deepsOf(parent);
+    return sib[sib.indexOf(s) - 1] || parent;
+  }
+  function minutesOf(s) { var m = /about (\d+) min/.exec(s.querySelector(".step-kicker") ? s.querySelector(".step-kicker").textContent : ""); return m ? m[1] : ""; }
+
+  // Previous / Next and the optional branches, written into each step.
+  steps.forEach(function (s) {
+    var prev = prevOf(s), next = nextOf(s), h = "";
+    var deeps = isDeep(s) ? [] : deepsOf(s);
+    if (deeps.length) {
+      h += '<div class="deeper"><h3 class="deeper-h">Go deeper, optional</h3><ul class="deeper-list">' + deeps.map(function (d) {
+        return '<li><a href="#' + d.id + '"><span>' + esc(titleOf(d)) + "</span><span>about " + minutesOf(d) + " min</span></a></li>";
+      }).join("") + "</ul></div>";
+    }
+    h += '<div class="nav-row">';
+    if (prev) h += '<a class="btn btn-quiet" href="#' + prev.id + '" data-go="prev">' + F.icons.chev.replace("<svg", '<svg style="transform:scaleX(-1)"') + "<span>Previous</span></a>";
+    if (next) {
+      var label = (isDeep(s) && !isDeep(next) ? "Back to the path: " : "Next: ") + titleOf(next);
+      h += '<a class="btn ' + (isDeep(s) && isDeep(next) ? "btn-outline nav-next" : "btn-primary") + '" href="#' + next.id + '" data-go="next" aria-keyshortcuts="ArrowRight"><span>' + esc(label) + "</span>" + F.icons.chev + "</a>";
+    }
+    h += "</div>";
+    var nav = document.createElement("nav");
+    nav.className = "step-nav";
+    nav.setAttribute("aria-label", "Step");
+    nav.innerHTML = h;
+    s.appendChild(nav);
+  });
+
+  // "?day=" arrives from hub links to days this draft does not have yet.
+  var askedDay = F.parseDayId(new URLSearchParams(location.search).get("day"));
+  if (askedDay && !(askedDay.w === L.week && askedDay.d === L.day)) {
+    var wk = (window.WEEKS || [])[askedDay.w - 1];
+    var dayT = wk ? wk.days[askedDay.d - 1].t : "";
+    document.getElementById("draft-note").innerHTML = '<p class="draft-note">You opened Week ' + askedDay.w + ", " +
+      F.WEEKDAYS_LONG[askedDay.d - 1] + (dayT ? ": " + esc(dayT) : "") + ". This draft has only Week 1, Day 1, so that is what follows.</p>";
+  }
+
+  /* ---------- long chapters open on their first paragraph ---------- */
+  var WPM = Math.max(120, L.core.words / 9);
+  steps.forEach(function (s, n) {
+    if (!s.classList.contains("core") && !isDeep(s)) return;
+    var prose = s.querySelector(".prose");
+    if (!prose || prose.children.length < 3 || wordsIn(prose) < 250) return;
+    var rest = wordsIn(prose) - wordsIn(prose.children[0]);
+    prose.id = prose.id || s.id + "-text";
+    prose.setAttribute("data-collapsed", "");
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "more-btn";
+    b.setAttribute("aria-expanded", "false"); b.setAttribute("aria-controls", prose.id);
+    b.innerHTML = "Read the rest of the chapter, about " + Math.max(1, Math.round(rest / WPM)) + " min" + F.icons.chev;
+    prose.after(b);
+  });
+  function expandProse(prose) {
+    if (!prose || !prose.hasAttribute("data-collapsed")) return;
+    prose.removeAttribute("data-collapsed");
+    var b = prose.nextElementSibling;
+    if (b && b.classList.contains("more-btn")) b.remove();
+  }
+  stepsEl.addEventListener("click", function (e) {
+    var b = e.target.closest(".more-btn");
+    if (!b) return;
+    var prose = document.getElementById(b.getAttribute("aria-controls"));
+    var second = prose.children[1];
+    expandProse(prose);
+    if (second) { second.setAttribute("tabindex", "-1"); second.focus({ preventScroll: true }); }
+  });
+
+  /* ---------- the context-window figure (from direction C) ---------- */
+  var SLICES = [
+    { id: "sys", label: "System prompt", at: 1, y: 0, h: 34 },
+    { id: "shots", label: "Few-shot examples", at: 2, y: 38, h: 34 },
+    { id: "ctx", label: "Retrieved context", at: 3, y: 76, h: 78 },
+    { id: "hist", label: "Conversation history", at: 4, y: 158, h: 44 },
+    { id: "hist2", label: "History, newer turns", at: 4, y: 206, h: 44 },
+    { id: "q", label: "User question", at: 5, y: 254, h: 26 },
+    { id: "ans", label: "Room to answer", at: 6, y: 284, h: 68, cls: "answer" }
+  ];
+  var OVERFLOW = -38;                                // once history overflows, the stack shifts up one slice
+  var NOTES = [
+    { id: "evict", top: 14, show: function (s) { return s >= 4; }, cls: "warn", html: "<b>Evicted</b>Oldest tokens drop off the front." },
+    { id: "ghost", top: 96, show: function (s) { return s >= 8; }, cls: "ghost", html: "<b>Needed fact</b>Never placed in the window." },
+    { id: "hist", top: 196, show: function (s) { return s >= 4; }, html: "<b>History</b>Re-sent on every turn." },
+    { id: "ans", top: 318, show: function (s) { return s === 6 || s >= 8; }, html: "<b>Room to answer</b>Whatever the input left." },
+    { id: "samp", top: 318, show: function (s) { return s === 7; }, html: "<b>Sampling</b>Written one token at a time." }
+  ];
+  // Captions from the current lesson's window figure (weeks/w01/d1.html), tap hints removed.
+  var CAPTIONS = [
+    "One real request, assembled into <b>one finite window</b>. Everything the model can reason over for this turn has to fit here.",
+    "The <b>system prompt</b> takes the first slice: the rules, paid on every single call.",
+    "<b>Few-shot examples</b> teach format by example. Powerful, but every example is tokens, forever.",
+    "<b>Retrieved context</b> (RAG, docs) usually dwarfs everything else. More text is budget spent, not intelligence.",
+    "<b>History</b> grows every turn until it overflows, and the oldest tokens (your <b>system prompt</b>) are evicted first. That&rsquo;s why it &ldquo;forgot the rules.&rdquo;",
+    "Only now does the user&rsquo;s actual <b>question</b> enter, often the smallest slice in the room.",
+    "What&rsquo;s left is the <b>room to answer</b>. Overfill the input and there&rsquo;s no room to think. This is the <b>token budget</b>.",
+    "Generation samples token by token; <b>temperature and top-p</b> set deterministic versus creative.",
+    "Fact never in the window? The model <b>fills the gap</b> with plausible text. That&rsquo;s a hallucination."
+  ];
+  var PEEK = ["One finite window", "System prompt added", "Few-shot examples added", "Retrieved context added",
+    "History overflows the window", "User question added", "Room left to answer", "Sampling the answer", "Needed fact is missing"];
+  var winPanel = document.getElementById("panel-window");
+  winPanel.innerHTML =
+    '<h2 class="sr-only">Context window</h2>' +
+    '<figure class="cw">' +
+      '<figcaption class="cw-top"><p class="cw-follow" id="cw-follow"></p><p class="cw-cap" id="cw-cap"></p></figcaption>' +
+      '<div class="cw-stage" role="img" id="cw-stage" aria-label="">' +
+        '<div class="cw-frame-col"><div class="cw-frame" aria-hidden="true"></div>' +
+          '<div class="cw-slices">' + SLICES.map(function (s) {
+            return '<div class="slice' + (s.cls ? " " + s.cls : "") + '" data-slice="' + s.id + '" style="height:' + s.h + 'px">' + s.label + "</div>";
+          }).join("") + "</div>" +
+          '<span class="cw-frame-lbl">One finite window</span></div>' +
+        '<div class="cw-notes">' + NOTES.map(function (n) {
+          return '<p class="cw-note' + (n.cls ? " " + n.cls : "") + '" data-note="' + n.id + '" style="top:' + n.top + 'px">' + n.html + "</p>";
+        }).join("") + "</div>" +
+      "</div>" +
+      '<p class="panel-sub cw-sub">Follows the chapter you are reading. Slice sizes are illustrative.</p>' +
+    "</figure>";
+
+  var figState = -1;
+  function setFigure(s, sec) {
+    var stage = document.getElementById("cw-stage");
+    if (s !== figState) {
+      figState = s;
+      var off = s >= 4 ? OVERFLOW : 0;
+      var inWindow = [];
+      SLICES.forEach(function (sl) {
+        var el = stage.querySelector('[data-slice="' + sl.id + '"]');
+        var on = s >= sl.at;
+        el.style.setProperty("--y", (sl.y + off) + "px");
+        el.toggleAttribute("data-on", on);
+        el.toggleAttribute("data-new", on && (sl.at === s || (s === 7 && sl.id === "ans")));
+        el.toggleAttribute("data-evicted", on && sl.id === "sys" && s >= 4);
+        if (on) inWindow.push(sl.id === "sys" && s >= 4 ? "system prompt (evicted, pushed out of the window)" : sl.label.toLowerCase());
+      });
+      NOTES.forEach(function (n) { stage.querySelector('[data-note="' + n.id + '"]').toggleAttribute("data-on", n.show(s)); });
+      stage.setAttribute("aria-label", "Context window. " + (inWindow.length ? "Holds: " + inWindow.join(", ") + "." : "Empty, waiting for the first slice.") +
+        (s >= 8 ? " The fact the model needed is outside the window." : ""));
+      document.getElementById("cw-cap").innerHTML = CAPTIONS[s] || "";
+      if (w3) w3.set(s);
+    }
+    if (sec) {
+      var title = sec.querySelector("h2");
+      document.getElementById("cw-follow").innerHTML = 'Following <a href="#' + sec.id + '">' + esc(title ? title.textContent : "") + "</a>";
+    }
+    updatePeek();
+  }
+
+  /* ---------- checks: spread through the chapters, graded the moment you pick, never scored ---------- */
+  var qs = (Q && Q.questions) || [];
+  function qBox(i) { return document.getElementById("q" + i); }
+  function optionsOf(q) { return q.type === "tf" ? ["True", "False"] : q.options; }
+  function record(i, rec) {
+    setLs(function (st) { st.check = st.check || {}; if (rec) st.check[i] = rec; else delete st.check[i]; });
+    renderNotes(); renderFinish(); updatePeek();
+  }
+  function setFb(box, cls, html) { var fb = box.querySelector(".fb"); fb.className = "fb" + (cls ? " " + cls : ""); fb.innerHTML = html; }
+  function markOpt(o, mark, why) {
+    if (mark) o.setAttribute("data-mark", mark); else o.removeAttribute("data-mark");
+    o.querySelector(".why").textContent = why || "";
+  }
+
+  function gradeChoice(i, quiet) {
+    var q = qs[i], box = qBox(i);
+    var picked = Array.prototype.filter.call(box.querySelectorAll("input"), function (x) { return x.checked; }).map(function (x) { return +x.value; });
+    var opts = optionsOf(q);
+    box.querySelectorAll(".opt").forEach(function (o) { markOpt(o, null); });
+    if (!picked.length) { setFb(box, "", ""); if (!quiet) record(i, null); return; }
+    var rec;
+    if (q.type !== "mcq") {
+      var correct = q.type === "tf" ? (q.answer ? 0 : 1) : q.answer, sel = picked[0], right = sel === correct;
+      box.querySelectorAll(".opt").forEach(function (o) {
+        var j = +o.getAttribute("data-j");
+        if (j === correct) markOpt(o, "right", right ? "Correct" : "Correct answer");
+        else if (j === sel) markOpt(o, "wrong", "Your pick");
+      });
+      setFb(box, right ? "ok" : "no", right ? "<b>Correct.</b>" + esc(q.explain)
+        : "<b>Not quite. The correct answer is &ldquo;" + esc(opts[correct]) + "&rdquo;, because:</b>" + esc(q.explain));
+      rec = { sel: sel, right: right, done: true };
+      if (!quiet) say(right ? "Correct." : "Not quite. The correct answer is " + opts[correct] + ".");
+    } else {
+      var wrong = picked.filter(function (j) { return q.answer.indexOf(j) === -1; });
+      var found = picked.filter(function (j) { return q.answer.indexOf(j) > -1; });
+      box.querySelectorAll(".opt").forEach(function (o) {
+        var j = +o.getAttribute("data-j"), should = q.answer.indexOf(j) > -1, did = picked.indexOf(j) > -1;
+        if (did) markOpt(o, should ? "right" : "wrong", should ? "Yes, a window problem" : "Not a window problem");
+        else if (should && wrong.length) markOpt(o, "right", "Also a window problem");
+      });
+      if (wrong.length) {
+        setFb(box, "no", "<b>Not quite. The window problems are: " + q.answer.map(function (j) { return "&ldquo;" + esc(opts[j]) + "&rdquo;"; }).join(", ") + ". Because:</b>" + esc(q.explain));
+        rec = { sel: picked, right: false, done: true };
+        if (!quiet) say("Not quite. The marked options are the window problems.");
+      } else if (found.length === q.answer.length) {
+        setFb(box, "ok", "<b>Correct, all " + q.answer.length + ".</b>" + esc(q.explain));
+        rec = { sel: picked, right: true, done: true };
+        if (!quiet) say("Correct, all of them.");
+      } else {
+        setFb(box, "", "<b>Right so far: " + found.length + " of " + q.answer.length + ".</b>There is more than one. Keep picking.");
+        rec = { sel: picked, right: null, done: false };
+        if (!quiet) say("Right so far, " + found.length + " of " + q.answer.length + ".");
+      }
+    }
+    if (!quiet) record(i, rec);
+  }
+  stepsEl.addEventListener("change", function (e) {
+    var x = e.target;
+    if (!x.matches || !x.matches('.q input[type="radio"], .q input[type="checkbox"]')) return;
+    gradeChoice(+x.closest(".q").getAttribute("data-q"), false);
+  });
+
+  // The open question: the model answer is a native disclosure; opening it counts as answered.
+  qs.forEach(function (q, i) {
+    if (q.type !== "open" || !qBox(i)) return;
+    var box = qBox(i), ta = box.querySelector("textarea"), det = box.querySelector(".model-a");
+    ta.addEventListener("input", function () { var v = ta.value; setLs(function (st) { st.check = st.check || {}; var r = st.check[i] || { right: null, done: false }; r.sel = v; st.check[i] = r; }); });
+    det.addEventListener("toggle", function () {
+      if (!det.open) return;
+      var v = ta.value;
+      record(i, { sel: v, right: null, done: true });
+    });
+  });
+
+  /* ---------- matching: drag and drop, or pick then place (keyboard, screen reader, tap) ---------- */
+  var MATCH = {};                                    // question index -> { assign: [slot -> mechanism index], picked }
+  function matchOf(i) { return MATCH[i] || (MATCH[i] = { assign: qs[i].pairs.map(function () { return null; }), picked: null }); }
+  function renderMatch(i, quiet) {
+    var q = qs[i], box = qBox(i), m = matchOf(i), rights = q.pairs.map(function (p) { return p.r; });
+    var placed = m.assign.filter(function (r) { return r != null; }).length, hits = 0;
+    box.querySelectorAll(".dd-slot").forEach(function (slot) {
+      var j = +slot.getAttribute("data-j"), r = m.assign[j], drop = slot.querySelector(".dd-drop"), why = slot.querySelector(".dd-why");
+      drop.toggleAttribute("data-filled", r != null);
+      drop.innerHTML = r != null ? '<span class="dd-val">' + esc(rights[r]) + "</span>" : '<span class="dd-empty">Drop a mechanism here</span>';
+      drop.setAttribute("aria-label", q.pairs[j].l + ". " + (r != null ? "Holds: " + rights[r] + "." : "Empty.") +
+        (m.picked ? " Press to place " + rights[m.picked.r] + " here." : r != null ? " Press to pick it up." : ""));
+      slot.toggleAttribute("data-ready", !!m.picked);
+      if (r == null) { slot.removeAttribute("data-mark"); why.textContent = ""; return; }
+      var ok = r === j; if (ok) hits++;
+      slot.setAttribute("data-mark", ok ? "right" : "wrong");
+      why.textContent = ok ? "Correct" : "Correct answer: " + rights[j];
+    });
+    box.querySelectorAll(".dd-chip").forEach(function (c) {
+      var r = +c.getAttribute("data-r");
+      c.parentNode.hidden = m.assign.indexOf(r) > -1;
+      c.setAttribute("aria-pressed", String(!!m.picked && m.picked.r === r && m.picked.from === -1));
+    });
+    var pool = box.querySelector("[data-pool]");
+    pool.toggleAttribute("data-empty", placed === rights.length);
+    if (placed === rights.length) {
+      var all = hits === rights.length;
+      setFb(box, all ? "ok" : "no", "<b>" + (all ? "All " + hits + " matched." : hits + " of " + rights.length + " matched. Each wrong one shows its correct mechanism.") + "</b>" + esc(q.explain));
+    } else setFb(box, "", placed ? "<b>" + placed + " of " + rights.length + " placed.</b>Each match is checked as you drop it." : "");
+    if (!quiet) record(i, { sel: m.assign.slice(), right: placed === rights.length ? hits === rights.length : null, done: placed === rights.length });
+  }
+  function place(i, r, j) {
+    var m = matchOf(i), from = m.assign.indexOf(r), had = m.assign[j];
+    if (from === j) { m.picked = null; renderMatch(i, true); return; }
+    if (from > -1) m.assign[from] = null;
+    m.assign[j] = r;
+    if (had != null && had !== r && from > -1) m.assign[from] = had;  // moved from another slot: swap
+    m.picked = null;
+    renderMatch(i, false);
+    var q = qs[i], ok = r === j;
+    say("Placed " + q.pairs[r].r + " on " + q.pairs[j].l + ". " + (ok ? "Correct." : "Not quite. It is " + q.pairs[j].r + "."));
+  }
+  function unplace(i, r) {
+    var m = matchOf(i), from = m.assign.indexOf(r);
+    if (from > -1) m.assign[from] = null;
+    m.picked = null;
+    renderMatch(i, false);
+    say(qs[i].pairs[r].r + " is back with the mechanisms.");
+  }
+  function pick(i, r, from) {
+    var m = matchOf(i);
+    if (m.picked && m.picked.r === r && m.picked.from === from) { m.picked = null; renderMatch(i, true); say("Put down."); return; }
+    m.picked = { r: r, from: from };
+    renderMatch(i, true);
+    say("Picked " + qs[i].pairs[r].r + ". Now press the symptom it explains" + (from > -1 ? ", or Escape to leave it where it was." : "."));
+  }
+  var dragNow = null, suppressDdClick = false;
+  qs.forEach(function (q, i) {
+    if (q.type !== "match" || !qBox(i)) return;
+    var box = qBox(i);
+    box.addEventListener("click", function (e) {
+      if (suppressDdClick) { suppressDdClick = false; return; }
+      var chip = e.target.closest(".dd-chip"), drop = e.target.closest(".dd-drop"), m = matchOf(i);
+      if (chip) pick(i, +chip.getAttribute("data-r"), -1);
+      else if (drop) {
+        var j = +drop.getAttribute("data-j");
+        if (m.picked) place(i, m.picked.r, j);
+        else if (m.assign[j] != null) pick(i, m.assign[j], j);
+        else say("Pick a mechanism first, then press this symptom.");
+      } else if (e.target.closest("[data-pool]") && m.picked && m.picked.from > -1) unplace(i, m.picked.r);
+    });
+    box.addEventListener("keydown", function (e) {
+      var m = matchOf(i);
+      if (e.key === "Escape" && m.picked) { e.preventDefault(); e.stopPropagation(); m.picked = null; renderMatch(i, true); say("Put down."); return; }
+      var inPool = e.target.closest(".dd-chip"), inSlots = e.target.closest(".dd-drop");
+      var d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (!d || (!inPool && !inSlots)) return;
+      e.preventDefault(); e.stopPropagation();
+      var list = Array.prototype.filter.call(box.querySelectorAll(inPool ? ".dd-chip" : ".dd-drop"), function (b) { return !b.parentNode.hidden; });
+      var k = list.indexOf(e.target);
+      if (list.length) list[(k + d + list.length) % list.length].focus();
+    });
+    // Pointer drag, for mouse, pen and touch. A press that does not move stays a click.
+    box.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0) return;
+      var src = e.target.closest(".dd-chip, .dd-drop[data-filled]");
+      if (!src) return;
+      var m = matchOf(i), r = src.classList.contains("dd-chip") ? +src.getAttribute("data-r") : m.assign[+src.getAttribute("data-j")];
+      dragNow = { i: i, r: r, from: src.classList.contains("dd-drop") ? +src.getAttribute("data-j") : -1, src: src, x: e.clientX, y: e.clientY, id: e.pointerId, ghost: null, over: null };
+    });
+  });
+  function ddTarget(x, y, i) {
+    var el = document.elementFromPoint(x, y);
+    if (!el || !qBox(i).contains(el)) return null;
+    return el.closest(".dd-slot") || el.closest("[data-pool]");
+  }
+  document.addEventListener("pointermove", function (e) {
+    var d = dragNow;
+    if (!d || e.pointerId !== d.id) return;
+    if (!d.ghost) {
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6) return;
+      d.ghost = document.createElement("div");
+      d.ghost.className = "dd-ghost";
+      d.ghost.setAttribute("aria-hidden", "true");
+      d.ghost.textContent = qs[d.i].pairs[d.r].r;
+      document.body.appendChild(d.ghost);
+      d.src.setAttribute("data-dragging", "");
+      matchOf(d.i).picked = null;
+      try { d.src.setPointerCapture(d.id); } catch (err) { /* fine */ }
+    }
+    e.preventDefault();
+    d.ghost.style.transform = "translate(" + Math.round(e.clientX - d.ghost.offsetWidth / 2) + "px," + Math.round(e.clientY - d.ghost.offsetHeight / 2) + "px)";
+    var t = ddTarget(e.clientX, e.clientY, d.i);
+    if (t !== d.over) { if (d.over) d.over.removeAttribute("data-over"); d.over = t; if (t) t.setAttribute("data-over", ""); }
+  }, { passive: false });
+  function endDd(e, cancel) {
+    var d = dragNow;
+    if (!d || e.pointerId !== d.id) return;
+    dragNow = null;
+    if (!d.ghost) return;                            // no movement: the click handler picks it
+    suppressDdClick = true;
+    setTimeout(function () { suppressDdClick = false; }, 0);
+    d.ghost.remove(); d.src.removeAttribute("data-dragging");
+    if (d.over) d.over.removeAttribute("data-over");
+    if (cancel || !d.over) { renderMatch(d.i, true); return; }
+    if (d.over.classList.contains("dd-slot")) place(d.i, d.r, +d.over.getAttribute("data-j"));
+    else if (d.from > -1) unplace(d.i, d.r);
+    else renderMatch(d.i, true);
+  }
+  document.addEventListener("pointerup", function (e) { endDd(e, false); });
+  document.addEventListener("pointercancel", function (e) { endDd(e, true); });
+
+  function restoreChecks() {
+    var saved = ls().check || {};
+    qs.forEach(function (q, i) {
+      var box = qBox(i), rec = saved[i];
+      if (!box) return;
+      if (q.type === "match") {
+        if (rec && Array.isArray(rec.sel)) matchOf(i).assign = rec.sel.map(function (r) { return r == null ? null : +r; });
+        renderMatch(i, true);
+        return;
+      }
+      if (!rec) return;
+      if (q.type === "open") { box.querySelector("textarea").value = rec.sel || ""; if (rec.done) box.querySelector(".model-a").open = true; return; }
+      box.querySelectorAll("input").forEach(function (x) {
+        x.checked = q.type === "mcq" ? (rec.sel || []).indexOf(+x.value) > -1 : +x.value === rec.sel;
+      });
+      gradeChoice(i, true);
+    });
+  }
+  function checkStats() {
+    var c = ls().check || {}, done = 0;
+    Object.keys(c).forEach(function (k) { if (c[k] && c[k].done) done++; });
+    return { done: done };
+  }
+
+  /* ---------- workbench: Notes panel ---------- */
+  var notesPanel = document.getElementById("panel-notes");
+  function renderNotes() {
+    var st = ls(), ticks = st.notes || [], c = st.check || {};
+    var n = L.deliverable.length;
+    var done = L.deliverable.filter(function (_, i) { return ticks[i]; }).length;
+    var cs = checkStats();
+    var keep = notesPanel.scrollTop;
+    var chN = document.querySelectorAll("#stepper .step-a").length, reachedN = Math.min(chN, (st.reached || []).length);
+    notesPanel.innerHTML = "<h2>Notes</h2>" +
+      '<p class="panel-sub">Your day so far. Everything stays in this browser.</p>' +
+      '<div class="rings">' + ring(reachedN, chN, "Chapters", "reached") + ring(done, n, "Deliverable", "ticked") + ring(cs.done, qs.length, "Checks", "seen") + "</div>" +
+      '<h3 class="panel-h3" id="deliv-h">Commit to your project repo <span class="hint num" id="deliv-count">' + done + " of " + n + " ticked</span></h3>" +
+      '<div class="meter" style="--n:' + n + '" aria-hidden="true">' + L.deliverable.map(function (_, i) { return "<i" + (ticks[i] ? " data-on" : "") + "></i>"; }).join("") + "</div>" +
+      '<ul class="ticks" aria-labelledby="deliv-h">' + L.deliverable.map(function (d, i) {
+        return '<li><label><input type="checkbox" data-tick="' + i + '"' + (ticks[i] ? " checked" : "") + "><span>" + d + "</span></label></li>";
+      }).join("") + "</ul>" +
+      '<h3 class="panel-h3" id="checks-h">Checks <span class="hint num">' + cs.done + " of " + qs.length + " seen. Not graded.</span></h3>" +
+      '<ol class="qboard" aria-labelledby="checks-h">' + qs.map(function (q, i) {
+        var box = qBox(i), step = box ? box.closest(".step") : null, rec = c[i];
+        var stt = !rec || !rec.done ? (rec ? "in-progress" : "not-started") : rec.right === false ? "in-progress" : "done";
+        var word = !rec ? "Not tried" : !rec.done ? "Started" : rec.right === false ? "Answered, see the correct answer" : q.type === "open" ? "Compared with the model answer" : "Right";
+        return '<li data-state="' + stt + '"><a href="#q' + i + '"><span class="qb-top">' + F.stateIcon(stt) + '<span class="qb-n num">Check ' + (i + 1) + "</span></span><span class=\"qb-stem\">" + esc(q.stem) + "</span>" +
+          "<small>" + (step ? esc(titleOf(step)) + ". " : "") + word + "</small></a></li>";
+      }).join("") + "</ol>" +
+      '<h3 class="panel-h3">By the end of today you can</h3><ul class="goal-list">' +
+      L.goals.map(function (g) { return "<li>" + g + "</li>"; }).join("") + "</ul>" +
+      '<p class="atlas-link"><a href="atlas.html#at-mindset"><span class="atlas-k">In the Mindset Atlas</span>The Mindset: six traits, principles and traps</a></p>';
+    notesPanel.scrollTop = keep;
+  }
+  // A progress ring: how far through one part of the day, with the count as words for screen readers.
+  function ring(n, total, label, verb) {
+    var r = 22, c = 2 * Math.PI * r, f = total ? Math.min(1, n / total) : 0;
+    return '<div class="ring' + (total && n >= total ? " ring-full" : "") + '"><svg viewBox="0 0 56 56" aria-hidden="true" focusable="false">' +
+      '<circle class="ring-bg" cx="28" cy="28" r="' + r + '"/><circle class="ring-fg" cx="28" cy="28" r="' + r + '" stroke-dasharray="' + (c * f).toFixed(1) + " " + c.toFixed(1) + '" transform="rotate(-90 28 28)"/></svg>' +
+      '<span class="ring-n num" aria-hidden="true">' + n + "<small>/" + total + "</small></span>" +
+      '<span class="ring-l">' + label + '<span class="sr-only">: ' + n + " of " + total + " " + verb + "</span></span></div>";
+  }
+  notesPanel.addEventListener("change", function (e) {
+    var t = e.target.closest("[data-tick]");
+    if (!t) return;
+    var i = +t.getAttribute("data-tick");
+    setLs(function (st) { st.notes = st.notes || []; st.notes[i] = t.checked; });
+    var ticks = ls().notes || [];
+    var done = L.deliverable.filter(function (_, k) { return ticks[k]; }).length;
+    document.getElementById("deliv-count").textContent = done + " of " + L.deliverable.length + " ticked";
+    notesPanel.querySelectorAll(".meter i").forEach(function (m, k) { m.toggleAttribute("data-on", !!ticks[k]); });
+    renderFinish();
+    updatePeek();
+  });
+
+  /* ---------- finish block ---------- */
+  function renderFinish() {
+    var st = ls();
+    var reached = (st.reached || []).filter(function (n) { return n < cores.length; }).length;
+    var c = checkStats();
+    var ticks = (st.notes || []).filter(Boolean).length;
+    var isDone = F.dayState(DAY) === "done";
+    function row(ok, text) {
+      return "<li>" + F.stateIcon(ok ? "done" : "not-started") + '<span class="num">' + text + "</span></li>";
+    }
+    document.getElementById("finish-list").innerHTML =
+      row(reached === cores.length, reached + " of " + cores.length + " Core 30 chapters read") +
+      row(!!(st.predict && st.predict.revealed), st.predict && st.predict.revealed ? "Prediction compared" : "Prediction not compared yet") +
+      row(c.done === qs.length, c.done + " of " + qs.length + " checks seen") +
+      row(ticks === L.deliverable.length, ticks + " of " + L.deliverable.length + " deliverable items ticked");
+    document.getElementById("finish-row").innerHTML = isDone
+      ? '<p class="num done-line">Day 1 is done.</p><button type="button" class="btn btn-quiet" id="undo-done">Mark as in progress</button>'
+      : '<button type="button" class="btn btn-primary" id="mark-done">Mark Day 1 done</button><span class="hint">You can mark it done at any point.</span>';
+  }
+  document.getElementById("finish").addEventListener("click", function (e) {
+    if (e.target.id === "mark-done") {
+      F.setDayState(DAY, "done"); renderFinish(); say("Day 1 marked done. Day 2 is up next in the curriculum.");
+      var u = document.getElementById("undo-done"); if (u) u.focus();
+    } else if (e.target.id === "undo-done") {
+      F.setDayState(DAY, "in-progress"); renderFinish(); say("Day 1 is back to in progress.");
+      var m = document.getElementById("mark-done"); if (m) m.focus();
+    }
+  });
+
+  /* ---------- predict: a native disclosure; this only remembers it ---------- */
+  var predictIn = document.getElementById("predict-in");
+  var predictA = document.getElementById("predict-a");
+  if (predictIn) {
+    predictIn.value = (ls().predict || {}).text || "";
+    predictIn.addEventListener("input", function () { var v = predictIn.value; setLs(function (st) { st.predict = st.predict || {}; st.predict.text = v; }); });
+  }
+  if (predictA) {
+    if ((ls().predict || {}).revealed) predictA.open = true;
+    predictA.addEventListener("toggle", function () {
+      if (!predictA.open) return;
+      setLs(function (st) { st.predict = st.predict || {}; st.predict.revealed = true; });
+      renderFinish();
+    });
+  }
+
+  /* ---------- tabs: following and pinning ---------- */
+  var TABS = ["window", "board", "notes"];
+  var TAB_NAMES = { window: "Visualizer", board: "Flow", notes: "Notes" };   // tab ids stay window/board; the names are what readers see
+  var activeTab = "window";
+  var pinned = false;
+  var tabsEl = document.getElementById("wb-tabs");
+  var followBtn = document.getElementById("follow-btn");
+  var followText = document.getElementById("follow-text");
+
+  function showTab(name, opts) {
+    opts = opts || {};
+    if (TABS.indexOf(name) === -1) return;
+    var changed = name !== activeTab;
+    TABS.forEach(function (t) {
+      var on = t === name;
+      var tab = document.getElementById("tab-" + t), p = document.getElementById("panel-" + t);
+      tab.setAttribute("aria-selected", String(on));
+      tab.tabIndex = on ? 0 : -1;
+      p.hidden = !on;
+    });
+    activeTab = name;
+    // From 1024px the workbench sizes to its tab: the Window and Notes fit their content, the Board gets a fixed stage.
+    document.getElementById("wb").setAttribute("data-tab", name);
+    document.getElementById("lesson").setAttribute("data-tab", name);
+    if (changed) {
+      var incoming = document.getElementById("panel-" + name);
+      incoming.removeAttribute("data-swap");
+      void incoming.offsetWidth;                     // restart the cross-fade if it is mid-way
+      incoming.setAttribute("data-swap", "");
+      if (opts.auto) say("Workbench shows " + TAB_NAMES[name] + ".");
+    }
+    if (name === "board" && !sheetMq.matches) ensureBoard();
+    if (opts.focus) document.getElementById("tab-" + name).focus();
+    syncFollow();
+    updatePeek();
+  }
+  function pin(name, focus) {
+    pinned = true;
+    showTab(name, { focus: focus });
+  }
+  function follow() {
+    pinned = false;
+    if (currentStep && !isDeep(currentStep)) showTab(currentStep.getAttribute("data-zone"), {});
+    syncFollow();
+    say("The workbench follows your reading again.");
+  }
+  function syncFollow() {
+    followBtn.hidden = !pinned;
+    followText.textContent = pinned ? "Pinned to " + TAB_NAMES[activeTab] : "Following your reading";
+  }
+  document.addEventListener("animationend", function (e) { if (e.target.hasAttribute && e.target.hasAttribute("data-swap")) e.target.removeAttribute("data-swap"); });
+  tabsEl.addEventListener("click", function (e) {
+    var t = e.target.closest('[role="tab"]');
+    if (t) pin(t.getAttribute("data-tab"), false);
+  });
+  tabsEl.addEventListener("keydown", function (e) {
+    var i = TABS.indexOf(activeTab), n = null;
+    if (e.key === "ArrowRight") n = TABS[(i + 1) % TABS.length];
+    else if (e.key === "ArrowLeft") n = TABS[(i - 1 + TABS.length) % TABS.length];
+    else if (e.key === "Home") n = TABS[0];
+    else if (e.key === "End") n = TABS[TABS.length - 1];
+    if (n) { e.preventDefault(); pin(n, true); }
+  });
+  followBtn.addEventListener("click", follow);
+
+  /* ---------- peek bar text, and the page topic for the shared Ask launcher ---------- */
+  var boardNow = { k: -1, total: 0, item: null };
+  function updatePeek() {
+    document.getElementById("peek-tab").textContent = TAB_NAMES[activeTab] + (pinned ? ", pinned" : "");
+    var cap = "";
+    if (activeTab === "window") cap = PEEK[figState] || PEEK[0];
+    else if (activeTab === "board") cap = boardNow.item ? "Step " + (boardNow.k + 1) + " of " + boardNow.total + ", " + (boardNow.item.name || boardNow.item.title) : "Pick a session and step through it";
+    else { var t = (ls().notes || []).filter(Boolean).length; cap = checkStats().done + " of " + qs.length + " checks, " + t + " of " + L.deliverable.length + " ticked"; }
+    document.getElementById("peek-cap").textContent = cap;
+  }
+
+  /* ---------- following the reading ---------- */
+  var stepper = document.getElementById("stepper");
+  var currentStep = null;
+  function coreIndexFor(s) {
+    if (s.hasAttribute("data-core")) return +s.getAttribute("data-core");
+    var i = steps.indexOf(s);
+    for (; i >= 0; i--) if (steps[i].hasAttribute("data-core")) return +steps[i].getAttribute("data-core");
+    return -1;
+  }
+  function followStep(s) {
+    if (!s || s === currentStep) return;
+    currentStep = s;
+    var zone = s.getAttribute("data-zone");
+    lesson.toggleAttribute("data-at-start", s.id === "start");
+    lesson.setAttribute("data-zone", zone);
+    document.body.setAttribute("data-ask-topic", s.id === "start" ? L.title : titleOf(s));
+    if (s.hasAttribute("data-fig")) setFigure(+s.getAttribute("data-fig"), s);
+    else setFigure(figState, s);
+    if (!pinned && !isDeep(s)) showTab(zone, { auto: true });
+    if (zone === "board") ensureBoard();
+
+    var coreN = coreIndexFor(s);
+    if (coreN > -1) setLs(function (st) { st.reached = st.reached || []; if (st.reached.indexOf(coreN) === -1) st.reached.push(coreN); });
+    setLs(function (st) { st.step = s.id; });
+    var reached = ls().reached || [];
+    var stepCount = stepper.querySelectorAll(".step-a").length;
+    stepper.querySelectorAll(".step-a").forEach(function (a) {
+      var n = +a.getAttribute("data-step"), done = reached.indexOf(n) > -1;
+      a.toggleAttribute("data-reached", done);
+      a.querySelector(".step-dot").innerHTML = done && n !== coreN ? F.icons.check : String(n + 1);
+      a.querySelector(".sr-only").textContent = done ? ", reached" : "";
+      if (n === coreN) a.setAttribute("aria-current", "step"); else a.removeAttribute("aria-current");
+    });
+    document.getElementById("step-pos").textContent = coreN > -1 ? "Step " + (coreN + 1) + " of " + stepCount : "Before step 1";
+    syncCount();
+    renderFinish();
+  }
+  function syncCount() {
+    var el = document.getElementById("step-count");
+    if (mode === "scroll") { el.textContent = "Reading as one page"; return; }
+    if (!currentStep) return;
+    el.textContent = isDeep(currentStep)
+      ? "Optional step, from step " + (pathSteps.indexOf(byId[currentStep.getAttribute("data-parent")]) + 1) + " of " + pathSteps.length
+      : "Step " + (pathSteps.indexOf(currentStep) + 1) + " of " + pathSteps.length;
+  }
+
+  // One-page mode: a reading line a third down the viewport, and a short hold before switching.
+  var inZone = new Set(), holdTimer = 0, candidate = null;
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) inZone.add(en.target); else inZone.delete(en.target); });
+      if (mode !== "scroll") return;
+      var last = null;
+      steps.forEach(function (s) { if (inZone.has(s)) last = s; });
+      if (!last || last === candidate) return;
+      candidate = last;
+      clearTimeout(holdTimer);
+      holdTimer = setTimeout(function () { if (candidate === last) followStep(last); }, 150);
+    }, { rootMargin: "-33% 0px -66% 0px" });
+    steps.forEach(function (s) { io.observe(s); });
+  }
+
+  /* ---------- step mode ---------- */
+  var mode = "step";
+  var modeSwitch = document.getElementById("mode-switch");
+  function topOfSteps() {
+    var sticky = getComputedStyle(stepper).position === "sticky" ? stepper.offsetHeight : 0;
+    var y = stepsEl.getBoundingClientRect().top + window.scrollY - (document.querySelector(".topbar").offsetHeight + sticky + 16);
+    return Math.max(0, y);
+  }
+  function showStep(s, dir, opts) {
+    opts = opts || {};
+    if (!s) return;
+    if (mode === "step") {
+      steps.forEach(function (x) { x.toggleAttribute("data-active", x === s); x.removeAttribute("data-entering"); });
+      if (dir && !opts.instant) s.setAttribute("data-entering", dir < 0 ? "back" : "");
+      if (!opts.keepScroll && window.scrollY > topOfSteps()) window.scrollTo(0, topOfSteps());
+    }
+    followStep(s);
+    if (opts.focus) s.querySelector(".step-h").focus({ preventScroll: true });
+  }
+  stepsEl.addEventListener("animationend", function (e) { if (e.target.classList.contains("step")) e.target.removeAttribute("data-entering"); });
+
+  function go(dir) {
+    if (!currentStep) return;
+    var target = dir > 0 ? nextOf(currentStep) : prevOf(currentStep);
+    if (!target) return;
+    if (mode === "step") {
+      navDir = dir;
+      if (location.hash === "#" + target.id) showStep(target, dir, { focus: true });
+      else location.hash = target.id;                // hashchange shows it and keeps a deep link
+    } else {
+      if (sheetOpen) closeSheet(false);
+      target.scrollIntoView({ block: "start", behavior: reduceMotion.matches ? "auto" : "smooth" });
+      target.querySelector(".step-h").focus({ preventScroll: true });
+    }
+  }
+  var navDir = 0;
+  stepsEl.addEventListener("click", function (e) {
+    var a = e.target.closest("[data-go]");
+    if (a) navDir = a.getAttribute("data-go") === "prev" ? -1 : 1;
+  });
+
+  var ALIAS = { check: "q0" };                       // the old end check: its questions now sit in the chapters
+  function onHash(initial) {
+    var id = decodeURIComponent(location.hash.slice(1));
+    id = ALIAS[id] || id;
+    var target = id && document.getElementById(id);
+    var s = target && target.closest ? target.closest(".step") : null;
+    if (!s || !stepsEl.contains(s)) return false;
+    var prose = target.closest && target.closest(".prose[data-collapsed]");
+    if (prose && target !== prose.children[0]) expandProse(prose);
+    if (mode === "step") {
+      var dir = navDir || (currentStep && steps.indexOf(s) < steps.indexOf(currentStep) ? -1 : 1);
+      navDir = 0;
+      showStep(s, initial ? 0 : dir, { focus: !initial && target === s, keepScroll: target !== s });
+      if (target !== s) requestAnimationFrame(function () { target.scrollIntoView({ block: "center" }); });
+    } else if (target !== s || !initial) {
+      requestAnimationFrame(function () { target.scrollIntoView({ block: target === s ? "start" : "center" }); });
+    }
+    return true;
+  }
+  window.addEventListener("hashchange", function () { onHash(false); });
+  // A link to the hash already in the address bar fires no hashchange: handle it here.
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (!a || a.getAttribute("href") !== location.hash) return;
+    e.preventDefault();
+    if (sheetOpen) closeSheet(false);
+    currentStep = null;
+    onHash(false);
+  });
+  // Links in the workbench (a check in the Notes list, the chapter link) close the sheet first.
+  document.getElementById("wb-body").addEventListener("click", function (e) {
+    if (e.target.closest('a[href^="#"]') && sheetOpen) closeSheet(false);
+  });
+
+  function setMode(next, user) {
+    mode = next;
+    lesson.setAttribute("data-mode", next);
+    modeSwitch.setAttribute("aria-checked", String(next === "scroll"));
+    if (user) F.set("lessonMode", next);
+    var s = currentStep || byId.start;
+    if (next === "step") {
+      currentStep = null;
+      showStep(s, 0, { instant: true });
+    } else {
+      steps.forEach(function (x) { x.removeAttribute("data-active"); x.removeAttribute("data-entering"); });
+      candidate = s;
+      requestAnimationFrame(function () { s.scrollIntoView({ block: "start" }); });
+    }
+    syncCount();
+    if (user) say(next === "scroll" ? "Showing the whole lesson as one page." : "Showing one step at a time.");
+  }
+  modeSwitch.addEventListener("click", function () { setMode(mode === "step" ? "scroll" : "step", true); });
+
+  // Swipe between steps on touch. Horizontal only; the board, fields, checks and video keep their own gestures.
+  var swipe = null;
+  stepsEl.addEventListener("pointerdown", function (e) {
+    if (mode !== "step" || e.pointerType === "mouse") return;
+    if (e.target.closest(".board-slot, input, textarea, select, video, .prose pre, .match-q")) return;
+    swipe = { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId };
+  });
+  stepsEl.addEventListener("pointerup", function (e) {
+    if (!swipe || e.pointerId !== swipe.id) return;
+    var dx = e.clientX - swipe.x, dy = e.clientY - swipe.y, dt = e.timeStamp - swipe.t;
+    swipe = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(dy) && dt < 700) go(dx < 0 ? 1 : -1);
+  });
+  stepsEl.addEventListener("pointercancel", function () { swipe = null; });
+
+  /* ---------- bottom sheet ---------- */
+  var wb = document.getElementById("wb");
+  var peek = document.getElementById("wb-peek");
+  var body = document.getElementById("wb-body");
+  var scrim = document.getElementById("wb-scrim");
+  var reading = document.getElementById("reading");
+  var bar = document.querySelector(".topbar");
+  var sheetOpen = false;
+
+  function applySheetMode() {
+    if (sheetMq.matches) {
+      body.inert = !sheetOpen;
+      reading.inert = sheetOpen;
+      bar.inert = sheetOpen;
+    } else {
+      sheetOpen = false;
+      wb.removeAttribute("data-open");
+      scrim.removeAttribute("data-on");
+      body.inert = false; reading.inert = false; bar.inert = false;
+      peek.setAttribute("aria-expanded", "false");
+    }
+    document.body.toggleAttribute("data-sheet-open", sheetOpen);
+  }
+  function openSheet(focusTab) {
+    if (!sheetMq.matches) return;
+    sheetOpen = true;
+    wb.setAttribute("data-open", "");
+    scrim.setAttribute("data-on", "");
+    peek.setAttribute("aria-expanded", "true");
+    document.getElementById("peek-word").textContent = "Close";
+    applySheetMode();
+    if (focusTab) document.getElementById("tab-" + activeTab).focus({ preventScroll: true });
+  }
+  function closeSheet(focusPeek) {
+    if (!sheetMq.matches) return;
+    sheetOpen = false;
+    wb.removeAttribute("data-open");
+    scrim.removeAttribute("data-on");
+    peek.setAttribute("aria-expanded", "false");
+    document.getElementById("peek-word").textContent = "Open";
+    applySheetMode();
+    if (focusPeek) peek.focus({ preventScroll: true });
+  }
+  sheetMq.addEventListener("change", function () { applySheetMode(); placeBoard(); watchPlays(); });
+  scrim.addEventListener("click", function () { closeSheet(true); });
+
+  // Drag: the sheet tracks the finger 1:1, then settles by distance or velocity.
+  var drag = null, suppressClick = false;
+  peek.addEventListener("pointerdown", function (e) {
+    if (!sheetMq.matches || (e.pointerType === "mouse" && e.button !== 0)) return;
+    var caught = settle ? liveY : null;               // grabbing a sheet that is still settling: carry on from where it is
+    if (settle) { settle.stop(); settle = null; }
+    var h = wb.offsetHeight, closedY = h - peek.offsetHeight - (parseFloat(getComputedStyle(body).paddingBottom) || 0);
+    drag = { start: e.clientY, base: caught != null ? caught : sheetOpen ? 0 : closedY, closedY: closedY, h: h, moved: false, hist: [{ y: e.clientY, t: e.timeStamp }], id: e.pointerId };
+    try { peek.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
+  });
+  peek.addEventListener("pointermove", function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var dy = e.clientY - drag.start;
+    if (!drag.moved && Math.abs(dy) < 6) return;
+    if (!drag.moved) { drag.moved = true; wb.setAttribute("data-dragging", ""); scrim.style.transition = "none"; scrim.style.pointerEvents = "none"; }
+    var y = drag.base + dy;
+    if (y < 0) y = -F.rubberband(-y, drag.h);
+    else if (y > drag.closedY) y = drag.closedY + F.rubberband(y - drag.closedY, drag.h);
+    wb.style.transform = "translateY(" + y + "px)";
+    scrim.style.opacity = String(Math.max(0, Math.min(1, 1 - y / drag.closedY)));
+    drag.y = y;
+    drag.hist.push({ y: e.clientY, t: e.timeStamp });
+    if (drag.hist.length > 5) drag.hist.shift();
+  });
+  // Release: B's momentum projection decides open or closed, then a spring settles from the live
+  // position with the finger's velocity. Reduced motion skips the spring; the state just swaps.
+  var settle = null, liveY = 0;
+  function endDrag(e) {
+    if (!drag || (e && e.pointerId !== drag.id)) return;
+    var d = drag; drag = null;
+    if (!d.moved) return;                            // a tap: the click handler toggles
+    suppressClick = true;
+    var a = d.hist[0], b = d.hist[d.hist.length - 1];
+    var v = (b.y - a.y) / Math.max(1, b.t - a.t) * 1000;   // px per second, down is positive
+    var open = d.y + F.project(v) < d.closedY / 2;
+    function done() {
+      settle = null;
+      wb.removeAttribute("data-dragging");
+      wb.style.transform = "";
+      scrim.style.transition = ""; scrim.style.opacity = ""; scrim.style.pointerEvents = "";
+      if (open) openSheet(false); else closeSheet(false);
+    }
+    if (reduceMotion.matches) { done(); return; }
+    if (settle) settle.stop();
+    settle = F.spring({ from: d.y, to: open ? 0 : d.closedY, velocity: v, damping: open ? 0.86 : 1, response: 0.36,
+      onUpdate: function (y) {
+        liveY = y;
+        wb.style.transform = "translateY(" + y + "px)";
+        scrim.style.opacity = String(Math.max(0, Math.min(1, 1 - y / d.closedY)));
+      },
+      onDone: done });
+  }
+  peek.addEventListener("pointerup", endDrag);
+  peek.addEventListener("pointercancel", endDrag);
+  peek.addEventListener("click", function () {
+    if (suppressClick) { suppressClick = false; return; }
+    if (sheetOpen) closeSheet(false); else openSheet(false);
+  });
+
+  /* ---------- the board: in the Board tab from 1024px, inside its step below that ---------- */
+  var panelBoard = document.getElementById("panel-board");
+  var boardSlot = document.getElementById("board-slot");
+  var playsWrap = document.getElementById("plays-wrap");
+  var boardHost = document.createElement("div");
+  boardHost.className = "board-host";
+  boardHost.id = "board-host";
+  panelBoard.innerHTML = '<p class="panel-note">On this screen the flow plays inside the lesson, at its own step. <a href="#board">Go to the flow</a></p>';
+  function placeBoard() {
+    var target = sheetMq.matches ? boardSlot : panelBoard;
+    if (boardHost.parentNode !== target) target.appendChild(boardHost);
+  }
+  placeBoard();
+
+  var board = null, boardLoading = false, SPEC = null, NODE = {};
+  // Board blocks that tie to the Mindset Atlas: writing the plan, and the decisions about where a fix goes.
+  var ATLAS_BLOCK = { href: "atlas.html#at-appmod", text: "App Modernization: diagnose before you build, spec before code" };
+  function ensureBoard() {
+    if (board || boardLoading) return;
+    boardLoading = true;
+    placeBoard();
+    boardHost.setAttribute("aria-busy", "true");
+    boardHost.innerHTML = '<p class="board-wait">Loading the flow&hellip;</p>';
+    var wait = document.getElementById("board-wait");
+    if (wait) wait.textContent = "Loading the flow…";
+    Promise.all([import("./board/flow3d-core.js"), import("./board/specs/w01d1-agent-session.js")])
+      .then(function (m) {
+        SPEC = m[1].default;
+        SPEC.nodes.forEach(function (n) { NODE[n.id] = n; });
+        boardHost.innerHTML = "";
+        boardHost.classList.add("board-calm");          // fewer labels on the board; the steps beside it carry the words
+        board = m[0].mount(boardHost, SPEC, { autoplay: false, drawer: "closed", callout: false, focus: true, pace: { normal: 4800, slow: 7200 }, anim: { normal: 0.55, slow: 0.38 }, onStep: onBoardStep, onVariant: onBoardVariant });
+        boardHost.removeAttribute("aria-busy");
+        var saved = ls().board;
+        if (saved && saved.s) board.useVariant(saved.s, saved.v);
+      })
+      .catch(function () {
+        boardLoading = false;
+        boardHost.removeAttribute("aria-busy");
+        boardHost.innerHTML = '<p class="board-wait">The flow could not load. Check your connection, then come back to this step.</p>';
+        if (playsWrap) playsWrap.innerHTML = '<p class="board-wait">The steps come from the flow, which could not load.</p>';
+      });
+  }
+
+  // The play-by-play: one text block per board step, for the selected session.
+  var variantNow = null;
+  function titleFor(it) {
+    if (it.t === "end") return "How it ends";
+    if (it.t === "gate") return "Decision at " + it.name;
+    if (it.t === "retry") return it.label || "Try again at " + it.name;
+    return it.name;
+  }
+  function moreFor(it) {
+    var h = "";
+    if (it.say) h += '<p class="play-say"><b>' + esc(it.say.title || "") + "</b> " + esc(it.say.detail || "") + "</p>";
+    if (it.t === "gate") h += '<p class="play-q">' + esc(it.q) + '</p><ul class="play-opts">' + it.options.map(function (o, j) {
+      return "<li" + (j === it.pick ? ' data-chosen=""' : "") + ">" + esc(o) + (j === it.pick ? ' <span class="sr-only">(chosen)</span>' : "") + "</li>";
+    }).join("") + "</ul>";
+    if (it.t === "retry" && it.sub) h += '<p class="play-sub">' + esc(it.sub.replace(/\s*·\s*/g, ". ")) + "</p>";
+    var n = it.node && NODE[it.node];
+    if (n && it.t !== "end") {
+      h += '<details class="play-about"><summary>About this block</summary><dl class="play-dl"><dt>Does</dt><dd>' + esc(n.does) + "</dd>" + (n.runs ? "<dt>Runs on</dt><dd>" + esc(n.runs) + "</dd>" : "") +
+        (n.fails ? "<dt>If it fails</dt><dd>" + esc(n.fails) + "</dd>" : "") + "</dl></details>";
+    }
+    if (it.node === "plan" || it.t === "gate") h += '<p class="atlas-link"><a href="' + ATLAS_BLOCK.href + '"><span class="atlas-k">In the Mindset Atlas</span>' + esc(ATLAS_BLOCK.text) + "</a></p>";
+    return h;
+  }
+  function onBoardVariant(info) {
+    variantNow = info;
+    setLs(function (st) { st.board = { s: info.scenario, v: info.variant }; });
+    var split = info.split;
+    playsWrap.innerHTML =
+      '<div class="plays-head">' +
+        '<p class="plays-name"><b>' + esc(info.scenarioName) + "</b>" + (info.variantName && info.variantName !== info.scenarioName ? ", " + esc(info.variantName) : "") + "</p>" +
+        '<p class="plays-blurb">' + esc(info.blurb) + "</p>" +
+        (split ? '<p class="plays-split">The other version, &ldquo;' + esc(split.other) + "&rdquo;, " +
+          (split.at > 0 ? "matches this one through step " + split.at + " and splits at step " + (split.at + 1) : "differs from the first step") +
+          '. <button type="button" class="linkish" data-other="' + esc(split.otherId) + '">Play it from where they split</button></p>' : "") +
+        '<p class="plays-how hint">' + info.list.length + " steps. Next on the flow, the right arrow, or tap a step.</p>" +
+      "</div>" +
+      '<ol class="plays" id="plays">' + info.list.map(function (it, k) {
+        var tone = it.t === "end" ? it.tone : it.tone === "run" ? "" : it.tone || "";
+        return '<li class="play" id="play-' + k + '" data-k="' + k + '" data-tone="' + tone + '"' + (split && k === split.at ? " data-split" : "") + ">" +
+          '<button type="button" class="play-head" data-play="' + k + '">' +
+            '<span class="play-n num" aria-hidden="true">' + (k + 1) + "</span>" +
+            '<span class="play-main"><span class="play-t"><span class="sr-only">Step ' + (k + 1) + ". </span>" + esc(titleFor(it)) +
+              (it.note && it.t !== "end" ? " <em>" + esc(it.note) + "</em>" : "") + "</span>" +
+              '<span class="play-log">' + esc(it.t === "end" ? it.title + ". " + it.text : it.log) + "</span>" +
+              (split && k === split.at ? '<span class="play-splittag">The two versions split here</span>' : "") +
+            "</span></button>" +
+          '<div class="play-more" hidden>' + moreFor(it) + "</div></li>";
+      }).join("") + "</ol>";
+    boardNow = { k: -1, total: info.list.length, item: null };
+    watchPlays();
+    updatePeek();
+  }
+  var ignorePlaysUntil = 0;
+  function onBoardStep(info) {
+    boardNow = info;
+    var list = document.getElementById("plays");
+    if (list) {
+      list.querySelectorAll(".play").forEach(function (li) {
+        var on = +li.getAttribute("data-k") === info.k;
+        li.toggleAttribute("data-on", on);
+        li.toggleAttribute("data-past", +li.getAttribute("data-k") < info.k);
+        var btn = li.querySelector(".play-head");
+        if (on) btn.setAttribute("aria-current", "step"); else btn.removeAttribute("aria-current");
+        li.querySelector(".play-more").hidden = !on;
+      });
+      var li = info.k > -1 ? document.getElementById("play-" + info.k) : null;
+      if (li && currentStep === byId.board && li.offsetParent) {
+        var r = li.getBoundingClientRect(), slotH = sheetMq.matches ? boardSlot.offsetHeight : 0;
+        var top = (bar ? bar.offsetHeight : 0) + slotH + 8, bottom = window.innerHeight - (sheetMq.matches ? peek.offsetHeight : 0) - 16;
+        if (r.top < top || r.bottom > bottom) {
+          ignorePlaysUntil = Date.now() + 900;
+          li.scrollIntoView({ block: r.height > bottom - top ? "start" : "nearest", behavior: reduceMotion.matches ? "auto" : "smooth" });
+        }
+      }
+    }
+    if (currentStep === byId.board && info.item) document.body.setAttribute("data-ask-topic", titleOf(byId.board) + ", step " + (info.k + 1) + ": " + titleFor(info.item));
+    updatePeek();
+  }
+  playsWrap.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-play]");
+    if (b && board) { board.goTo(+b.getAttribute("data-play")); return; }
+    var o = e.target.closest("[data-other]");
+    if (o && board && variantNow) {
+      var at = variantNow.split ? variantNow.split.at : 0;
+      board.useVariant(variantNow.scenario, o.getAttribute("data-other"));
+      board.goTo(at - 1);
+      say(at > 0 ? "Playing the other version, at step " + at + ", the last step the two share. Press Next to see where it goes." : "Playing the other version from the start.");
+      var nb = document.querySelector('[data-play="' + Math.max(0, at - 1) + '"]');
+      if (nb) nb.focus({ preventScroll: false });
+    }
+  });
+
+  // Scrolling the play-by-play moves the board, but only when the reader scrolled (never on load or our own scrolls).
+  var lastUserScroll = 0, playsIo = null, playsHold = 0;
+  ["wheel", "touchmove"].forEach(function (t) { window.addEventListener(t, function () { lastUserScroll = Date.now(); }, { passive: true }); });
+  window.addEventListener("keydown", function (e) { if (/^(PageUp|PageDown|ArrowUp|ArrowDown|Home|End| )$/.test(e.key) && !F.isTyping(e)) lastUserScroll = Date.now(); });
+  function watchPlays() {
+    if (playsIo) playsIo.disconnect();
+    if (!("IntersectionObserver" in window)) return;
+    var list = document.getElementById("plays");
+    if (!list) return;
+    var seen = new Set();
+    playsIo = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) seen.add(en.target); else seen.delete(en.target); });
+      if (!board || Date.now() < ignorePlaysUntil || Date.now() - lastUserScroll > 1000 || board.current().playing) return;
+      var last = null;
+      list.querySelectorAll(".play").forEach(function (li) { if (seen.has(li)) last = li; });
+      if (!last) return;
+      clearTimeout(playsHold);
+      playsHold = setTimeout(function () {
+        var k = +last.getAttribute("data-k");
+        if (board && k !== board.current().k && Date.now() >= ignorePlaysUntil) board.goTo(k);
+      }, 220);
+    }, { rootMargin: sheetMq.matches ? "-64% 0px -28% 0px" : "-38% 0px -58% 0px" });
+    list.querySelectorAll(".play").forEach(function (li) { playsIo.observe(li); });
+  }
+
+  // In one-page mode the board mounts when its step comes near.
+  if ("IntersectionObserver" in window) {
+    var bio = new IntersectionObserver(function (entries) {
+      if (entries.some(function (x) { return x.isIntersecting; })) { bio.disconnect(); ensureBoard(); }
+    }, { rootMargin: "300px 0px" });
+    bio.observe(byId.board);
+  }
+
+  /* ---------- keyboard: arrows (the board's steps on the board step), j / k, 1 to 3, f, ? ---------- */
+  var keysDlg = document.getElementById("keys");
+  function openKeys() { if (keysDlg.showModal && !keysDlg.open) keysDlg.showModal(); }
+  document.getElementById("keys-open").addEventListener("click", openKeys);
+
+  document.addEventListener("keydown", function (e) {
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === "Escape" && sheetOpen && !document.querySelector("dialog[open]")) { closeSheet(true); return; }
+    if (F.isTyping(e) || document.querySelector("dialog[open]")) return;
+    var inControl = e.target.closest && e.target.closest("input, select, textarea, [role='tab'], video, .dd-pool, .dd-targets, .f3-cards");
+    var onBoard = currentStep === byId.board && board;
+    if (e.key === "ArrowRight" && !inControl) { e.preventDefault(); if (!(onBoard && board.step(1))) go(1); }
+    else if (e.key === "ArrowLeft" && !inControl) { e.preventDefault(); if (!(onBoard && board.step(-1))) go(-1); }
+    else if (e.key === "j") { e.preventDefault(); go(1); }
+    else if (e.key === "k") { e.preventDefault(); go(-1); }
+    else if (e.key === "?") { e.preventDefault(); openKeys(); }
+    else if (e.key === "f" && pinned) { e.preventDefault(); follow(); }
+    else if (/^[1-3]$/.test(e.key)) {
+      e.preventDefault();
+      pin(TABS[+e.key - 1], !sheetMq.matches);
+      if (sheetMq.matches) openSheet(true);
+    }
+  });
+
+  /* ---------- boot ---------- */
+  restoreChecks();
+  renderNotes();
+  setFigure(0, byId.start);
+  // The 3D window (window3d.js) takes the flat figure's place when WebGL and the CDN are there. The flat figure stays
+  // in the page as the fallback, and its label stays the description screen readers get.
+  var w3 = null;
+  import("./window3d.js").then(function (m) { w3 = m.mount(winPanel.querySelector(".cw"), { state: figState, reduce: reduceMotion }); }).catch(function () {});
+  applySheetMode();
+  mode = F.get("lessonMode", "step") === "scroll" ? "scroll" : "step";
+  lesson.setAttribute("data-mode", mode);
+  modeSwitch.setAttribute("aria-checked", String(mode === "scroll"));
+  if (!onHash(true)) {
+    var resume = mode === "step" ? byId[ls().step] || byId.start : byId.start;
+    showStep(resume, 0, { instant: true, keepScroll: true });
+  }
+  syncCount();
+  updatePeek();
+})();
