@@ -7,6 +7,8 @@
 window.PAGES = [
   { file: "index.html", group: "Curriculum", title: "Curriculum", need: "",
     when: "", purpose: "The ten weeks: where you are, what is open now and what comes next." },
+  { file: "client-delivery.html", group: "Delivery", title: "Client delivery", need: "",
+    when: "Each week", purpose: "The client's weekly ask and artifacts: find the problem under the ask, then ship one small increment." },
   { file: "shell.html", group: "Reference", title: "New site shell", need: "",
     when: "", purpose: "The shared tokens, controls, search and Ask for the redesigned pages." },
   { file: "w01d1.html", group: "Curriculum", title: "Week 1, Day 1: How an LLM actually spends its attention", need: "required",
