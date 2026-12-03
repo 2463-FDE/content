@@ -30,11 +30,10 @@ test("Coding prep writes every problem into the page, each with a new-tab LeetCo
   assert.match(read("practice.js"), /\$\("#cd-sh-lc", sheet\)\.href = \$\("\[data-lc\]", row\)\.href;/, "the partner takes its link from the row");
 });
 
-test("preview pages say so and send learners to the live feature until it is connected here", () => {
-  for (const [f, live] of [["ai-interview.html", "../gauntlet.html"]]) {
-    const html = read(f);
-    assert.match(html, new RegExp('<p class="sim-banner"><span>[^<]*preview[^<]*</span><a class="btn btn-primary" href="' + live.replace(/\./g, "\\.") + '">'), f);
-  }
+test("no resource page keeps a preview banner or a link to the old simulator", () => {
+  const html = read("ai-interview.html");
+  assert.doesNotMatch(html, /sim-banner|gauntlet\.html/, "ai-interview.html: no banner or old-page link");
+  assert.doesNotMatch(read("index.html"), /sim-banner/, "index.html: no banner");
 });
 
 test("live.js is the one way resource pages send, to the program's service and listed paths only", () => {
@@ -43,7 +42,7 @@ test("live.js is the one way resource pages send, to the program's service and l
   const calls = js.match(/fetch\(([^,)]*)/g) || [];
   assert.deepEqual(calls, ["fetch(RUN + path"], "one fetch, to the service");
   assert.match(js, /if \(PATHS\.indexOf\(path\) < 0\) return Promise\.reject/, "unlisted paths are refused");
-  assert.deepEqual(JSON.parse((js.match(/var PATHS = (\[[^\]]*\]);/) || [])[1]), ["/track", "/coach/brief", "/coach/start", "/coach/message", "/design/assignment", "/session", "/interview/start", "/judge", "/interview/finish", "/collab/start", "/collab/message", "/collab/finish"], "listed paths");
+  assert.deepEqual(JSON.parse((js.match(/var PATHS = (\[[^\]]*\]);/) || [])[1]), ["/track", "/coach/brief", "/coach/start", "/coach/message", "/design/assignment", "/session", "/interview/start", "/judge", "/interview/finish", "/collab/start", "/collab/message", "/collab/finish", "/design/scenarios", "/design/start", "/design/clarify", "/design/snapshot", "/design/submit", "/design/followup"], "listed paths");
   assert.doesNotMatch(js, /\?code=|[?&]code=/, "the code never goes in the address");
   for (const f of ["live.js", "practice.js", "sd-brief.js"]) assert.doesNotMatch(read(f), /console\./, f + " logs nothing");
   // the resource pages' own scripts send nothing themselves (the top bar and lesson pages have their own checks)
@@ -106,4 +105,47 @@ test("the Collaborator chat runs on the program through live.js: the code only i
   assert.doesNotMatch(js, /this draft has no chat to show/, "the chat preview note is gone");
   assert.match(js, /<div class="cb-body">' \+ rich\(m\.t\) \+ "<\/div>/, "chat text goes through rich()");
   assert.match(js, /esc0\(\(m\[2\] \|\| ""\)/, "code blocks are escaped");
+});
+
+test("the System design simulator runs on the program through live.js, with the drawing canvas served from this site", () => {
+  const html = read("ai-interview.html"), js = read("practice.js");
+  const posts = (js.match(/\.post\("[^"]+", [^)]*\)/g) || []).filter((p) => /"\/design\/(?!assignment)/.test(p));
+  assert.deepEqual(posts.map((p) => p.slice(0, p.indexOf(","))).sort(), ['.post("/design/clarify"', '.post("/design/followup"', '.post("/design/scenarios"', '.post("/design/snapshot"', '.post("/design/start"', '.post("/design/submit"'].sort());
+  assert.match(js, /L\.post\("\/design\/scenarios", \{ passcode: code, track: sd\.track \}\)/);
+  assert.match(js, /L\.post\("\/design\/start", \{ passcode: L\.code\(\), scenarioId: /);
+  for (const p of posts.filter((p) => /clarify|snapshot|submit|followup/.test(p))) {
+    assert.match(p, /\{ sessionId: sd\.id, /, p + " carries the session id");
+    assert.doesNotMatch(p, /passcode|code\(\)/, p + " carries no code");
+  }
+  assert.match(html, /data-screen="scen"/);
+  assert.doesNotMatch(js, /This draft does not load it|the client answers on the live site|This draft has no critics/, "the simulator preview notes are gone");
+  // the canvas comes only from this site's own copy, loaded when a session opens
+  assert.match(js, /var base = new URL\("\.\.\/assets\/vendor\/", document\.baseURI\)\.href;/);
+  assert.match(js, /window\.EXCALIDRAW_ASSET_PATH = base \+ "excalidraw\/0\.17\.6\/";/, "Excalidraw fetches its fonts from this site, not a CDN");
+  const vendor = (f) => path.join(__dirname, "..", "assets", "vendor", f);
+  const sha = (f) => require("node:crypto").createHash("sha256").update(fs.readFileSync(vendor(f))).digest("hex");
+  const pinned = {
+    "react/18.2.0/react.production.min.js": "4b4969fa4ef3594324da2c6d78ce8766fbbc2fd121fff395aedf997db0a99a06",
+    "react-dom/18.2.0/react-dom.production.min.js": "21758ed084cd0e37e735722ee4f3957ea960628a29dfa6c3ce1a1d47a2d6e4f7",
+    "excalidraw/0.17.6/excalidraw.production.min.js": "27b133f845543f091aa518924b5b2fdd7eb52a9e490de100b9bc3bfd2ae2f314",
+  };
+  for (const [f, h] of Object.entries(pinned)) {
+    assert.ok(js.includes('one("' + f + '")'), f + " is the file loaded");
+    assert.equal(sha(f), h, f + " is the npm package's file, unchanged");
+  }
+  for (const f of ["react/18.2.0/LICENSE", "react-dom/18.2.0/LICENSE", "react/18.2.0/SOURCE.md", "react-dom/18.2.0/SOURCE.md", "excalidraw/0.17.6/SOURCE.md", "excalidraw/0.17.6/LICENSE", "excalidraw/0.17.6/excalidraw.production.min.js.LICENSE.txt"]) {
+    assert.ok(fs.existsSync(vendor(f)), "assets/vendor/" + f);
+  }
+  assert.equal(sha("excalidraw/0.17.6/LICENSE"), "1352d204fdb90d5e482c13139d848bc2c9300a9a7de358a0a558a23e72d0d8be", "Excalidraw's MIT notice from its v0.17.6 tag");
+  const sums = fs.readFileSync(vendor("excalidraw/0.17.6/SHA256SUMS"), "utf8").trim().split("\n");
+  assert.ok(sums.length > 50, "every Excalidraw file is listed");
+  for (const line of sums) {
+    const [h, f] = line.split(/\s+/);
+    assert.equal(sha("excalidraw/0.17.6/" + f), h, f);
+  }
+  assert.doesNotMatch(html, /<script[^>]+(react|excalidraw)/i, "the canvas is not loaded on every visit");
+  // a scenario's source link is a new-tab https link only
+  assert.match(js, /var ok = u && u\.protocol === "https:" && !u\.username && !u\.password;/);
+  assert.match(js, /target="_blank" rel="noopener">/);
+  assert.match(js, /\/\^\[a-z0-9-\]\{1,80\}\$\/\.test\(want\)/, "the ?sd= id is checked before use");
 });

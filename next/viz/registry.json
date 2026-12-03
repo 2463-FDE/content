@@ -241,9 +241,19 @@
       "decision": "template",
       "files": ["next/practice.css", "next/practice.js"],
       "shows": "A practice page: a stepper of pre-rendered sections with numbered pips, Previous and Next and arrow keys, copy buttons, notes kept in this browser, and per-page parts (insights runs, interview, survey).",
-      "inputs": "Static HTML per page with body[data-page] and inline window.PR data; Coding prep writes its modules into the page. Network calls go only through next/live.js (the survey sends to /track; the AI interview to /session, /interview/*, /judge; the Collaborator chat to /collab/*). The Collaborator chat reuses the client-chat bubbles (.pc-log, .pc-msg) and adds code blocks with a Copy button (.cb-code).",
+      "inputs": "Static HTML per page with body[data-page] and inline window.PR data; Coding prep writes its modules into the page. Network calls go only through next/live.js (the survey sends to /track; the AI interview to /session, /interview/*, /judge; the Collaborator chat to /collab/*; the System design simulator to /design/scenarios, start, clarify, snapshot, submit and followup). The Collaborator chat reuses the client-chat bubbles (.pc-log, .pc-msg) and adds code blocks with a Copy button (.cb-code).",
       "used_in": ["fde-insights", "persona-communications", "ai-interview", "coding-prep", "survey"],
       "could_apply": []
+    },
+    {
+      "id": "design-canvas",
+      "decision": "one-off",
+      "files": ["next/practice.js", "next/practice.css", "assets/vendor/excalidraw/0.17.6/excalidraw.production.min.js"],
+      "shows": "The System design simulator's drawing canvas: Excalidraw beside the client brief and the clarify chat, in the page's light or dark theme, with a 20-minute phase strip that counts into overtime. Done turns the drawing into a scene and a PNG thumbnail for the review and the follow-ups.",
+      "inputs": "A design session from /design/start through next/live.js. React 18.2.0, ReactDOM 18.2.0 and Excalidraw 0.17.6 come from assets/vendor/ (each folder has a SOURCE.md with sha256 sums) and load only when a session opens; fonts come from the same folder, never a CDN.",
+      "used_in": ["ai-interview"],
+      "could_apply": [],
+      "why_one_off": "It is the only free-drawing surface on the site; lesson diagrams are drawn by the viz templates, not by learners."
     },
     {
       "id": "news-brief",
