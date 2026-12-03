@@ -44,5 +44,9 @@ window.PAGES = [
   { file: "certifications.html", group: "Delivery", title: "Cloud paths and certifications", need: "",
     when: "", purpose: "Pick one cloud and follow it: how the paths work, the lessons with cloud blocks, and the certifications." },
   { file: "atlas.html", group: "Think and reflect", title: "FDE mindset atlas", need: "",
-    when: "", purpose: "A map of the FDE mindset: open a branch, then read a node's notes and their sources." }
+    when: "", purpose: "A map of the FDE mindset: open a branch, then read a node's notes and their sources." },
+  { file: "fde-insights.html", group: "Think and reflect", title: "FDE insights", need: "required",
+    when: "Weekly, five runs", purpose: "Turn Claude Code's report on your own sessions into an FDE self-assessment, once a week for five weeks." },
+  { file: "persona-communications.html", group: "Delivery", title: "Persona communications", need: "",
+    when: "", purpose: "This practice moved to the client workspace: chat with the client's leads and email the sponsor there." }
 ];
