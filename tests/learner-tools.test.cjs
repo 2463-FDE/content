@@ -175,3 +175,34 @@ test('auth.js wires the AI kit everywhere and the bell for signed-in people', ()
   const css = read('assets/css/style.css');
   for (const sel of ['.ai-mark', '.ai-pause', '.nb-bell', '.nb-panel', '.nb-banner']) assert.ok(css.includes(sel), `style.css needs ${sel}`);
 });
+
+test('client lead: viewing a channel marks only that channel seen, once, then tells the top bar', async () => {
+  const posts = [];
+  let seenEvents = 0;
+  const doc = { ...fakeDoc, hidden: false, querySelectorAll: () => [], querySelector: () => null,
+    dispatchEvent: () => { seenEvents++; return true; } };
+  const w = load(['assets/js/ai-kit.js', 'assets/js/client-lead.js'], {
+    document: doc, CustomEvent: function (n) { this.type = n; },
+    FDE_RUN_URL: 'https://example.invalid', FDE_ensureSession: async () => 'tok',
+    fetch: async (url, o) => { posts.push([url, JSON.parse(o.body)]); return { ok: true, status: 200, json: async () => ({ ok: true }) }; },
+  });
+  const t = w.FDEClientLead._test;
+  t.state.doc = doc;
+  const d = { messages: [
+    { sender: 'lead', channel: 'chat', at: 10 }, { sender: 'lead', channel: 'email', at: 20 }, { sender: 'learner', channel: 'chat', at: 99 },
+  ] };
+  t.setFilter('chat');
+  await t.markSeen(d);
+  assert.deepEqual(posts.map((p) => p[1].channel), ['chat'], 'the chat view clears chat only');
+  assert.match(posts[0][0], /\/leads\/seen$/);
+  assert.equal(seenEvents, 1);
+  assert.equal(t.markSeen(d), null, 'nothing newer, no second call');
+  t.setFilter('all');
+  await t.markSeen(d);
+  assert.deepEqual(posts.map((p) => p[1].channel), ['chat', 'email']);
+  doc.hidden = true;
+  d.messages.push({ sender: 'lead', channel: 'chat', at: 30 });
+  assert.equal(t.markSeen(d), undefined, 'a hidden tab never marks seen');
+  t.setFilter('bogus');
+  assert.equal(t.state.filter, 'all');
+});

@@ -1,0 +1,314 @@
+/* topnav.js: the top bar's menus, a shared template (see viz/registry.json). shell.js loads it on every next/ page.
+   It enhances the bar each page already has, so pages keep working without it:
+     Resources  opens a three-column menu of every program page (no scrolling the hub to find one).
+     Client     opens this week's client lead: chat and email with a red count of new messages, and the week's ask.
+     Phone      under 640px the links fold into a menu sheet; a chat icon carries the client count.
+   Counts come from the client lead service (fde-backend: GET /leads/unread), only for a signed-in learner and only
+   while the lead page is switched on (open-weeks.js sets FDE_LEAD_PAGE). Any failure just hides the numbers.
+   The lead page clears them (POST /leads/seen) and fires "fde-lead-seen" when it does.
+   Everything the service returns is set with textContent, never as HTML. */
+(function () {
+  "use strict";
+  if (window.FDE_TOPNAV_READY) return;
+  var ROOT = (document.querySelector('meta[name="fde-root"]') || {}).content || "../";
+  var RUN = String(window.FDE_RUN_URL || "").replace(/\/$/, "");
+  var PHONE = window.matchMedia ? window.matchMedia("(max-width: 639px)") : { matches: false, addEventListener: function () {} };
+  var REFRESH_MS = 60000;
+
+  // The program pages, grouped. Paths are from the site root (ROOT is "../" inside next/).
+  var RES = [
+    { h: "Delivery", items: [
+      ["Estimating delivery", "estimating-delivery.html", "Sizing work you can stand behind"],
+      ["Delivery track", "delivery-track.html", "The delivery skills, week by week"],
+      ["Persona communications", "persona-communications.html", "Practise talking to each kind of stakeholder"]
+    ] },
+    { h: "Interview prep", items: [
+      ["AI interview", "gauntlet.html", "Interview and system design practice"],
+      ["System design", "system-design.html", "The weekly design challenge"],
+      ["Coding prep", "coding-prep.html", "Practice problems for the coding round"],
+      ["Cloud paths and certifications", "certifications.html", "Which certifications fit your path"]
+    ] },
+    { h: "Think and reflect", items: [
+      ["Mindset atlas", "atlas/index.html", "How an FDE thinks through a client problem"],
+      ["Alternative research", "alt-research.html", "Other tools and approaches worth knowing"],
+      ["FDE insights", "fde-insights.html", "Your weekly self-assessment"],
+      ["Weekly feedback", "weeks/w01/survey.html", "Tell us how the week went"]
+    ] }
+  ];
+  var RES_COUNT = RES.reduce(function (n, c) { return n + c.items.length; }, 0);
+
+  var CHEV = '<svg class="chev" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+  var CHAT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4 4v-4A2.5 2.5 0 0 1 4 13.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+  var MENU_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function link(cls, href, title, sub) {
+    var a = el("a", cls); a.href = href;
+    a.appendChild(el("b", null, title));
+    if (sub) a.appendChild(el("span", "d", sub));
+    return a;
+  }
+  function count(kind) { var c = el("span", "count"); c.setAttribute("data-count", kind); c.setAttribute("aria-hidden", "true"); c.hidden = true; return c; }
+  function srCount(kind) { var s = el("span", "sr-only"); s.setAttribute("data-count-sr", kind); return s; }
+  function initials(name) { return String(name || "").trim().split(/\s+/).slice(0, 2).map(function (p) { return p.charAt(0).toUpperCase(); }).join(""); }
+  function signedIn() { try { var i = JSON.parse(localStorage.getItem("fde_identity")); return !!(i && i.code); } catch (e) { return false; } }
+  function leadOn() { return !!window.FDE_LEAD_PAGE; }
+
+  var header, nav, panels = {}, triggers = {}, sheet, menuBtn, clientIcon, open = null, state = { chat: 0, email: 0, lead: null, client: null };
+
+  /* ---------- building ---------- */
+  function trigger(key, label) {
+    var b = el("button", "nav-trigger");
+    b.type = "button";
+    b.setAttribute("data-menu", key);
+    b.setAttribute("aria-expanded", "false");
+    b.setAttribute("aria-controls", "tn-" + key);
+    b.appendChild(document.createTextNode(label + " "));
+    if (key === "client") { b.appendChild(count("total")); b.appendChild(srCount("total")); }
+    b.insertAdjacentHTML("beforeend", CHEV);
+    b.addEventListener("click", function () { toggle(key); });
+    triggers[key] = b;
+    return b;
+  }
+
+  function resourcesPanel() {
+    var p = el("div", "nav-menu mega");
+    p.id = "tn-res"; p.hidden = true;
+    p.setAttribute("data-panel", "res");
+    RES.forEach(function (col) {
+      var c = el("div", "nm-col");
+      c.appendChild(el("h3", null, col.h));
+      col.items.forEach(function (it) { c.appendChild(link("nm-item", ROOT + it[1], it[0], it[2])); });
+      p.appendChild(c);
+    });
+    var foot = el("div", "nm-foot");
+    foot.appendChild(el("span", null, RES_COUNT + " resources. Client pages are under Client."));
+    var all = el("a", null, "All resources"); all.href = "index.html#resources";
+    foot.appendChild(all);
+    p.appendChild(foot);
+    return p;
+  }
+
+  // Rebuilt when the counts or the lead arrive.
+  function clientItems(short) {
+    var out = [];
+    if (leadOn()) {
+      var first = state.lead ? String(state.lead.name).split(/\s+/)[0] : "";
+      var chat = link("nm-item", "client-lead.html#chat", short && first ? "Chat with " + first : "Chat", short ? null : "Questions, scope and sign-off");
+      chat.appendChild(count("chat")); chat.appendChild(srCount("chat"));
+      var mail = link("nm-item", "client-lead.html#email", "Email", short ? null : "Requests and updates from the client team");
+      mail.appendChild(count("email")); mail.appendChild(srCount("email"));
+      out.push(chat, mail);
+    }
+    out.push(link("nm-item", "client-delivery.html", "This week's client ask", short ? null : "What to deliver by Friday"));
+    return out;
+  }
+  function fillClient(p) {
+    p.replaceChildren();
+    if (state.lead) {
+      var who = el("div", "nm-who");
+      var av = el("span", "nm-av", initials(state.lead.name)); av.setAttribute("aria-hidden", "true");
+      var txt = el("div");
+      txt.appendChild(el("b", null, state.lead.name));
+      txt.appendChild(el("span", null, "Your client lead" + (state.client ? ", " + state.client : "")));
+      who.append(av, txt);
+      p.appendChild(who);
+    }
+    clientItems(false).forEach(function (n) { p.appendChild(n); });
+  }
+
+  function buildSheet() {
+    sheet = el("div", "nm-sheet");
+    sheet.id = "tn-sheet"; sheet.hidden = true;
+    sheet.setAttribute("data-sheet", "");
+    fillSheet();
+    return sheet;
+  }
+  function fillSheet() {
+    if (!sheet) return;
+    var keepOpen = {};
+    sheet.querySelectorAll("details[open]").forEach(function (d) { keepOpen[d.getAttribute("data-sec")] = true; });
+    sheet.replaceChildren();
+    Array.prototype.forEach.call(nav.children, function (n) {
+      var key = n.getAttribute && n.getAttribute("data-menu");
+      if (key) sheet.appendChild(section(key, keepOpen[key]));
+      else if (n.tagName === "A") { var a = el("a", null, n.textContent); a.href = n.getAttribute("href"); if (n.getAttribute("aria-current")) a.setAttribute("aria-current", n.getAttribute("aria-current")); sheet.appendChild(a); }
+    });
+    paint();
+  }
+  function section(key, isOpen) {
+    var d = el("details"); d.setAttribute("data-sec", key); if (isOpen) d.open = true;
+    var s = el("summary");
+    var right = el("span", "tn-right");
+    s.appendChild(el("span", null, key === "client" ? "Client" : "Resources"));
+    if (key === "client") right.appendChild(count("total"));
+    right.insertAdjacentHTML("beforeend", CHEV);
+    s.appendChild(right);
+    d.appendChild(s);
+    var g = el("div", "grp");
+    if (key === "client") clientItems(true).forEach(function (n) { g.appendChild(n); });
+    else RES.forEach(function (col) {
+      g.appendChild(el("h3", null, col.h));
+      col.items.forEach(function (it) { g.appendChild(link("nm-item", ROOT + it[1], it[0])); });
+    });
+    d.appendChild(g);
+    return d;
+  }
+
+  /* ---------- counts ---------- */
+  function paint() {
+    var n = { chat: state.chat, email: state.email, total: state.chat + state.email };
+    header.querySelectorAll("[data-count]").forEach(function (c) {
+      var v = n[c.getAttribute("data-count")] || 0;
+      c.textContent = v > 9 ? "9+" : String(v);
+      c.hidden = v <= 0;
+    });
+    header.querySelectorAll("[data-count-sr]").forEach(function (s) {
+      var v = n[s.getAttribute("data-count-sr")] || 0;
+      s.textContent = v > 0 ? ", " + v + " new" : "";
+    });
+    if (clientIcon) clientIcon.setAttribute("aria-label", "Client" + (n.total > 0 ? ", " + n.total + " new" : ""));
+  }
+
+  var last = 0, inflight = false;
+  async function refresh(force) {
+    if (!leadOn() || !signedIn() || !RUN || inflight) return;
+    if (!force && Date.now() - last < REFRESH_MS) return;
+    inflight = true; last = Date.now();
+    try {
+      var token = window.FDE_ensureSession ? await window.FDE_ensureSession() : localStorage.getItem("fde_session");
+      if (!token) return;
+      var r = await fetch(RUN + "/leads/unread", { headers: { Authorization: "Bearer " + token } });
+      if (!r.ok) { state.chat = state.email = 0; paint(); return; }
+      var b = await r.json();
+      state.chat = Math.max(0, Number(b.chat) || 0);
+      state.email = Math.max(0, Number(b.email) || 0);
+      state.lead = b.lead && b.lead.name ? { name: String(b.lead.name).slice(0, 80) } : null;
+      state.client = b.client && b.client.name ? String(b.client.name).slice(0, 80) : null;
+      fillClient(panels.client);
+      fillSheet();
+    } catch (e) {
+      state.chat = state.email = 0; paint();
+    } finally { inflight = false; }
+  }
+
+  /* ---------- opening and closing ---------- */
+  function setOpen(key) {
+    if (open === key) return;
+    if (open) {
+      if (triggers[open]) triggers[open].setAttribute("aria-expanded", "false");
+      if (panels[open]) panels[open].hidden = true;
+      if (open === "sheet") { sheet.hidden = true; menuBtn.setAttribute("aria-expanded", "false"); }
+    }
+    open = key;
+    if (!key) return;
+    if (key === "sheet") { sheet.hidden = false; menuBtn.setAttribute("aria-expanded", "true"); return; }
+    triggers[key].setAttribute("aria-expanded", "true");
+    panels[key].hidden = false;
+    if (panels[key].classList.contains("small")) placeUnder(panels[key], triggers[key]);
+  }
+  // A small menu opens under its own button, kept inside the page.
+  function placeUnder(p, btn) {
+    var hb = header.getBoundingClientRect(), bb = btn.getBoundingClientRect();
+    var w = p.offsetWidth, max = hb.width - 16 - w;
+    var left = Math.max(16, Math.min(bb.left - hb.left, max));
+    p.style.left = left + "px"; p.style.right = "auto";
+  }
+  function toggle(key) {
+    if (open === key) { setOpen(null); return; }
+    setOpen(key);
+    if (key === "client") refresh(false);
+    var first = panels[key] && panels[key].querySelector("a");
+    if (first && document.activeElement && document.activeElement.getAttribute("data-menu") !== key) first.focus();
+  }
+  function openSheetAt(sec) {
+    if (open === "sheet" && !sec) { setOpen(null); return; }
+    setOpen("sheet");
+    sheet.querySelectorAll("details").forEach(function (d) { d.open = d.getAttribute("data-sec") === sec; });
+    if (sec === "client") refresh(false);
+    var f = sheet.querySelector(sec ? 'details[data-sec="' + sec + '"] summary' : "a, summary");
+    if (f) f.focus();
+  }
+
+  function mount() {
+    header = document.querySelector("header.topbar");
+    nav = header && header.querySelector(".topnav");
+    if (!nav) return;
+    var bar = header.querySelector(".topbar-in");
+    header.classList.add("nm");
+
+    var res = nav.querySelector('a[data-nav="resources"]');
+    var cli = nav.querySelector('a[href$="client-delivery.html"]');
+    if (res) res.replaceWith(trigger("res", "Resources"));
+    if (cli) cli.replaceWith(trigger("client", "Client"));
+    [[res, "res"], [cli, "client"]].forEach(function (p) {          // keep "you are here" on the menu that holds this page
+      if (p[0] && p[0].getAttribute("aria-current") && triggers[p[1]]) triggers[p[1]].classList.add("is-current");
+    });
+    var dup = nav.querySelector(".lead-nav");                     // the old single "Client lead" link
+    if (dup && triggers.client) dup.remove();
+
+    if (triggers.res) { panels.res = resourcesPanel(); header.appendChild(panels.res); }
+    if (triggers.client) {
+      panels.client = el("div", "nav-menu small");
+      panels.client.id = "tn-client"; panels.client.hidden = true;
+      panels.client.setAttribute("data-panel", "client");
+      fillClient(panels.client);
+      header.appendChild(panels.client);
+    }
+
+    // Phone: a chat icon with the count, and a menu button for the sheet.
+    var search = bar.querySelector(".search-btn");
+    if (triggers.client) {
+      clientIcon = el("button", "icon-btn client-icon");
+      clientIcon.type = "button";
+      clientIcon.innerHTML = CHAT_ICON;
+      clientIcon.appendChild(count("total"));
+      clientIcon.addEventListener("click", function () { openSheetAt("client"); });
+      bar.insertBefore(clientIcon, search || null);
+    }
+    menuBtn = el("button", "icon-btn menu-btn");
+    menuBtn.type = "button";
+    menuBtn.innerHTML = MENU_ICON;
+    menuBtn.setAttribute("aria-label", "Menu");
+    menuBtn.setAttribute("aria-expanded", "false");
+    menuBtn.setAttribute("aria-controls", "tn-sheet");
+    menuBtn.addEventListener("click", function () { openSheetAt(null); });
+    bar.appendChild(menuBtn);
+    header.appendChild(buildSheet());
+    paint();
+
+    // Links other scripts add later (Trainer desk, the lead link) show in the sheet too.
+    if (window.MutationObserver) new MutationObserver(function () {
+      var d = nav.querySelector(".lead-nav"); if (d && triggers.client) d.remove();
+      fillSheet();
+    }).observe(nav, { childList: true });
+
+    document.addEventListener("click", function (e) {
+      if (open && !header.contains(e.target)) setOpen(null);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape" || !open) return;
+      var back = open === "sheet" ? menuBtn : triggers[open];
+      setOpen(null);
+      if (back) back.focus();
+    });
+    header.addEventListener("focusout", function (e) {
+      if (open && e.relatedTarget && !header.contains(e.relatedTarget)) setOpen(null);
+    });
+    header.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest(".nav-menu a, .nm-sheet a");
+      if (a) setOpen(null);
+    });
+    PHONE.addEventListener && PHONE.addEventListener("change", function () { setOpen(null); });
+
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) refresh(false); });
+    document.addEventListener("fde-lead-seen", function () { refresh(true); });
+    refresh(true);
+    window.FDE_TOPNAV_READY = true;
+    try { document.dispatchEvent(new CustomEvent("fde-topnav-ready")); } catch (e) {}
+  }
+
+  window.FDE_topnav = { refresh: function () { return refresh(true); }, open: function (k) { if (k === "sheet") openSheetAt(null); else if (triggers[k]) setOpen(k); }, close: function () { setOpen(null); } };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount);
+  else mount();
+})();

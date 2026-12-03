@@ -42,7 +42,8 @@
     bar.insertBefore(b, search || null);
     var nav = bar.querySelector(".topnav");
     // The client lead's chat and email page (current site, client-lead.html); open-weeks.js switches it on.
-    if (window.FDE_LEAD_PAGE && nav && !nav.querySelector(".lead-nav")) {
+    // With the top bar menus (topnav.js), the lead lives under Client instead.
+    if (window.FDE_LEAD_PAGE && !window.FDE_TOPNAV && nav && !nav.querySelector(".lead-nav")) {
       var lead = el("a", "lead-nav", "Client lead");
       lead.href = ROOT + "client-lead.html";
       nav.appendChild(lead);

@@ -368,7 +368,15 @@
     syncThemeChrome();
     mountPalette();
     initTopbar();
+    loadTopnav();
     loadAsk();
+  }
+  /* Top bar menus (topnav.css, topnav.js): Resources and Client dropdowns, unread counts, the phone sheet. */
+  window.FDE_TOPNAV = true;   // read by learner.js: the Client menu replaces its single lead link
+  function loadTopnav() {
+    if (document.body.hasAttribute("data-no-topnav") || !document.querySelector("header.topbar .topnav")) return;
+    var l = document.createElement("link"); l.rel = "stylesheet"; l.href = SHELL_BASE + "topnav.css"; document.head.appendChild(l);
+    var s = document.createElement("script"); s.src = SHELL_BASE + "topnav.js"; document.body.appendChild(s);
   }
   /* Ask: the shared study-assistant launcher (ask.css, ask-context.js, ask.js), added to every page. */
   function loadAsk() {

@@ -13,6 +13,7 @@
 <meta name="fde-root" content="../">
 <link rel="stylesheet" href="learner.css">
 <link rel="stylesheet" href="hub.css">
+<link rel="stylesheet" href="viz/walkthrough.css">
 </head>
 <body data-page="hub" data-ask-context="hub">
 <a class="skip" href="#main">Skip to the curriculum</a>
@@ -40,6 +41,7 @@
     <p id="hub-sub">Each day is a short brief, a build and a check. Pick up where you left off.</p>
     <div class="row">
       <a class="btn btn-primary" id="hub-continue" href="w01d1.html">Start Week 1</a>
+      <button type="button" class="btn btn-quiet" id="hub-tour" hidden>Show the tour</button>
       <span class="hub-meter" id="hub-meter"><span class="bar" aria-hidden="true"><i style="width:0%"></i></span><span class="num" id="hub-count">0 of 50 days done</span></span>
     </div>
   </section>
@@ -53,7 +55,7 @@
   <section id="resources" aria-labelledby="res-h">
     <h2 id="res-h">Resources</h2>
     <ul class="hub-res">
-      <li id="hub-lead" hidden><a href="../client-lead.html"><b>Your client lead</b><span>Chat and email with the client, and ask for sign-off</span></a></li>
+      <li id="hub-lead" hidden><a href="client-lead.html"><b>Your client lead</b><span>Chat and email with the client, and ask for sign-off</span></a></li>
       <li><a href="client-delivery.html"><b>Client delivery</b><span>The weekly client ask and how to deliver it</span></a></li>
       <li><a href="../system-design.html"><b>System design</b><span>The weekly design challenge</span></a></li>
       <li><a href="../gauntlet.html"><b>AI interview</b><span>Interview and system design practice</span></a></li>
@@ -87,6 +89,7 @@
 <script src="../assets/js/usage-notice.js"></script>
 <script src="learner.js"></script>
 <script src="open-weeks.js"></script>
+<script src="viz/walkthrough.js"></script>
 <script src="hub.js"></script>
 </body>
 </html>

@@ -254,3 +254,44 @@ test("lessons carry one position marker: the step row, with no clashing counters
   assert.match(lcss, /@media \(min-width: 1024px\) \{ \.read \{ max-width: none; margin-inline: 0; \} \}/);
   assert.doesNotMatch(lcss, /\.read \{ max-width: 54rem; margin-inline: auto; \}/);
 });
+
+test("the client lead page keeps the lead script's hooks and adds chat and email filters", () => {
+  const html = read("client-lead.html");
+  const ids = ["cl-gate", "cl-gate-title", "cl-gate-body", "cl-gate-practice", "cl-app", "cl-week", "cl-client", "cl-lead-name", "cl-lead-title", "cl-ask",
+    "cl-tasks-empty", "cl-tasks", "cl-tasks-status", "cl-signoff-note", "cl-signoff-go", "cl-appeal", "cl-signoff-cap", "cl-signoff-status",
+    "cl-signoff-result", "cl-signoffs-empty", "cl-signoffs", "cl-log-empty", "cl-log", "cl-form", "cl-subject-row", "cl-subject", "cl-msg",
+    "cl-send", "cl-send-hint", "cl-usage", "cl-send-status", "cl-flag-note", "cl-flag-go", "cl-flag-status"];
+  for (const id of ids) assert.ok(html.includes(`id="${id}"`), "client-lead.html must keep #" + id);
+  for (const f of ["all", "chat", "email"]) assert.match(html, new RegExp(`data-cl-filter="${f}"`));
+  assert.match(html, /name="cl-chan" value="chat"/);
+  assert.match(html, /name="cl-chan" value="email"/);
+  const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(scripts.indexOf("../assets/js/auth.js") < scripts.indexOf("../assets/js/ai-kit.js"));
+  assert.ok(scripts.indexOf("../assets/js/ai-kit.js") < scripts.indexOf("../assets/js/client-lead.js"));
+  const lcss = read("client-lead.css");
+  assert.doesNotMatch(lcss, /#[0-9a-f]{3,8}\b/i, "colours come from shell tokens only");
+  assert.match(lcss, /\.cl-log\[data-filter="chat"\] \.is-email/);
+});
+
+test("Client links in next/ stay in next/: the lead page, its chat and email, and the client brief", () => {
+  const nav = read("topnav.js");
+  for (const h of ["client-lead.html#chat", "client-lead.html#email", "client-delivery.html"]) assert.ok(nav.includes(`"${h}"`), h);
+  assert.doesNotMatch(nav, /ROOT \+ "client-/);
+  // Lesson pages are generated; their builders move to the same-folder link once the Week 3 to 5 builder changes land.
+  for (const p of pages.filter((f) => !/^w\d\dd\d\.html$/.test(f))) {
+    const html = read(p);
+    assert.doesNotMatch(html, /href="\.\.\/client-(lead|delivery)\.html/, p + " links the old client pages");
+  }
+});
+
+test("the curriculum page runs a welcome tour once after sign-in, with a button to see it again", () => {
+  const html = read("index.html");
+  const hub = read("hub.js");
+  assert.match(html, /href="viz\/walkthrough\.css"/);
+  assert.ok(html.indexOf("viz/walkthrough.js") < html.indexOf("hub.js"));
+  assert.match(html, /id="hub-tour"[^>]*hidden/);
+  assert.match(hub, /firstVisit\("welcome"/);
+  assert.match(hub, /start\("welcome"/);
+  assert.match(hub, /signedIn\(\)/);
+  for (const t of ["#hub-continue", "#hub-weeks", 'data-menu="client"', 'data-menu="res"', ".client-icon", ".menu-btn", ".search-btn"]) assert.ok(hub.includes(t), t);
+});
