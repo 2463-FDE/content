@@ -5,7 +5,7 @@
 
    One source of truth: the lesson text, the predict question and the six-question check are read from the
    current lesson, weeks/w01/d1.html, every time. A content fix there reaches this page on the next build, and
-   tests/next-shell.test.cjs fails until it does. The Week 1 client ask comes from client-delivery.html.
+   tests/next-shell.test.cjs fails until it does. The Week 1 client ask comes from next/client-delivery-data.js.
 
    The page layout is next/tools/lesson.tpl.html (the approved direction D draft), shared with every lesson in the new
    design (next/tools/build-lessons.cjs builds the other days). The video modal is next/tools/video.part.html with the
@@ -23,15 +23,16 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const words = (html) => html.replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length;
 const unattr = (s) => s.replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 
-/* Where the links go. The new hub, resources, client and news pages are not built yet, so these point at the
-   current site's pages. Each later pull request swaps its own entry when its page lands. */
+/* Where the links go. The hub, resources and client pages are in the new design; news still points at the
+   current site's page. Each later pull request swaps its own entry when its page lands. */
 const LINKS = {
   hub: "index.html",
   hubWeek1: "index.html#week-1",
   currentLesson: "../weeks/w01/d1.html",
   nextDay: "w01d2.html",
   resources: "index.html#resources",
-  client: "../client-delivery.html",
+  client: "client-delivery.html",
+  clientWeek1: "client-delivery.html?w=1",
   news: "../market-brief.html",
   atlas: "../atlas/",
 };
@@ -150,14 +151,14 @@ const LESSON = Object.assign({}, FACTS, {
   deliverable: listAfter(/<div class="ma-k">Deliverable/),
 });
 
-/* ---------- 2. the Week 1 client ask, from client-delivery.html ---------- */
-const cd = read("client-delivery.html");
+/* ---------- 2. the Week 1 client ask, from next/client-delivery-data.js ---------- */
+const cd = read("next/client-delivery-data.js");
 const w1 = cd.match(/\n\s*1:\s*\{[\s\S]*?\bask:\s*"((?:[^"\\]|\\.)*)"/);
-if (!w1) throw new Error("no Week 1 ask in client-delivery.html");
+if (!w1) throw new Error("no Week 1 ask in next/client-delivery-data.js");
 const w1Ask = JSON.parse('"' + w1[1] + '"');
 const firstSentence = (t) => { const f = ((t.match(/^.*?[.!?](\s|$)/) || [t])[0]).trim(); return f.length > 96 ? f.slice(0, 96).replace(/\s+\S*$/, "") : f; };
 const clientAsk = "This week&rsquo;s client ask, from Juniper Vale Mutual Loss Desk: " +
-  '<a href="' + LINKS.client + '">&ldquo;' + esc(firstSentence(w1Ask.replace(/^Welcome to [^!]*!\s*/, ""))).replace(/[.!?]$/, "") + "…&rdquo;</a>";
+  '<a href="' + LINKS.clientWeek1 + '">&ldquo;' + esc(firstSentence(w1Ask.replace(/^Welcome to [^!]*!\s*/, ""))).replace(/[.!?]$/, "") + "…&rdquo;</a>";
 
 /* ---------- 3. the board spec (no-JavaScript legend) ---------- */
 const specCtx = { module: {} };

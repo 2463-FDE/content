@@ -66,18 +66,18 @@ const conceptsOf = (html) => ((html.match(/<meta\s+name="fde-concepts"\s+content
 const srcOf = (D) => D.week === 1 ? "weeks/w01/d" + D.day + ".html" : "weeks/w0" + D.week + "/w0" + D.week + "d" + D.day + ".html";
 
 const LINKS = { hub: "index.html", hubWeek1: "index.html#week-1", resources: "index.html#resources",
-  client: "../client-delivery.html", news: "../market-brief.html" };
+  client: "client-delivery.html", news: "../market-brief.html" };
 const MATCH_TEXT = { item: "answer", items: "answers", target: "situation" };
 
-/* the week's client ask, as Day 1 shows it */
+/* the week's client ask, as Day 1 shows it, from next/client-delivery-data.js; the link opens that week's packet */
 function clientAsk(week) {
-  const cd = read("client-delivery.html");
+  const cd = read("next/client-delivery-data.js");
   const w1 = cd.match(new RegExp(String.raw`\n\s*${week}:\s*\{[\s\S]*?\bask:\s*"((?:[^"\\]|\\.)*)"`));
-  if (!w1) throw new Error("no Week " + week + " ask in client-delivery.html");
+  if (!w1) throw new Error("no Week " + week + " ask in next/client-delivery-data.js");
   const ask = JSON.parse('"' + w1[1] + '"');
   const firstSentence = (t) => { const f = ((t.match(/^.*?[.!?](\s|$)/) || [t])[0]).trim(); return f.length > 96 ? f.slice(0, 96).replace(/\s+\S*$/, "") : f; };
   return "This week&rsquo;s client ask, from Juniper Vale Mutual Loss Desk: " +
-    '<a href="' + LINKS.client + '">&ldquo;' + lib.escText(firstSentence(ask.replace(/^Welcome to [^!]*!\s*/, ""))).replace(/[.!?]$/, "") + "…&rdquo;</a>";
+    '<a href="' + LINKS.client + "?w=" + week + '">&ldquo;' + lib.escText(firstSentence(ask.replace(/^Welcome to [^!]*!\s*/, ""))).replace(/[.!?]$/, "") + "…&rdquo;</a>";
 }
 
 function loadSpec(file) {
