@@ -85,6 +85,21 @@ test('an invite asks for the access code once and posts it with the token', asyn
   assert.equal(done.length, 1);
 });
 
+test('an invite warns near the limit and says plainly when the 5th wrong code locks it', async () => {
+  let answer = [401, { ok: false, error: 'bad_code', left: 2 }];
+  const p = page('#invite=' + TOKEN, { '/auth/email/claim': () => answer });
+  p.window.FDEEmailSignin.showLink(p.window.FDEEmailSignin.takeLink(), () => {});
+  p.doc.getElementById('es-invite-code').value = 'SYNTH-WRONG';
+  p.doc.querySelector('.lc-go').click();
+  await tick();
+  assert.match(p.doc.querySelector('.lc-err').textContent, /2 tries left before this link locks/);
+  answer = [401, { ok: false, error: 'invite_locked' }];
+  p.doc.querySelector('.lc-go').click();
+  await tick();
+  assert.match(p.doc.querySelector('.lc-err').textContent, /5th wrong access code.*resend the invite/);
+  assert.equal(p.doc.querySelector('.lc-go').disabled, true, 'no more tries on a dead link');
+});
+
 test('email then code: the start answer never says whether the address is known', async () => {
   const done = [];
   const p = page('', {

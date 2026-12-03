@@ -165,6 +165,7 @@
     bad_code: "That access code wasn't recognized. Check it and try again.",
     name_mismatch: "That access code doesn't match this invite. Use your own code, or ask your trainer.",
     bad_invite: "This invite link was already used, has expired, or was locked after too many wrong codes. If you already finished setup, sign in with your email. Otherwise ask your trainer to resend the invite.",
+    invite_locked: "That was the 5th wrong access code, so this invite link is now locked. Ask your trainer to resend the invite.",
     name_shared: "Your trainer needs to add your email by hand. Sign in with your access code for now, and let your trainer know.",
     email_in_use: "This email is already tied to another login. Ask your trainer.",
     email_signin_off: "Email sign-in isn't switched on yet. Use your access code.",
@@ -188,6 +189,9 @@
       busy(go, err, false);
       const why = r.data && r.data.error;
       err.textContent = INVITE_ERRORS[why] || (r.status === 0 || r.status >= 500 ? UNAVAILABLE : INVITE_ERRORS.bad_code);
+      const left = r.data && r.data.left;
+      if (left > 0 && left <= 2) err.textContent += " " + left + (left === 1 ? " try" : " tries") + " left before this link locks.";
+      if (why === "invite_locked") { go.disabled = true; inp.disabled = true; }
       if (why === "bad_invite") {
         const b = altButton("Sign in with my email");
         b.addEventListener("click", () => emailForm(card, done));
