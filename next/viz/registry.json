@@ -2,13 +2,40 @@
   "about": "Every visual building block of the redesigned site, so each day reuses one look instead of inventing its own. Before you add a visual: find one here that fits, or add an entry with its template-or-one-off decision. See next/viz/README.md.",
   "components": [
     {
+      "id": "top-nav-menus",
+      "decision": "template",
+      "files": ["next/topnav.js", "next/topnav.css"],
+      "shows": "The top bar's Resources menu (three columns of program pages) and Client menu (lead chat, email and this week's ask), with a phone sheet and menu button under 640px.",
+      "inputs": "The page's own top bar links; the menu lists live in topnav.js. Loaded by shell.js on every next/ page that has a top bar.",
+      "used_in": ["every next/ page with a top bar"],
+      "could_apply": ["the trainer desk if it moves to the shell"]
+    },
+    {
+      "id": "count-badge",
+      "decision": "template",
+      "files": ["next/topnav.css"],
+      "shows": "A small red count of unread client chat or email, 9+ above nine, hidden at zero, read out as N new.",
+      "inputs": "GET /leads/unread on the backend, per channel; cleared by POST /leads/seen when the learner views that channel.",
+      "used_in": ["Client menu trigger", "phone chat icon", "Client menu Chat and Email rows"],
+      "could_apply": ["the trainer desk's needs-you list"]
+    },
+    {
+      "id": "client-lead-page",
+      "decision": "template",
+      "files": ["next/client-lead.html", "next/client-lead.css", "assets/js/client-lead.js"],
+      "shows": "The client lead conversation (chat and email in one log with All, Chat and Email filters), the week's ask, tasks and sign-off, in shell cards.",
+      "inputs": "The /leads routes on the backend; the same client-lead.js drives the old page until the switch.",
+      "used_in": ["client-lead"],
+      "could_apply": ["a team lead page in Weeks 6 to 10"]
+    },
+    {
       "id": "lesson-page",
       "decision": "template",
       "files": ["next/tools/lesson.tpl.html", "next/tools/build-lessons.cjs", "next/tools/lesson-lib.cjs", "next/lesson.js", "next/lesson.css"],
       "shows": "A lesson as a stepped path: start (video and brief), Core 30 chapters, optional deeper steps, the flow, then check, goals and deliverable, with the workbench beside it.",
       "inputs": "The current lesson page (weeks/w01/dN.html or weeks/wNN/wNNdN.html), read and cleaned by lesson-lib.cjs, plus a short day entry in build-lessons.cjs (boards, next day, video title).",
-      "used_in": ["w01d1", "w01d2", "w01d3", "w01d4", "w01d5", "w02d1", "w02d2", "w02d3", "w02d4", "w02d5", "w04d1", "w04d2", "w04d3", "w04d4", "w04d5"],
-      "could_apply": ["Week 3 to Week 10 lessons", "the public demo's Week 1 click-through"]
+      "used_in": ["w01d1", "w01d2", "w01d3", "w01d4", "w01d5", "w02d1", "w02d2", "w02d3", "w02d4", "w02d5", "w03d1", "w03d2", "w03d3", "w03d4", "w03d5", "w04d1", "w04d2", "w04d3", "w04d4", "w04d5"],
+      "could_apply": ["Week 5 to Week 10 lessons", "the public demo's Week 1 click-through"]
     },
     {
       "id": "step-diagram",
@@ -16,7 +43,7 @@
       "files": ["next/viz/stepdiagram.js", "next/viz/stepdiagram.css"],
       "shows": "A diagram that builds one step at a time as you read: new parts fade in, the current step is highlighted, and parts with more detail open on press.",
       "inputs": "The lesson's diagram data (title, width, height, nodes, edges, captions per step) and the current part and step.",
-      "used_in": ["w01d2", "w01d3", "w01d4", "w01d5", "w02d1", "w02d2", "w02d3", "w02d4", "w02d5", "w04d1", "w04d2", "w04d3", "w04d4", "w04d5"],
+      "used_in": ["w01d2", "w01d3", "w01d4", "w01d5", "w02d1", "w02d2", "w02d3", "w02d4", "w02d5", "client-delivery", "w03d1", "w03d2", "w03d3", "w03d4", "w03d5", "w04d1", "w04d2", "w04d3", "w04d4", "w04d5"],
       "could_apply": ["every later lesson that has a step diagram today", "the system blueprint page", "trainer walkthroughs of a design"]
     },
     {
@@ -25,7 +52,7 @@
       "files": ["next/viz/cloudpath.js", "next/viz/cloudpath.css"],
       "shows": "One switch for AWS, Google Cloud or both, so a learner sees their own cloud's version of a section or a check.",
       "inputs": "Sections marked with data-cloud (aws or gcp) inside a cloudpath block; the pick is shared with the current site.",
-      "used_in": ["w01d2", "w01d4", "w02d2", "w02d3", "w04d3", "w04d4"],
+      "used_in": ["w01d2", "w01d4", "w02d2", "w02d3", "w03d2", "w03d3", "w03d4", "w03d5", "w04d3", "w04d4"],
       "could_apply": ["every lesson with a cloud-specific section", "the cloud paths page", "labs and setup guides"]
     },
     {
@@ -34,7 +61,7 @@
       "files": ["next/viz/walkthrough.js", "next/viz/walkthrough.css"],
       "shows": "A first-visit tour: the page is grayed out and one part at a time is highlighted with a short note, with Back, Next and Skip.",
       "inputs": "A tour id and a list of steps (what to highlight, a title, a sentence). It runs once per tour and can be replayed.",
-      "used_in": ["w01d1", "w01d2", "w01d3", "w01d4", "w01d5", "w02d1", "w02d2", "w02d3", "w02d4", "w02d5", "w04d1", "w04d2", "w04d3", "w04d4", "w04d5"],
+      "used_in": ["w01d1", "w01d2", "w01d3", "w01d4", "w01d5", "w02d1", "w02d2", "w02d3", "w02d4", "w02d5", "w03d1", "w03d2", "w03d3", "w03d4", "w03d5", "w04d1", "w04d2", "w04d3", "w04d4", "w04d5"],
       "could_apply": ["the public demo", "the hub", "the client workspace", "the trainer desk", "the AI interview's first visit"]
     },
     {
@@ -42,9 +69,9 @@
       "decision": "template",
       "files": ["next/board/flow3d-core.js", "next/board/flow3d.css"],
       "shows": "The day's idea as a working system in 3D: runs that play step by step, with what each block does and how it fails.",
-      "inputs": "One spec file per flow in next/board/specs/ (nodes, links, runs). A day can offer two flows with a picker, or open a week-long flow on its own run (Week 2 shares the RAG pipeline).",
-      "used_in": ["w01d1", "w01d2", "w01d3", "w01d4", "w01d5", "w02d1", "w02d2", "w02d3", "w02d4", "w02d5", "w04d1", "w04d2", "w04d3", "w04d4", "w04d5"],
-      "could_apply": ["Week 3 onward", "the public demo"]
+      "inputs": "One spec file per flow in next/board/specs/ (nodes, links, runs). A day can offer two flows with a picker, or open a week-long flow on its own run (Week 2 shares the RAG pipeline, Week 3 the single agent).",
+      "used_in": ["w01d1", "w01d2", "w01d3", "w01d4", "w01d5", "w02d1", "w02d2", "w02d3", "w02d4", "w02d5", "w03d1", "w03d2", "w03d3", "w03d4", "w03d5", "w04d1", "w04d2", "w04d3", "w04d4", "w04d5"],
+      "could_apply": ["Week 5 onward", "the public demo"]
     },
     {
       "id": "demo-predict",
@@ -52,7 +79,7 @@
       "files": ["next/demos.js", "next/demos.css"],
       "shows": "Predict before you read: a question, a place to write your answer, then the answer to compare.",
       "inputs": "data-q and data-a on a div.ix-predict.",
-      "used_in": ["w01d2", "w01d3", "w01d4", "w01d5", "w02d2", "w02d3"],
+      "used_in": ["w01d2", "w01d3", "w01d4", "w01d5", "w02d2", "w02d3", "w03d1", "w03d3", "w03d5"],
       "could_apply": ["any lesson question with a worked answer"]
     },
     {
@@ -70,7 +97,7 @@
       "files": ["next/demos.js", "next/demos.css"],
       "shows": "A single-choice practice question with a reason for every option, checked as you pick.",
       "inputs": "A div.ix-cloud with p.ix-cloud-q and an ol.ix-cloud-options whose items carry data-why (and data-correct on the right one).",
-      "used_in": ["w01d2", "w01d4", "w02d2", "w02d3", "w04d3", "w04d4"],
+      "used_in": ["w01d2", "w01d4", "w02d2", "w02d3", "w03d2", "w03d3", "w03d4", "w03d5", "w04d3", "w04d4"],
       "could_apply": ["any provider decision or error-reading practice"]
     },
     {
@@ -119,6 +146,15 @@
       "could_apply": ["Week 3, where an agent calls retrieval as a tool", "the public demo"]
     },
     {
+      "id": "single-agent-flow",
+      "decision": "template",
+      "files": ["next/board/specs/w03-single-agent.js"],
+      "shows": "One agent as a working system for the whole of Week 3: the loop on stop_reason, tools over MCP with a human approver, working memory and the long-term store, the middleware stack, a typed answer and its trace. One run per day: an early loop exit, an isError the model fixes, a checkpointed pause for approval, a fact written to the wrong memory tier, and a refund governed end to end.",
+      "inputs": "Played by the flow board; each Week 3 page names the run it opens on. Facts and fixtures come from the Week 3 lessons only.",
+      "used_in": ["w03d1", "w03d2", "w03d3", "w03d4", "w03d5"],
+      "could_apply": ["Week 4, where several of these agents hand work to each other", "the public demo"]
+    },
+    {
       "id": "multi-agent-triage-flow",
       "decision": "template",
       "files": ["next/board/specs/w04-multi-agent-triage.js"],
@@ -144,6 +180,15 @@
       "inputs": "The day's video file named in next/tools/media.json, a poster in next/media/, and a transcript in next/tools/transcripts/.",
       "used_in": ["w01d1", "w01d2", "w01d3", "w01d4", "w01d5", "w02d1", "w02d2", "w02d3", "w02d4", "w02d5"],
       "could_apply": ["every day with a video", "activity videos"]
+    },
+    {
+      "id": "client-packet",
+      "decision": "template",
+      "files": ["next/client-delivery.js", "next/client-delivery.css", "next/client-delivery-data.js"],
+      "shows": "A client's weekly packet: the projects as tabs, the selected project's weeks as the shell's chips, then the week's client message, what they handed over, questions to dig into, the stated problems, the deliverable and any quota risk. Built from the curriculum page's cards and the shell's chips and buttons.",
+      "inputs": "window.CLIENT in next/client-delivery-data.js (per project: label, short, persona, starter, weeks by number with title, tie, ask, handover, dig, stated, deliverable, quota). Text only, with <code> as the one tag drawn.",
+      "used_in": ["client-delivery"],
+      "could_apply": ["the client lead page's week brief", "the system design weekly challenge", "the trainer desk's view of a learner's week"]
     },
     {
       "id": "window-figure",
@@ -172,6 +217,34 @@
       "inputs": "The same flow specs the Flow tab uses, so the video and the page show one system.",
       "used_in": ["Week 1 and Week 2 videos"],
       "could_apply": ["every day's video, Week 3 onward"]
+    },
+    {
+      "id": "reading-guide",
+      "decision": "template",
+      "files": ["next/reading.css", "next/reading.js"],
+      "shows": "A resource page read one section at a time: a numbered rail of sections with a progress meter on wide screens (a section picker on phones), the section, then Back and Next. Tabs, chips, callouts, comparison tables and checklists inside a section use the same parts. No step counter beside the rail: the rail is the position.",
+      "inputs": "Static HTML in each page: .rd-guide[data-guide] with .rd-rail links and .rd-step sections. Reads in full without JavaScript; remembers the sections opened in the shell's store.",
+      "used_in": ["delivery-track", "alt-research-example", "system-design", "estimating-delivery", "alt-research", "certifications", "atlas"],
+      "could_apply": []
+    },
+    {
+      "id": "practice-page",
+      "decision": "template",
+      "files": ["next/practice.css", "next/practice.js"],
+      "shows": "A practice page: a stepper of pre-rendered sections with numbered pips, Previous and Next and arrow keys, copy buttons, notes kept in this browser, and per-page parts (insights runs, interview, survey).",
+      "inputs": "Static HTML per page with body[data-page] and inline window.PR data; Coding prep writes its modules into the page. No network calls.",
+      "used_in": ["fde-insights", "persona-communications", "ai-interview", "coding-prep", "survey"],
+      "could_apply": []
+    },
+    {
+      "id": "news-brief",
+      "decision": "one-off",
+      "files": ["next/news.css", "next/news.js", "next/news-data.js"],
+      "shows": "The weekly AI market brief: one week at a time, a lead story card and a grid of story cards with a drawn topic tile, filters for the learner's place in the course and topic chips, the lesson each story touches, and Ask over the briefs.",
+      "inputs": "next/news-data.js, built from the weekly brief files (brief-pipeline).",
+      "used_in": ["news"],
+      "could_apply": [],
+      "why_one_off": "It is the only page that reads the brief data; the reading-guide template is for authored step-by-step pages."
     }
   ]
 }

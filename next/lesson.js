@@ -665,6 +665,11 @@
       a.querySelector(".sr-only").textContent = done ? ", reached" : "";
       if (n === coreN) a.setAttribute("aria-current", "step"); else a.removeAttribute("aria-current");
     });
+    var row = stepper.querySelector("ol"), cur = stepper.querySelector('.step-a[aria-current="step"]');
+    if (row && cur && row.scrollWidth > row.clientWidth) {        // side-scroll the row only, never the page
+      var li = cur.parentNode, left = li.offsetLeft - row.offsetLeft;
+      if (left < row.scrollLeft || left + li.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollLeft = Math.max(0, left - 8);
+    }
     document.getElementById("step-pos").textContent = coreN > -1 ? "Step " + (coreN + 1) + " of " + stepCount : "Before step 1";
     syncCount();
     renderFinish();
@@ -1175,7 +1180,12 @@
     tourBtn.textContent = "Show the tour";
     tourBtn.addEventListener("click", function () { WT.start("lesson", TOUR); });
     document.getElementById("mode-bar").insertBefore(tourBtn, document.getElementById("keys-open"));
-    var firstTour = function () { WT.firstVisit("lesson", TOUR); };
+    // Once per learner: not again after any earlier day was opened (progress follows the learner across browsers).
+    var firstTour = function () {
+      var P = window.FDE_PROGRESS, other = P && P.ORDER ? P.ORDER.some(function (d) { return d !== DAY && P.status(d) !== "none"; }) : false;
+      if (other) return;
+      WT.firstVisit("lesson", TOUR);
+    };
     var dv = document.getElementById("dv");
     setTimeout(function () {
       if (dv && dv.open) dv.addEventListener("close", firstTour, { once: true });
