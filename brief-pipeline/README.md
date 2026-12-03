@@ -17,7 +17,7 @@ No paid services, no API keys, no server. Python 3 standard library only.
 | `prompts/answer-from-briefs.md` | System prompt for a model answering from the archive |
 | `../.github/workflows/build-brief-index.yml` | GitHub Action that rebuilds the index when a new week lands |
 
-The trainee-facing page is [`market-brief.html`](../market-brief.html) at the site root. Because the site is served as-is by GitHub Pages, the index is also readable at `https://2463-fde.github.io/content/brief-pipeline/data/index.json`.
+The trainee-facing page is [`market-brief.html`](../market-brief.html) at the site root. Because the site is served as-is by GitHub Pages, the index is also readable at `https://fde-program.github.io/content/brief-pipeline/data/index.json`.
 
 ## Quick start
 
