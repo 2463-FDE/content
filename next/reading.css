@@ -314,6 +314,12 @@ html:not(.js) .rd-panel + .rd-panel { margin-top: 32px; padding-top: 24px; borde
 .rd-brief { margin: 16px 0; padding: 18px 20px; border-radius: var(--r-panel); border: 1px dashed var(--control-line); }
 .rd-brief-k { font-weight: 650; margin-bottom: 6px; }
 .rd-brief p:last-child { color: var(--text-muted); font-size: var(--t-small); }
+.rd-brief-live { border-style: solid; border-color: var(--hairline); background: var(--surface-1); }
+.rd-brief-live .rd-brief-t { font-weight: 650; font-size: var(--t-prose); margin-bottom: 6px; }
+.rd-brief-live p.rd-brief-text { color: var(--text); font-size: var(--t-prose); white-space: pre-line; }
+.rd-brief-live .rd-brief-src, .rd-brief-live .rd-brief-due { margin-top: 10px; }
+.rd-brief-live .rd-brief-t { font-size: 1.15em; }
+.rd-brief-live .rd-brief-k, .rd-brief-live .rd-brief-src { font-size: var(--t-small); color: var(--text-muted); }
 .rd-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 16px; }
 .rd-sources ul { font-size: var(--t-small); }
 .rd-sources li { overflow-wrap: anywhere; }
