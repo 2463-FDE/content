@@ -423,3 +423,21 @@ body[data-page] { --maxw: 96rem; }
 /* Persona communications now points to the client workspace: one card with the note and the way there. */
 .sim-banner { margin-top: 24px; max-width: 44rem; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px; border-radius: var(--r-panel); background: var(--surface-1); box-shadow: inset 0 0 0 1px var(--hairline); color: var(--text-muted); font-size: var(--t-small); }
 .sim-banner span { flex: 1 1 18rem; }
+
+/* collaborator chat (ai-interview.html): reuses the client chat bubbles, with room for code */
+.cb-left { font-size: var(--t-label); color: var(--text-muted); }
+.cb-left[data-low] { color: var(--text); font-weight: 650; }
+.cb-msg { grid-template-columns: minmax(0, 1fr); }
+.cb-body { padding: 10px 14px; border-radius: 18px; font-size: var(--t-small); line-height: 1.5; display: grid; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.pc-msg[data-from="lead"] .cb-body { background: var(--surface-2); border-bottom-left-radius: 6px; }
+.pc-msg[data-from="learner"] .cb-body { background: var(--text); color: var(--bg); border-bottom-right-radius: 6px; }
+.pc-msg .cb-body p { padding: 0; border-radius: 0; background: none; color: inherit; }
+.cb-body code { font-family: var(--font-mono); font-size: 0.92em; }
+.cb-code { border-radius: var(--r-ctl); background: var(--surface-1); color: var(--text); box-shadow: 0 0 0 1px var(--hairline); overflow: hidden; min-width: 0; }
+.cb-code-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 2px 4px 2px 12px; font-size: var(--t-label); color: var(--text-muted); border-bottom: 1px solid var(--hairline); }
+.cb-copy { min-height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; cursor: pointer; }
+.cb-copy:hover { background: var(--surface-2); }
+.cb-code pre { margin: 0; padding: 10px 12px; overflow-x: auto; font-family: var(--font-mono); font-size: 0.8125rem; line-height: 1.5; white-space: pre; overflow-wrap: normal; }
+.cb-code pre code { padding: 0; border-radius: 0; background: none; font-size: inherit; }
+.cb-row textarea { min-height: 88px; resize: vertical; }
+.iv-screen .btn:disabled { opacity: 0.45; cursor: not-allowed; }

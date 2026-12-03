@@ -43,7 +43,7 @@ test("live.js is the one way resource pages send, to the program's service and l
   const calls = js.match(/fetch\(([^,)]*)/g) || [];
   assert.deepEqual(calls, ["fetch(RUN + path"], "one fetch, to the service");
   assert.match(js, /if \(PATHS\.indexOf\(path\) < 0\) return Promise\.reject/, "unlisted paths are refused");
-  assert.deepEqual(JSON.parse((js.match(/var PATHS = (\[[^\]]*\]);/) || [])[1]), ["/track", "/coach/brief", "/coach/start", "/coach/message", "/design/assignment", "/session", "/interview/start", "/judge", "/interview/finish"], "listed paths");
+  assert.deepEqual(JSON.parse((js.match(/var PATHS = (\[[^\]]*\]);/) || [])[1]), ["/track", "/coach/brief", "/coach/start", "/coach/message", "/design/assignment", "/session", "/interview/start", "/judge", "/interview/finish", "/collab/start", "/collab/message", "/collab/finish"], "listed paths");
   assert.doesNotMatch(js, /\?code=|[?&]code=/, "the code never goes in the address");
   for (const f of ["live.js", "practice.js", "sd-brief.js"]) assert.doesNotMatch(read(f), /console\./, f + " logs nothing");
   // the resource pages' own scripts send nothing themselves (the top bar and lesson pages have their own checks)
@@ -92,4 +92,18 @@ test("the AI interview runs on the program through live.js: the code only in /se
   assert.match(js, /body = \{ interviewId: iv\.id, questionId: r\.q\.id, transcript: r\.text, delivery: r\.delivery \}/, "judging carries the interview id, not the code");
   assert.match(js, /\.post\("\/interview\/finish", \{ interviewId: iv\.id \}\)/);
   assert.doesNotMatch(js, /Draft: no microphone is used|This draft does not score/, "the interview preview notes are gone");
+});
+
+test("the Collaborator chat runs on the program through live.js: the code only in the /collab/start body", () => {
+  const html = read("ai-interview.html"), js = read("practice.js");
+  const posts = (js.match(/\.post\("[^"]+", [^)]*\)/g) || []).filter((p) => /"\/collab\//.test(p));
+  assert.deepEqual(posts.map((p) => p.slice(0, p.indexOf(","))).sort(), ['.post("/collab/finish"', '.post("/collab/message"', '.post("/collab/start"']);
+  assert.match(js, /L\.post\("\/collab\/start", \{ passcode: L\.code\(\), days: /);
+  assert.match(js, /L\.post\("\/collab\/message", \{ sessionId: cb\.id, text: t \}\)/, "messages carry the chat id, not the code");
+  assert.match(js, /L\.post\("\/collab\/finish", \{ sessionId: cb\.id \}\)/);
+  assert.match(html, /data-screen="cchat"/);
+  assert.match(html, /data-screen="cresults"/);
+  assert.doesNotMatch(js, /this draft has no chat to show/, "the chat preview note is gone");
+  assert.match(js, /<div class="cb-body">' \+ rich\(m\.t\) \+ "<\/div>/, "chat text goes through rich()");
+  assert.match(js, /esc0\(\(m\[2\] \|\| ""\)/, "code blocks are escaped");
 });
