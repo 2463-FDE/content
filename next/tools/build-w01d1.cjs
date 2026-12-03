@@ -5,11 +5,11 @@
 
    One source of truth: the lesson text, the predict question and the six-question check are read from the
    current lesson, weeks/w01/d1.html, every time. A content fix there reaches this page on the next build, and
-   tests/next-w01d1.test.cjs fails until it does. The Week 1 client ask comes from client-delivery.html.
+   tests/next-shell.test.cjs fails until it does. The Week 1 client ask comes from client-delivery.html.
 
    The page layout is next/tools/w01d1.tpl.html (the approved direction D draft). The video modal is
    next/tools/w01d1-video.part.html; it is only built in when next/tools/media.json names where the videos are
-   hosted (they stay out of git). Without it the first step shows that the video is on its way. */
+   hosted and the day's file (videos stay out of git). Without it the first step shows that the video is on its way. */
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -152,9 +152,13 @@ vm.runInContext(read("next/board/specs/w01d1-agent-session.js").replace(/export 
 const SPEC = specCtx.module.exports;
 
 /* ---------- 4. media (hosted outside git) ---------- */
+// media.json: { "base": "<the video host, an https origin ending in />", "lesson": "<object key of the day's video>" }. The poster is small and
+// lives in git at next/media/, so the page shows it even before the video loads.
 let media = { base: "" };
 try { media = JSON.parse(read("next/tools/media.json")); } catch (e) { /* no media yet */ }
-const MEDIA = (media.base || "").replace(/\/?$/, media.base ? "/" : "");
+const MEDIA = media.base && media.lesson ? media.base.replace(/\/?$/, "/") : "";
+const VIDEO_URL = MEDIA ? MEDIA + media.lesson : "";
+const POSTER = "media/w01d1-lesson-poster.jpg";
 
 /* ---------- 5. the steps (layout from the direction D draft) ---------- */
 const metaParts = coreText.replace(/<[^>]+>/g, "").split(/\s*·\s*/);
@@ -220,7 +224,7 @@ const checksIn = (list) => list.length ? '<div class="checks">' + list.map(quest
 
 const introFigure = MEDIA
   ? '<figure class="intro"><button type="button" class="intro-box dv-poster" data-dv-open aria-describedby="intro-cap">' +
-    '<img src="' + MEDIA + 'w01d1-lesson-poster.jpg" alt="" width="1280" height="720" loading="lazy">' +
+    '<img src="' + POSTER + '" alt="" width="1280" height="720" loading="lazy">' +
     '<span class="dv-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg><span>Play today\'s video</span></span></button>' +
     '<figcaption id="intro-cap"><b>Today in 5 minutes.</b> Watch first, then read, walk the flow and explore. Captions are on the video, and the transcript is under it.</figcaption></figure>'
   : '<figure class="intro"><div class="intro-box intro-soon" aria-describedby="intro-cap"><span class="dv-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg><span>Today\'s video is on its way</span></span></div>' +
@@ -301,7 +305,7 @@ const stepper = "<ol>" + stepItems.map((it) =>
   '<p class="stepper-cap"><span>Core 30 path, about ' + REQ_MIN + ' min</span><span id="step-pos" class="num"></span></p>';
 
 /* ---------- 6. write ---------- */
-const video = MEDIA ? read("next/tools/w01d1-video.part.html").split("@MEDIA@").join(MEDIA) : "";
+const video = MEDIA ? read("next/tools/w01d1-video.part.html").split("@POSTER@").join(POSTER).split("@VIDEO@").join(VIDEO_URL) : "";
 const html = read("next/tools/w01d1.tpl.html")
   .split("@HUB@#week-1").join(LINKS.hubWeek1)
   .split("@HUB@").join(LINKS.hub)

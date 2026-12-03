@@ -13,6 +13,7 @@ const files = fs.readdirSync(dir, { recursive: true }).map(String).filter((f) =>
 // pages are the top-level HTML files; tools/ holds templates and parts that only the builder reads
 const pages = files.filter((f) => f.endsWith(".html") && !f.includes(path.sep));
 const css = read("shell.css");
+const mediaBase = JSON.parse(read(path.join("tools", "media.json"))).base || "";
 
 function block(src, startRe) {
   const m = startRe.exec(src);
@@ -51,7 +52,8 @@ test("focus, reduced motion and print are handled", () => {
 
 test("no outside hosts and no network calls beyond same-folder files", () => {
   for (const f of files) {
-    const s = read(f).replace(/http:\/\/www\.w3\.org\/[^"']*/g, "");
+    // the one outside host allowed is where the day videos are hosted, named in tools/media.json
+    const s = read(f).replace(/http:\/\/www\.w3\.org\/[^"']*/g, "").split(mediaBase || "\u0000").join("");
     assert.doesNotMatch(s, /https?:\/\//, f + " names an outside address");
     assert.doesNotMatch(s, /XMLHttpRequest|WebSocket|sendBeacon|EventSource/, f + " opens a network channel");
   }
@@ -99,4 +101,9 @@ test("the Day 1 page keeps its demos native and its live call honest", () => {
   assert.match(read("w01d1-data.js"), /class=\\"slot-note\\"/);
   const media = JSON.parse(read(path.join("tools", "media.json")));
   if (!media.base) assert.doesNotMatch(s, /dayvideo\.js|<dialog class="dv"/, "no video player until media.json names where the videos are");
+  else {
+    assert.match(media.base, /^https:\/\/[a-z0-9.-]+\/$/, "media base is one https origin");
+    assert.ok(s.includes('src="' + media.base + media.lesson + '"'), "the player plays the day's video from the media host");
+    assert.ok(fs.existsSync(path.join(dir, "media", "w01d1-lesson-poster.jpg")), "the poster ships with the page");
+  }
 });
