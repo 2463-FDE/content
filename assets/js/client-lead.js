@@ -265,6 +265,15 @@
     $("cl-gate-title").textContent = words[0];
     $("cl-gate-body").textContent = words[1];
     $("cl-gate-practice").hidden = kind !== "closed";
+    // The signed-out state needs a way forward: clear the stale sign-in and reload, so the sign-in box opens.
+    var again = $("cl-gate-signin"), btn = $("cl-gate-signin-btn");
+    if (again && btn) {
+      again.hidden = kind !== "signin";
+      btn.onclick = function () {
+        try { localStorage.removeItem("fde_identity"); localStorage.removeItem("fde_session"); } catch (e) {}
+        location.reload();
+      };
+    }
   }
 
   async function load(quiet) {

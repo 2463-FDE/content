@@ -80,7 +80,7 @@
   .nm .topbar-in { flex-wrap: nowrap; gap: 4px; }
   .nm .topbar-in > .brand { margin-right: auto; }
   .nm .search-btn .lbl, .nm .search-btn kbd { display: none; }
-  .nm .search-btn { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%; }
+  .nm .search-btn { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%; border-color: transparent; background: transparent; }
   .nm .menu-btn, .nm .client-icon { display: inline-grid; }
   .nm .nav-menu { display: none; }
   .nm .nm-sheet:not([hidden]) {

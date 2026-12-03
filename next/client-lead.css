@@ -3,7 +3,7 @@
 .cl { padding-block: 28px 64px; }
 .cl-hero { max-width: var(--measure); margin-bottom: 22px; }
 .cl-hero .kick { font-size: var(--t-label); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--accent-ink); margin: 0 0 6px; }
-.cl-hero h1 { font-size: var(--t-title); margin: 0 0 8px; }
+.cl-hero h1 { font-size: var(--t-headline); line-height: 1.08; letter-spacing: -0.02em; margin: 0 0 8px; }
 .cl-hero p { color: var(--text-muted); margin: 0; }
 
 .cl-card, .cl-convo, .cl-gate {

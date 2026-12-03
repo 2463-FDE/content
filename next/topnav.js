@@ -205,6 +205,14 @@
     if (key === "sheet") { sheet.hidden = false; menuBtn.setAttribute("aria-expanded", "true"); return; }
     triggers[key].setAttribute("aria-expanded", "true");
     panels[key].hidden = false;
+    if (panels[key].classList.contains("small")) placeUnder(panels[key], triggers[key]);
+  }
+  // A small menu opens under its own button, kept inside the page.
+  function placeUnder(p, btn) {
+    var hb = header.getBoundingClientRect(), bb = btn.getBoundingClientRect();
+    var w = p.offsetWidth, max = hb.width - 16 - w;
+    var left = Math.max(16, Math.min(bb.left - hb.left, max));
+    p.style.left = left + "px"; p.style.right = "auto";
   }
   function toggle(key) {
     if (open === key) { setOpen(null); return; }
