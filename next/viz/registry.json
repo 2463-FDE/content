@@ -232,7 +232,7 @@
       "decision": "template",
       "files": ["next/reading.css", "next/reading.js"],
       "shows": "A resource page read one section at a time: a numbered rail of sections with a progress meter on wide screens (a section picker on phones), the section, then Back and Next. Tabs, chips, callouts, comparison tables and checklists inside a section use the same parts. No step counter beside the rail: the rail is the position.",
-      "inputs": "Static HTML in each page: .rd-guide[data-guide] with .rd-rail links and .rd-step sections. Reads in full without JavaScript; remembers the sections opened in the shell's store.",
+      "inputs": "Static HTML in each page: .rd-guide[data-guide] with .rd-rail links and .rd-step sections. Reads in full without JavaScript; remembers the sections opened in the shell's store. System design's weekly brief panels (.rd-brief) fill from the program through next/sd-brief.js and next/live.js (/design/assignment).",
       "used_in": ["delivery-track", "alt-research-example", "system-design", "estimating-delivery", "alt-research", "certifications", "atlas"],
       "could_apply": []
     },
@@ -241,9 +241,29 @@
       "decision": "template",
       "files": ["next/practice.css", "next/practice.js"],
       "shows": "A practice page: a stepper of pre-rendered sections with numbered pips, Previous and Next and arrow keys, copy buttons, notes kept in this browser, and per-page parts (insights runs, interview, survey).",
-      "inputs": "Static HTML per page with body[data-page] and inline window.PR data; Coding prep writes its modules into the page. No network calls.",
-      "used_in": ["fde-insights", "persona-communications", "ai-interview", "coding-prep", "survey"],
+      "inputs": "Static HTML per page with body[data-page] and inline window.PR data; Coding prep writes its modules into the page. Network calls go only through next/live.js (the survey sends to /track; the AI interview to /session, /interview/*, /judge; the Collaborator chat to /collab/*; the System design simulator to /design/scenarios, start, clarify, snapshot, submit and followup). The Collaborator chat reuses the client-chat bubbles (.pc-log, .pc-msg) and adds code blocks with a Copy button (.cb-code).",
+      "used_in": ["fde-insights", "ai-interview", "coding-prep", "survey"],
       "could_apply": []
+    },
+    {
+      "id": "persona-sim",
+      "decision": "one-off",
+      "files": ["next/persona-communications.html", "next/persona.css", "assets/js/persona-communications.js", "assets/js/persona-communications-fixtures.js"],
+      "shows": "The local persona communications practice: a Juniper Vale or Morrowfield switch, the scenario's shared facts beside a desk with three tabs (technical-lead chat with suggested prompts, a stakeholder inbox with a compose form, and formative coaching cards).",
+      "inputs": "The repository fixtures in persona-communications-fixtures.js, run by persona-communications.js unchanged (the same script as the current page). It reads the browser's fde_identity and keeps practice in this browser; no network. ?project=juniper-vale or morrowfield (and the old riverbend or meridian) opens that project.",
+      "used_in": ["persona-communications"],
+      "could_apply": [],
+      "why_one_off": "Its markup is fixed by the shared script's element ids and class names; the client lead page is the live counterpart and has its own template."
+    },
+    {
+      "id": "design-canvas",
+      "decision": "one-off",
+      "files": ["next/practice.js", "next/practice.css", "assets/vendor/excalidraw/0.17.6/excalidraw.production.min.js"],
+      "shows": "The System design simulator's drawing canvas: Excalidraw beside the client brief and the clarify chat, in the page's light or dark theme, with a 20-minute phase strip that counts into overtime. Done turns the drawing into a scene and a PNG thumbnail for the review and the follow-ups.",
+      "inputs": "A design session from /design/start through next/live.js. React 18.2.0, ReactDOM 18.2.0 and Excalidraw 0.17.6 come from assets/vendor/ (each folder has a SOURCE.md with sha256 sums) and load only when a session opens; fonts come from the same folder, never a CDN.",
+      "used_in": ["ai-interview"],
+      "could_apply": [],
+      "why_one_off": "It is the only free-drawing surface on the site; lesson diagrams are drawn by the viz templates, not by learners."
     },
     {
       "id": "news-brief",

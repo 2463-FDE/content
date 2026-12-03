@@ -102,7 +102,7 @@
     o.setAttribute("aria-labelledby", "login-title");
     o.innerHTML =
       '<div class="login-card">' +
-        '<div class="lc-brand"><b>2463</b>·FDE</div>' +
+        '<div class="lc-brand">FDE program</div>' +
         '<h2 id="login-title">Sign in to continue</h2>' +
         '<p>Use the access code from your trainer. It connects saved readings, checks, and surveys to your learner profile.</p>' +
         '<label class="lc-label" for="fde-access-code">Access code</label>' +
