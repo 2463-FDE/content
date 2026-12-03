@@ -183,3 +183,21 @@ test("every visual is in the template registry with a decision", () => {
     assert.ok(reg.components.some((c) => c.files.includes("next/viz/" + f)), "viz/" + f + " is not in the registry");
   }
 });
+
+test("the lesson step row stays one row and side-scrolls, whatever the day's step count", () => {
+  const lcss = read("lesson.css");
+  const ol = block(lcss, /\.stepper ol\s*\{/);
+  assert.match(ol, /display:\s*flex/);
+  assert.match(ol, /overflow-x:\s*auto/);
+  assert.doesNotMatch(ol, /repeat\(\d+/, "a fixed column count wraps days with more steps");
+  assert.match(lcss, /\.stepper li\s*\{[^}]*flex:\s*0 0 \d/, "one fixed card size on every day");
+});
+
+test("a walkthrough counts as seen once it shows, and the lesson tour runs once per learner", () => {
+  const wt = read(path.join("viz", "walkthrough.js"));
+  const startFn = wt.slice(wt.indexOf("function start("), wt.indexOf("var back = document.activeElement"));
+  assert.match(startFn, /setDone\(id\)/, "marked seen when it opens, not only when it ends");
+  assert.match(wt, /document\.cookie/, "a cookie keeps it seen where local storage will not write");
+  const lj = read("lesson.js");
+  assert.match(lj, /P\.ORDER\.some\(function \(d\) \{ return d !== DAY && P\.status\(d\) !== "none"; \}\)/);
+});
