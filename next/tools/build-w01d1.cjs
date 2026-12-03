@@ -281,12 +281,12 @@ sections.forEach((s, i) => {
       '<div class="prose">' + s.html + "</div>" + extra + "</section>";
   } else {
     let ddExtra = extra;
-    if (lib.isRewritten("w01d1") && ATLAS[i]) {
+    if (lib.isRewritten("w01d1") && ATLAS[id]) {
       // one click to go deeper: a Go deeper never links away, so the Mindset Atlas pointer sits in the chapter itself
-      ddExtra = checksIn(QS_IN[i] || []);
+      ddExtra = checksIn(QS_IN[id] || []);
       const at = steps.lastIndexOf("<section "), dv = steps.indexOf('<div class="deeper">', at);
       const cut = dv >= 0 ? dv : steps.length - "</section>".length;
-      steps = steps.slice(0, cut) + atlasLink(ATLAS[i]) + steps.slice(cut);
+      steps = steps.slice(0, cut) + atlasLink(ATLAS[id]) + steps.slice(cut);
     }
     steps = lib.addDeepDive(steps, { id: id, fig: s.step, title: s.h2, mins: secMinutes(i), body: s.html, extra: ddExtra });
   }
