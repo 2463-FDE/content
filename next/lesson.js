@@ -967,12 +967,14 @@
     Promise.all([import("./board/flow3d-core.js"), import(BOARDS[boardIdx].spec)])
       .then(function (m) {
         SPEC = m[1].default;
+        var saved = ls().board;                          // read before mount: mounting reports its first run, which is saved
+        // only a run saved by this version counts (p: 1); earlier pages saved the mount's first run as if it were picked
+        if (saved && (!saved.p || !SPEC.scenarios.some(function (x) { return x.id === saved.s; }))) saved = null;
         SPEC.nodes.forEach(function (n) { NODE[n.id] = n; });
         boardHost.innerHTML = "";
         boardHost.classList.add("board-calm");          // fewer labels on the board; the steps beside it carry the words
         board = m[0].mount(boardHost, SPEC, { autoplay: false, drawer: "closed", callout: false, focus: true, pace: { normal: 4800, slow: 7200 }, anim: { normal: 0.55, slow: 0.38 }, onStep: onBoardStep, onVariant: onBoardVariant });
         boardHost.removeAttribute("aria-busy");
-        var saved = ls().board;
         if (saved && saved.s) board.useVariant(saved.s, saved.v);
         else if (BOARDS[boardIdx].start) board.useVariant(BOARDS[boardIdx].start); // a week-long flow opens on the day's own run
       })
@@ -1009,7 +1011,7 @@
   }
   function onBoardVariant(info) {
     variantNow = info;
-    setLs(function (st) { st.board = { s: info.scenario, v: info.variant }; });
+    setLs(function (st) { st.board = { s: info.scenario, v: info.variant, p: 1 }; });
     var split = info.split;
     playsWrap.innerHTML =
       '<div class="plays-head">' +

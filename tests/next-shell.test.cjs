@@ -400,6 +400,15 @@ test("a disabled button looks disabled", () => {
   assert.match(read("shell.css"), /\.btn:disabled, \.btn\[aria-disabled="true"\] \{ background: var\(--surface-2\); color: var\(--text-muted\)/);
 });
 
+test("a week-long flow opens on the day's own run: the saved run is read before mounting, which reports and saves its first run", () => {
+  const js = read("lesson.js");
+  const saved = js.indexOf("var saved = ls().board;"), mount = js.indexOf("board = m[0].mount(");
+  assert.ok(saved > 0 && mount > 0 && saved < mount, "saved run read before the board mounts");
+  assert.match(js, /else if \(BOARDS\[boardIdx\]\.start\) board\.useVariant\(BOARDS\[boardIdx\]\.start\)/);
+  assert.match(js, /st\.board = \{ s: info\.scenario, v: info\.variant, p: 1 \}/, "a run is saved with the marker");
+  assert.match(js, /if \(saved && \(!saved\.p \|\|/, "a run saved before the marker is ignored");
+});
+
 test("lessons link only inside next/: placeholders say what is coming, and sources open outside links in a new tab", () => {
   const files = fs.readdirSync(dir).filter((x) => /^w\d\dd\d\.html$/.test(x));
   assert.ok(files.length >= 25);
