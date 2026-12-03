@@ -1,0 +1,32 @@
+/* Delivery reviews (assets/js/pr-review.js): learner card on the home page and the
+   trainer desk's learner panel. Colors come from style.css tokens so both themes follow. */
+#pr-review { width: 100%; }
+.prr-card { border: 1px solid var(--line); border-radius: var(--r-panel); background: var(--surface); padding: 12px 13px 11px; text-align: left; font-size: 13px; line-height: 1.4; }
+.prr-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.prr-title { font-size: 12.5px; font-weight: 700; color: var(--ink); margin: 0; letter-spacing: .01em; }
+.prr-client { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--accent-ink, var(--accent)); background: var(--accent-soft); border: 1px solid var(--accent-line, var(--line)); border-radius: 999px; padding: 2px 7px; }
+.prr-p, .prr-ask, .prr-quota, .prr-note, .prr-fine, .prr-msg { margin: 0 0 8px; }
+.prr-quota, .prr-fine, .prr-note { color: var(--ink-soft); font-size: 12px; }
+.prr-msg { font-weight: 600; color: var(--ink); }
+.prr-form { display: grid; gap: 6px; margin: 0 0 8px; }
+.prr-label { font-size: 11px; font-weight: 600; color: var(--ink-soft); text-transform: uppercase; letter-spacing: .05em; }
+.prr-input { min-width: 0; font: inherit; padding: 7px 9px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); color: var(--ink); }
+.prr-prs { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.prr-prs li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.prr-pr { min-width: 0; overflow-wrap: anywhere; }
+.prr-go { flex: none; padding: 4px 10px; font-size: 12px; }
+.prr-kind { font-size: 11px; color: var(--ink-soft); }
+.prr-run { margin: 6px 0 4px; }
+.prr-run-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.prr-st { font-weight: 700; font-size: 12px; }
+.prr-st[data-tone="good"] { color: var(--good-ink, var(--good)); }
+.prr-st[data-tone="bad"] { color: var(--bad-ink, var(--bad)); }
+.prr-st[data-tone="wait"], .prr-st[data-tone="muted"] { color: var(--ink-soft); }
+.prr-flag { color: var(--bad-ink, var(--bad)); font-size: 12px; font-weight: 600; }
+.prr-merges { list-style: none; margin: 0 0 8px; padding: 0; }
+.prr-finds { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; font-size: 12.5px; }
+.prr-tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; border-radius: 4px; padding: 1px 5px; border: 1px solid var(--line); color: var(--ink-soft); }
+.prr-tag[data-sev="major"] { color: var(--bad-ink, var(--bad)); background: var(--bad-soft); border-color: var(--bad-line); }
+.prr-tag[data-sev="scope"] { color: var(--accent-ink, var(--accent)); background: var(--accent-soft); border-color: var(--accent-line, var(--line)); }
+.prr-where { color: var(--ink-soft); font-size: 11.5px; overflow-wrap: anywhere; }
+.prr-more { color: var(--ink-soft); }

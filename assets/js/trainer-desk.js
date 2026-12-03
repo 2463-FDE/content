@@ -2,7 +2,8 @@
    learner detail and holidays dialogs. It reads only what the trainer page
    already loads (/trainer/overview + /trainer/cohorts) and writes only the
    cohort schedule (/trainer/cohort/schedule). Everything that has no service
-   yet (nudges, one-on-one asks, client work, code review) says so plainly
+   yet (nudges, one-on-one asks, client work) says so plainly; the learner
+   dialog's code review panel comes from assets/js/pr-review.js
    instead of showing made-up data. */
 (function (root) {
   "use strict";
@@ -200,7 +201,7 @@
     if (more > 0) later.push('<button type="button" class="dk-link" data-roster="1">' + more + " more in the roster</button>");
     if (owe) later.push('<button type="button" class="dk-link" data-roster="1">' + ic("mic") + owe + " still owe this week’s mock interview</button>");
     if (later.length) h += '<p class="dk-later">' + later.join("") + "</p>";
-    h += '<p class="dk-note">One-on-one asks, nudges, client work and code review flags show here once those services are connected.</p>';
+    h += '<p class="dk-note">One-on-one asks, nudges and client work show here once those services are connected. Code reviews are in each learner\u2019s details.</p>';
     return h;
   }
 
@@ -238,7 +239,7 @@
       '<h3 class="dk-h3">Best scores</h3><dl class="dk-facts"><div><dt>Mock interview</dt><dd>' + score(l.interviewBest) + "</dd></div><div><dt>Pair work</dt><dd>" + score(l.collabBest) +
       "</dd></div><div><dt>System design</dt><dd>" + score(l.sdBest) + (l.sdMastered ? " · mastered" : "") + "</dd></div></dl>" +
       '<h3 class="dk-h3">Weak spots</h3><p>' + ((l.weakConcepts && l.weakConcepts.length) ? l.weakConcepts.slice(0, 6).map(esc).join(" · ") : '<span class="dk-muted">None open</span>') + "</p>" +
-      '<h3 class="dk-h3">' + ic("git") + 'Client work</h3><p class="dk-muted">Not connected yet. Their repo and the weekly code review show here once the GitHub link is set up.</p>' +
+      '<h3 class="dk-h3">' + ic("git") + 'Client work and code review</h3><div data-review></div>' +
       '<div class="dk-acts"><button type="button" class="btn" data-go="report">Weekly report</button><button type="button" class="btn secondary" data-go="snaps">Saved points</button><button type="button" class="btn secondary" data-go="login">Their login</button>' +
       (l.role === "trainer" ? "" : '<button type="button" class="btn secondary dk-danger" data-erase>Delete their data</button>') + "</div></div>";
     d.querySelector("[data-x]").addEventListener("click", function () { hide(d); });
@@ -250,6 +251,9 @@
     });
     var eb = d.querySelector("[data-erase]");
     if (eb) eb.addEventListener("click", function () { S.lastFocus = null; hide(d); openErase(l); });
+    var rv = d.querySelector("[data-review]");
+    if (rv && root.FDEReview && S.bridge && S.bridge.api) root.FDEReview.mountTrainer(rv, { api: S.bridge.api, id: l.id });
+    else if (rv) rv.innerHTML = '<p class="dk-muted">Code reviews couldn\u2019t load.</p>';
     show(d);
     var h = d.querySelector("h2"); if (h) { h.tabIndex = -1; h.focus(); }
   }
