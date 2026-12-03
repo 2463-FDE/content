@@ -124,3 +124,22 @@ test('a failed delete keeps the learner and says nothing was removed', async () 
     assert.equal(h.state.learners.length, 2);
   } finally { h.restore(); }
 });
+
+test('a cohort with no start date still lists its own learners, so switching cohorts shows them', () => {
+  const s = desk.state;
+  s.cohorts = [{ slug: 'A1', label: 'A1' }, { slug: 'B2', label: 'B2' }];
+  s.learners = [
+    { id: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', name: 'Test Learner', role: 'learner', cohort: 'A1', furthestDay: 3 },
+    { id: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', name: 'Sample Person', role: 'learner', cohort: 'B2', furthestDay: 0 },
+    { id: 'cccccccccccccccccccccccccccccccc', name: 'Practice Seat', role: 'practice', cohort: 'B2' },
+  ];
+  s.cohort = 'B2';
+  const html = desk.undatedHTML();
+  assert.match(html, /data-open="bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"/);
+  assert.doesNotMatch(html, /aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/);
+  assert.doesNotMatch(html, /cccccccccccccccccccccccccccccccc/);
+  s.cohort = 'A1';
+  assert.match(desk.undatedHTML(), /data-open="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"/);
+  s.learners = [];
+  assert.match(desk.undatedHTML(), /No learners in this cohort yet/);
+});

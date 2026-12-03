@@ -103,12 +103,24 @@
       (c ? '<button type="button" class="btn secondary" id="dk-sched">' + ic("cal") + "Dates and holidays</button>" : "") + "</div></div>";
     if (!c) { S.el.innerHTML = head + '<p class="tr-msg">Add a cohort in Logins to see its pace map.</p>'; bind(); return; }
     if (!sch) {
-      S.el.innerHTML = head + sectionsHTML(null, 0) + '<div class="dk-empty"><p><b>Set this cohort’s start date</b> to see who is on pace. Lesson days skip weekends and any holidays you mark.</p><button type="button" class="btn" id="dk-sched2">Set start date</button></div>';
+      S.el.innerHTML = head + sectionsHTML(null, 0) + '<div class="dk-empty"><p><b>Set this cohort’s start date</b> to see who is on pace. Lesson days skip weekends and any holidays you mark.</p><button type="button" class="btn" id="dk-sched2">Set start date</button></div>' + undatedHTML();
       bind(); return;
     }
     var t = todayDay(sch);
     S.el.innerHTML = head + sectionsHTML(sch, t) + boardHTML(sch, t) + alertsHTML(sch, t);
     bind();
+  }
+
+  // A cohort with no start date still lists its learners, so a trainer can switch to
+  // a past cohort and open anyone's details. No pace colours without dates.
+  function undatedHTML() {
+    var ls = cohortLearners();
+    if (!ls.length) return '<p class="tr-msg">No learners in this cohort yet.</p>';
+    return '<h3 class="dk-h3" id="dk-undated-h">Learners</h3><div class="dk-stack dk-undated" role="group" aria-labelledby="dk-undated-h">' + ls.map(function (l) {
+      var nm = String(l.name || "").trim().split(/\s+/);
+      return '<button type="button" class="dk-lc" data-tone="none" data-open="' + esc(l.id) + '" aria-label="' + esc(l.name) + ", furthest " + (l.furthestDay ? esc(dayName(l.furthestDay)) : "none yet") + '">' +
+        '<span class="dk-lc-n">' + esc(nm[0]) + '</span><span class="dk-lc-i">' + esc(nm[1] ? nm[1][0] + "." : "") + "</span></button>";
+    }).join("") + "</div>";
   }
 
   function sectionsHTML(sch, t) {
@@ -345,6 +357,6 @@
     },
     openLearner: openLearner,
     openErase: openErase,
-    _test: { schedule: schedule, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S }
+    _test: { undatedHTML: undatedHTML, render: render, schedule: schedule, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S }
   };
 })(typeof window !== "undefined" ? window : globalThis);

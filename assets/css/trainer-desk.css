@@ -55,6 +55,8 @@
 .tr-desk [data-tone="healthy"], .dk-dlg [data-tone="healthy"] { --tone: var(--good); }
 .tr-desk [data-tone="degraded"], .dk-dlg [data-tone="degraded"] { --tone: var(--warn-ink); }
 .tr-desk [data-tone="fault"], .dk-dlg [data-tone="fault"] { --tone: var(--bad); }
+.tr-desk [data-tone="none"] { --tone: var(--line); }
+.dk-undated { justify-content: flex-start; flex-wrap: wrap; padding: 4px 0 12px; }
 .dk-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin-top: 10px; font-size: 12px; color: var(--ink-soft); }
 .dk-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; }
 .dk-legend span { display: inline-flex; align-items: center; gap: 6px; }
