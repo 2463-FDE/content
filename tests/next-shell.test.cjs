@@ -59,6 +59,8 @@ const isOutsideSourceLink = (tag) =>
   (tag.match(/https?:\/\//g) || []).length === 1;
 const withoutSourceLinks = (html) => html.replace(OUTSIDE_LINK, (tag) => (isOutsideSourceLink(tag) ? "<a>" : tag));
 
+const NEWS_SOURCE_URL = /"url":"https:\/\/[a-z0-9.-]+\.[a-z]{2,}(?:\/[^"\s<>\\]*)?"/g;
+
 test("outside source links pass only as new-tab, noopener anchors", () => {
   const ok = '<a href="https://en.wikipedia.org/wiki/Planning_fallacy" target="_blank" rel="noopener">Planning fallacy</a>';
   assert.doesNotMatch(withoutSourceLinks(ok), /https?:\/\//, "a new-tab noopener source link is allowed");
@@ -79,6 +81,9 @@ test("no outside hosts and no network calls beyond same-folder files", () => {
     // the one outside host allowed is where the day videos are hosted, named in tools/media.json
     let s = read(f).replace(/http:\/\/www\.w3\.org\/[^"']*/g, "").split(mediaBase || "\u0000").join("");
     if (f.endsWith(".html")) s = withoutSourceLinks(s);
+    // News keeps each story's article address in its source's "url" field (same yes as above); news.js renders it
+    // only as a new-tab noopener link (tests/next-resources.test.cjs). Nothing else in that file may name a host.
+    if (f === "news-data.js") s = s.replace(NEWS_SOURCE_URL, '"url":""');
     assert.doesNotMatch(s, /https?:\/\//, f + " names an outside address");
     assert.doesNotMatch(s, /XMLHttpRequest|WebSocket|sendBeacon|EventSource/, f + " opens a network channel");
   }
@@ -471,4 +476,13 @@ test("Go deeper reading opens in place under its chapter, and required chapters 
   assert.match(js, /stepsEl\.addEventListener\("toggle", function \(e\) \{/, "opening a deep dive moves the figure");
   assert.doesNotMatch(css + read("demos.css"), /data-collapsed|\.more-btn|^\.deep \{/m, "no styles for cut chapters or deep steps");
   assert.ok(JSON.parse(read(path.join("viz", "registry.json"))).components.some((t) => t.id === "deep-dive"), "deep-dive is a registered template");
+});
+
+test("the top bar never stacks the signed-in badge over the links, and the lesson Next button fits a phone", () => {
+  const nav = read("topnav.css"), badge = read("learner.css"), lesson = read("lesson.css");
+  assert.match(badge, /@media \(max-width: 1099px\) \{ \.id-badge \.id-name, \.id-badge \.id-role \{ display: none; \} \}/, "the badge keeps only its dot and Log out below 1100px");
+  assert.match(nav, /@media \(min-width: 760px\) and \(max-width: 859px\) \{[^}]*--header-h: 96px;[^]*?\.nm \.topnav \{ order: 3; flex: 1 0 100%/, "the links take their own row up to 859px");
+  assert.match(nav, /@media \(min-width: 640px\) and \(max-width: 959px\) \{\s*\.nm \.search-btn \.lbl, \.nm \.search-btn kbd \{ display: none; \}/, "Search is icon-only up to 959px");
+  assert.match(lesson, /\.step-nav \{ display: grid; grid-template-columns: minmax\(0, 1fr\);/, "the step nav column can shrink to the screen");
+  assert.match(lesson, /\.nav-row \.btn span \{ min-width: 0; overflow: hidden; text-overflow: ellipsis;/, "a long Next title ends in an ellipsis");
 });
