@@ -24,6 +24,7 @@ window.FDE_LEAD_PAGE = true;
   }
 
   function softenLinks(root) {
+    if (role() === "trainer") return;   // trainers preview locked weeks, so their links stay live
     Array.prototype.forEach.call((root || document).querySelectorAll("a[href]"), function (a) {
       var href = a.getAttribute("href");
       if (/^(https?:|\.\.\/|\/)/.test(href)) return;   // only links to this folder's lesson pages
