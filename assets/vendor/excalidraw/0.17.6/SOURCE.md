@@ -16,8 +16,10 @@ language files from `excalidraw-assets/` here and never from a CDN.
   `.LICENSE.txt`, and 53 language files), each byte for byte as in the tarball.
 
 **License file:** the npm package itself ships no `LICENSE` file for Excalidraw; it declares MIT
-only in package.json. Nothing here invents one. If a copy of Excalidraw's own MIT notice is wanted,
-take it from the project's source repository and add it beside this file.
+only in package.json. `LICENSE` here is the MIT notice from Excalidraw's official GitHub repository at
+the `v0.17.6` tag (`LICENSE` at the repository root, "Copyright (c) 2020 Excalidraw"), taken on
+2026-12-03, sha256 `1352d204fdb90d5e482c13139d848bc2c9300a9a7de358a0a558a23e72d0d8be`. It is not
+listed in `SHA256SUMS`, which covers only the npm package's files.
 
 | File | sha256 |
 | --- | --- |

@@ -133,9 +133,10 @@ test("the System design simulator runs on the program through live.js, with the 
     assert.ok(js.includes('one("' + f + '")'), f + " is the file loaded");
     assert.equal(sha(f), h, f + " is the npm package's file, unchanged");
   }
-  for (const f of ["react/18.2.0/LICENSE", "react-dom/18.2.0/LICENSE", "react/18.2.0/SOURCE.md", "react-dom/18.2.0/SOURCE.md", "excalidraw/0.17.6/SOURCE.md", "excalidraw/0.17.6/excalidraw.production.min.js.LICENSE.txt"]) {
+  for (const f of ["react/18.2.0/LICENSE", "react-dom/18.2.0/LICENSE", "react/18.2.0/SOURCE.md", "react-dom/18.2.0/SOURCE.md", "excalidraw/0.17.6/SOURCE.md", "excalidraw/0.17.6/LICENSE", "excalidraw/0.17.6/excalidraw.production.min.js.LICENSE.txt"]) {
     assert.ok(fs.existsSync(vendor(f)), "assets/vendor/" + f);
   }
+  assert.equal(sha("excalidraw/0.17.6/LICENSE"), "1352d204fdb90d5e482c13139d848bc2c9300a9a7de358a0a558a23e72d0d8be", "Excalidraw's MIT notice from its v0.17.6 tag");
   const sums = fs.readFileSync(vendor("excalidraw/0.17.6/SHA256SUMS"), "utf8").trim().split("\n");
   assert.ok(sums.length > 50, "every Excalidraw file is listed");
   for (const line of sums) {
