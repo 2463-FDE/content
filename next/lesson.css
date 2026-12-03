@@ -45,7 +45,7 @@
 }
 /* One row whatever the day's step count. Every step card is the same size on every day (title cut to one line);
    when they don't fit, the row side-scrolls. */
-.stepper li { flex: 0 0 9.5rem; min-width: 0; scroll-snap-align: start; }
+.stepper li { flex: 0 0 8.25rem; min-width: 0; scroll-snap-align: start; }
 .step-m { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .step-a {
   display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 7px; align-items: center;
