@@ -1,4 +1,10 @@
 {
   "base": "https://videos.playquestlock.com/",
-  "lesson": "fde-w01d1-lesson-v3.mp4"
+  "lesson": "fde-w01d1-lesson-v3.mp4",
+  "lessons": {
+    "w01d2": "fde-w01d2-lesson.mp4",
+    "w01d3": "fde-w01d3-lesson.mp4",
+    "w01d4": "fde-w01d4-lesson.mp4",
+    "w01d5": "fde-w01d5-lesson.mp4"
+  }
 }

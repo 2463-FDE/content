@@ -1,0 +1,115 @@
+/* viz/walkthrough.js: the first-visit walkthrough, a shared template (see viz/registry.json).
+   Grays the page, lights up one part at a time and says what it is for, with Back, Next and Skip.
+   Any page can use it, the lessons now and the public demo later:
+
+     FDEViz.walkthrough.firstVisit("lesson", steps)   // runs once per browser, then never again on its own
+     FDEViz.walkthrough.start("lesson", steps)        // runs now, for a "Show the tour" button
+     steps: [{ target: "#stepper" or an element or a function returning one, title: "...", text: "..." }, ...]
+
+   A step whose target is missing or hidden is skipped, so one list serves wide and narrow layouts.
+   Accessible: the card is a modal dialog (focus stays in it, Esc skips, focus returns where it was); the lit part is
+   also named in the card for screen readers. Done state: localStorage "fde-d:tour:<id>". Reduced motion: no glide. */
+(function () {
+  "use strict";
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
+  var KEY = function (id) { return "fde-d:tour:" + id; };
+  var active = null;
+
+  function find(t) { var el = typeof t === "function" ? t() : typeof t === "string" ? document.querySelector(t) : t; return el && visible(el) ? el : null; }
+  function visible(el) { var r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden"; }
+  function done(id) { try { return localStorage.getItem(KEY(id)) === "done"; } catch (e) { return true; } }
+  function setDone(id) { try { localStorage.setItem(KEY(id), "done"); } catch (e) {} }
+
+  function start(id, steps, opts) {
+    opts = opts || {};
+    if (active) active.end(false);
+    var list = steps.filter(function (s) { return find(s.target); });
+    if (!list.length) return null;
+    var back = document.activeElement;
+    var root = document.createElement("div");
+    root.className = "wt";
+    root.innerHTML =
+      '<div class="wt-block" aria-hidden="true"></div><div class="wt-hole" aria-hidden="true"></div>' +
+      '<div class="wt-card" role="dialog" aria-modal="true" aria-labelledby="wt-title" aria-describedby="wt-text">' +
+        '<p class="wt-count num" id="wt-count"></p><h2 class="wt-title" id="wt-title" tabindex="-1"></h2><p class="wt-text" id="wt-text"></p>' +
+        '<div class="wt-row"><button type="button" class="btn btn-quiet" data-wt="skip">Skip the tour</button><span class="wt-sp"></span>' +
+        '<button type="button" class="btn btn-outline" data-wt="back">Back</button><button type="button" class="btn btn-primary" data-wt="next">Next</button></div>' +
+      "</div>";
+    document.body.appendChild(root);
+    document.documentElement.classList.add("wt-on");
+    var hole = root.querySelector(".wt-hole"), card = root.querySelector(".wt-card"), k = 0, target = null;
+
+    function place() {
+      if (!target) return;
+      var r = target.getBoundingClientRect(), pad = 6, vw = window.innerWidth, vh = window.innerHeight;
+      hole.style.left = (r.left - pad) + "px"; hole.style.top = (r.top - pad) + "px";
+      hole.style.width = (r.width + pad * 2) + "px"; hole.style.height = (r.height + pad * 2) + "px";
+      var cw = card.offsetWidth, ch = card.offsetHeight, gap = 14;
+      if (vw < 640) { card.style.left = ""; card.style.top = ""; root.setAttribute("data-sheet", ""); return; }
+      root.removeAttribute("data-sheet");
+      var top = r.bottom + gap + ch < vh ? r.bottom + gap : r.top - gap - ch > 0 ? r.top - gap - ch : Math.max(12, (vh - ch) / 2);
+      var left = Math.min(Math.max(12, r.left), vw - cw - 12);
+      card.style.left = left + "px"; card.style.top = top + "px";
+    }
+    function show(n) {
+      k = Math.max(0, Math.min(list.length - 1, n));
+      var s = list[k];
+      target = find(s.target);
+      if (!target) { if (k < list.length - 1) return show(k + 1); return end(true); }
+      target.scrollIntoView({ block: "center", behavior: reduce && reduce.matches ? "auto" : "smooth" });
+      root.querySelector("#wt-count").textContent = "Tour, " + (k + 1) + " of " + list.length;
+      root.querySelector("#wt-title").textContent = s.title;
+      root.querySelector("#wt-text").innerHTML = s.text;            // the page's own trusted wording
+      root.querySelector('[data-wt="back"]').hidden = k === 0;
+      root.querySelector('[data-wt="next"]').textContent = k === list.length - 1 ? "Done" : "Next";
+      place();
+      setTimeout(place, reduce && reduce.matches ? 0 : 360);       // after the smooth scroll settles
+      root.querySelector("#wt-title").focus({ preventScroll: true });
+    }
+    function end(finished) {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+      document.removeEventListener("keydown", onKey, true);
+      root.remove();
+      document.documentElement.classList.remove("wt-on");
+      setDone(id);
+      active = null;
+      if (back && back.focus && document.contains(back)) back.focus({ preventScroll: true });
+      if (opts.onEnd) opts.onEnd(!!finished);
+    }
+    function onKey(e) {
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); end(false); return; }
+      if (e.key === "ArrowRight" && !e.target.closest("input, textarea")) { e.preventDefault(); e.stopPropagation(); if (k < list.length - 1) show(k + 1); else end(true); return; }
+      if (e.key === "ArrowLeft") { e.preventDefault(); e.stopPropagation(); if (k > 0) show(k - 1); return; }
+      if (e.key === "Tab") {                                       // keep focus in the card
+        var f = Array.prototype.filter.call(card.querySelectorAll("button"), function (b) { return !b.hidden; });
+        var i = f.indexOf(document.activeElement);
+        if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+      }
+      e.stopPropagation();                                         // the page's own single-key shortcuts wait
+    }
+    root.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-wt]");
+      if (!b) return;
+      var a = b.getAttribute("data-wt");
+      if (a === "skip") end(false);
+      else if (a === "back") show(k - 1);
+      else if (k < list.length - 1) show(k + 1);
+      else end(true);
+    });
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    document.addEventListener("keydown", onKey, true);
+    active = { end: end };
+    show(0);
+    return active;
+  }
+  function firstVisit(id, steps, opts) {
+    if (done(id) || /[?&]tour=off\b/.test(location.search)) return null;
+    return start(id, steps, opts);
+  }
+
+  window.FDEViz = window.FDEViz || {};
+  window.FDEViz.walkthrough = { start: start, firstVisit: firstVisit, seen: done };
+})();

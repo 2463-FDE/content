@@ -118,3 +118,38 @@ test("stepping the flow from its play-by-play or the arrow keys brings the Flow 
   assert.match(js, /board\.step\(1\)\) showFlow\(\)/, "the right arrow on the flow step shows the Flow");
   assert.match(js, /board\.step\(-1\)\) showFlow\(\)/, "the left arrow on the flow step shows the Flow");
 });
+
+test("Days 2 to 5 match their current lessons (run node next/tools/build-lessons.cjs)", () => {
+  execFileSync(process.execPath, [path.join(dir, "tools", "build-lessons.cjs"), "--check"], { cwd: path.join(dir, ".."), stdio: "pipe" });
+});
+
+test("Days 2 to 5 use the shared templates and carry only clean markup", () => {
+  for (const id of ["w01d2", "w01d3", "w01d4", "w01d5"]) {
+    const s = read(id + ".html");
+    assert.match(s, /src="viz\/stepdiagram\.js"/, id);
+    assert.match(s, /src="viz\/walkthrough\.js"/, id);
+    assert.doesNotMatch(s, /class="ix-run"|interactive\.js/, id + ": the live call needs the signed-in backend");
+    const steps = s.slice(s.indexOf('<div class="steps"'), s.indexOf("</main>"));
+    assert.doesNotMatch(steps, /\son[a-z]+=|\sstyle=|<script|<iframe|javascript:/i, id + ": lesson content is cleaned");
+    assert.match(read(id + "-data.js"), /"viz":"diagram"/, id);
+    for (const m of read(id + "-data.js").matchAll(/"spec":"([^"]+)"/g)) {
+      assert.match(m[1], /^\.\/board\/specs\/[a-z0-9-]+\.js$/, id + ": the flow loads from next/board/specs/");
+      assert.ok(fs.existsSync(path.join(dir, m[1])), id + ": " + m[1] + " exists");
+    }
+  }
+});
+
+test("every visual is in the template registry with a decision", () => {
+  const reg = JSON.parse(read(path.join("viz", "registry.json")));
+  assert.ok(reg.components.length >= 10);
+  for (const c of reg.components) {
+    assert.match(c.decision, /^(template|one-off)$/, c.id);
+    for (const k of ["shows", "inputs"]) assert.ok(c[k], c.id + " needs " + k);
+    assert.ok(Array.isArray(c.used_in) && Array.isArray(c.could_apply), c.id);
+    if (c.decision === "one-off") assert.ok(c.why_one_off, c.id + " says why it is a one-off");
+    for (const f of c.files) assert.ok(fs.existsSync(path.join(dir, "..", f)), c.id + ": " + f + " is missing");
+  }
+  for (const f of fs.readdirSync(path.join(dir, "viz")).filter((f) => /\.js$/.test(f))) {
+    assert.ok(reg.components.some((c) => c.files.includes("next/viz/" + f)), "viz/" + f + " is not in the registry");
+  }
+});

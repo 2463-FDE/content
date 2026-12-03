@@ -26,6 +26,13 @@
   if (!L) return;
 
   var DAY = L.id;                                   // "w01d1"
+  // Day-specific wording and wiring come from window.LESSON, so one script runs every lesson in the new design.
+  var T = L.text || {};
+  var MCQ = T.mcq || { yes: "Yes, it belongs", no: "Does not belong", also: "Also belongs", all: "The right ones are", say: "the right ones" };
+  var MATCHW = T.match || { item: "answer", items: "answers", target: "situation" };
+  var LINKS = L.links || {};
+  var ATLAS = L.atlas || {};
+  var VIZ = L.viz || "window";                     // "window": the context-window figure; "diagram": viz/stepdiagram.js
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   var sheetMq = window.matchMedia("(max-width: 1023px)");
   var live = document.getElementById("live");
@@ -89,11 +96,11 @@
     var wk = (window.WEEKS || [])[askedDay.w - 1];
     var dayT = wk ? wk.days[askedDay.d - 1].t : "";
     document.getElementById("draft-note").innerHTML = '<p class="draft-note">You opened Week ' + askedDay.w + ", " +
-      F.WEEKDAYS_LONG[askedDay.d - 1] + (dayT ? ": " + esc(dayT) : "") + ". This draft has only Week 1, Day 1, so that is what follows.</p>";
+      F.WEEKDAYS_LONG[askedDay.d - 1] + (dayT ? ": " + esc(dayT) : "") + ". That day is not in the new design yet, so " + esc(L.where || "this lesson") + " follows.</p>";
   }
 
   /* ---------- long chapters open on their first paragraph ---------- */
-  var WPM = Math.max(120, L.core.words / 9);
+  var WPM = Math.max(120, L.core.words / (L.core.readMin || 9));
   steps.forEach(function (s, n) {
     if (!s.classList.contains("core") && !isDeep(s)) return;
     var prose = s.querySelector(".prose");
@@ -155,7 +162,12 @@
   var PEEK = ["One finite window", "System prompt added", "Few-shot examples added", "Retrieved context added",
     "History overflows the window", "User question added", "Room left to answer", "Sampling the answer", "Needed fact is missing"];
   var winPanel = document.getElementById("panel-window");
-  winPanel.innerHTML =
+  var sd = null;                                     // the step diagram, for days drawn with viz/stepdiagram.js
+  if (VIZ === "diagram") {
+    winPanel.innerHTML = '<h2 class="sr-only">Diagram</h2><p class="cw-follow" id="cw-follow"></p><div class="sd-host"></div>' +
+      '<p class="panel-sub cw-sub">Follows the chapter you are reading. Pick an underlined box for its detail.</p>';
+    if (window.FDEViz && window.FDEViz.stepDiagram) sd = window.FDEViz.stepDiagram(winPanel.querySelector(".sd-host"), L.diagrams || []);
+  } else winPanel.innerHTML =
     '<h2 class="sr-only">Context window</h2>' +
     '<figure class="cw">' +
       '<figcaption class="cw-top"><p class="cw-follow" id="cw-follow"></p><p class="cw-cap" id="cw-cap"></p></figcaption>' +
@@ -173,7 +185,17 @@
     "</figure>";
 
   var figState = -1;
+  function figOf(s) { var f = s.getAttribute("data-fig"); return VIZ === "diagram" ? f : +f; }
   function setFigure(s, sec) {
+    if (VIZ === "diagram") {
+      if (s !== figState && s != null) { figState = s; var ps = String(s).split("."); if (sd) sd.set(+ps[0], +(ps[1] || 0)); }
+      if (sec) {
+        var t = sec.querySelector("h2");
+        document.getElementById("cw-follow").innerHTML = 'Following <a href="#' + sec.id + '">' + esc(t ? t.textContent : "") + "</a>";
+      }
+      updatePeek();
+      return;
+    }
     var stage = document.getElementById("cw-stage");
     if (s !== figState) {
       figState = s;
@@ -238,13 +260,13 @@
       var found = picked.filter(function (j) { return q.answer.indexOf(j) > -1; });
       box.querySelectorAll(".opt").forEach(function (o) {
         var j = +o.getAttribute("data-j"), should = q.answer.indexOf(j) > -1, did = picked.indexOf(j) > -1;
-        if (did) markOpt(o, should ? "right" : "wrong", should ? "Yes, a window problem" : "Not a window problem");
-        else if (should && wrong.length) markOpt(o, "right", "Also a window problem");
+        if (did) markOpt(o, should ? "right" : "wrong", should ? MCQ.yes : MCQ.no);
+        else if (should && wrong.length) markOpt(o, "right", MCQ.also);
       });
       if (wrong.length) {
-        setFb(box, "no", "<b>Not quite. The window problems are: " + q.answer.map(function (j) { return "&ldquo;" + esc(opts[j]) + "&rdquo;"; }).join(", ") + ". Because:</b>" + esc(q.explain));
+        setFb(box, "no", "<b>Not quite. " + esc(MCQ.all) + ": " + q.answer.map(function (j) { return "&ldquo;" + esc(opts[j]) + "&rdquo;"; }).join(", ") + ". Because:</b>" + esc(q.explain));
         rec = { sel: picked, right: false, done: true };
-        if (!quiet) say("Not quite. The marked options are the window problems.");
+        if (!quiet) say("Not quite. The marked options are " + MCQ.say + ".");
       } else if (found.length === q.answer.length) {
         setFb(box, "ok", "<b>Correct, all " + q.answer.length + ".</b>" + esc(q.explain));
         rec = { sel: picked, right: true, done: true };
@@ -284,7 +306,7 @@
     box.querySelectorAll(".dd-slot").forEach(function (slot) {
       var j = +slot.getAttribute("data-j"), r = m.assign[j], drop = slot.querySelector(".dd-drop"), why = slot.querySelector(".dd-why");
       drop.toggleAttribute("data-filled", r != null);
-      drop.innerHTML = r != null ? '<span class="dd-val">' + esc(rights[r]) + "</span>" : '<span class="dd-empty">Drop a mechanism here</span>';
+      drop.innerHTML = r != null ? '<span class="dd-val">' + esc(rights[r]) + "</span>" : '<span class="dd-empty">Drop ' + (/^[aeiou]/.test(MATCHW.item) ? "an " : "a ") + MATCHW.item + ' here</span>';
       drop.setAttribute("aria-label", q.pairs[j].l + ". " + (r != null ? "Holds: " + rights[r] + "." : "Empty.") +
         (m.picked ? " Press to place " + rights[m.picked.r] + " here." : r != null ? " Press to pick it up." : ""));
       slot.toggleAttribute("data-ready", !!m.picked);
@@ -302,7 +324,7 @@
     pool.toggleAttribute("data-empty", placed === rights.length);
     if (placed === rights.length) {
       var all = hits === rights.length;
-      setFb(box, all ? "ok" : "no", "<b>" + (all ? "All " + hits + " matched." : hits + " of " + rights.length + " matched. Each wrong one shows its correct mechanism.") + "</b>" + esc(q.explain));
+      setFb(box, all ? "ok" : "no", "<b>" + (all ? "All " + hits + " matched." : hits + " of " + rights.length + " matched. Each wrong one shows its correct " + MATCHW.item + ".") + "</b>" + esc(q.explain));
     } else setFb(box, "", placed ? "<b>" + placed + " of " + rights.length + " placed.</b>Each match is checked as you drop it." : "");
     if (!quiet) record(i, { sel: m.assign.slice(), right: placed === rights.length ? hits === rights.length : null, done: placed === rights.length });
   }
@@ -322,14 +344,14 @@
     if (from > -1) m.assign[from] = null;
     m.picked = null;
     renderMatch(i, false);
-    say(qs[i].pairs[r].r + " is back with the mechanisms.");
+    say(qs[i].pairs[r].r + " is back with the " + MATCHW.items + ".");
   }
   function pick(i, r, from) {
     var m = matchOf(i);
     if (m.picked && m.picked.r === r && m.picked.from === from) { m.picked = null; renderMatch(i, true); say("Put down."); return; }
     m.picked = { r: r, from: from };
     renderMatch(i, true);
-    say("Picked " + qs[i].pairs[r].r + ". Now press the symptom it explains" + (from > -1 ? ", or Escape to leave it where it was." : "."));
+    say("Picked " + qs[i].pairs[r].r + ". Now press the " + MATCHW.target + " it goes with" + (from > -1 ? ", or Escape to leave it where it was." : "."));
   }
   var dragNow = null, suppressDdClick = false;
   qs.forEach(function (q, i) {
@@ -343,7 +365,7 @@
         var j = +drop.getAttribute("data-j");
         if (m.picked) place(i, m.picked.r, j);
         else if (m.assign[j] != null) pick(i, m.assign[j], j);
-        else say("Pick a mechanism first, then press this symptom.");
+        else say("Pick " + (/^[aeiou]/.test(MATCHW.item) ? "an " : "a ") + MATCHW.item + " first, then press this " + MATCHW.target + ".");
       } else if (e.target.closest("[data-pool]") && m.picked && m.picked.from > -1) unplace(i, m.picked.r);
     });
     box.addEventListener("keydown", function (e) {
@@ -425,11 +447,15 @@
       gradeChoice(i, true);
     });
   }
+  // A check for one cloud (q.cloud) counts only on that cloud's path; the cloud switch (viz/cloudpath.js) sets the path.
+  function cloudPath() { try { var v = new URLSearchParams(location.search).get("cloud") || localStorage.getItem("fde_cloud_path"); return v === "gcp" || v === "both" ? v : "aws"; } catch (e) { return "aws"; } }
+  function qActive(q) { var p = cloudPath(); return !q.cloud || p === "both" || q.cloud === p; }
   function checkStats() {
-    var c = ls().check || {}, done = 0;
-    Object.keys(c).forEach(function (k) { if (c[k] && c[k].done) done++; });
-    return { done: done };
+    var c = ls().check || {}, done = 0, total = 0;
+    qs.forEach(function (q, i) { if (!qActive(q)) return; total++; if (c[i] && c[i].done) done++; });
+    return { done: done, total: total };
   }
+  document.addEventListener("fde-cloud-path-change", function () { renderNotes(); renderFinish(); updatePeek(); });
 
   /* ---------- workbench: Notes panel ---------- */
   var notesPanel = document.getElementById("panel-notes");
@@ -442,13 +468,13 @@
     var chN = document.querySelectorAll("#stepper .step-a").length, reachedN = Math.min(chN, (st.reached || []).length);
     notesPanel.innerHTML = "<h2>Notes</h2>" +
       '<p class="panel-sub">Your day so far. Everything stays in this browser.</p>' +
-      '<div class="rings">' + ring(reachedN, chN, "Chapters", "reached") + ring(done, n, "Deliverable", "ticked") + ring(cs.done, qs.length, "Checks", "seen") + "</div>" +
+      '<div class="rings">' + ring(reachedN, chN, "Chapters", "reached") + ring(done, n, "Deliverable", "ticked") + ring(cs.done, cs.total, "Checks", "seen") + "</div>" +
       '<h3 class="panel-h3" id="deliv-h">Commit to your project repo <span class="hint num" id="deliv-count">' + done + " of " + n + " ticked</span></h3>" +
       '<div class="meter" style="--n:' + n + '" aria-hidden="true">' + L.deliverable.map(function (_, i) { return "<i" + (ticks[i] ? " data-on" : "") + "></i>"; }).join("") + "</div>" +
       '<ul class="ticks" aria-labelledby="deliv-h">' + L.deliverable.map(function (d, i) {
         return '<li><label><input type="checkbox" data-tick="' + i + '"' + (ticks[i] ? " checked" : "") + "><span>" + d + "</span></label></li>";
       }).join("") + "</ul>" +
-      '<h3 class="panel-h3" id="checks-h">Checks <span class="hint num">' + cs.done + " of " + qs.length + " seen. Not graded.</span></h3>" +
+      '<h3 class="panel-h3" id="checks-h">Checks <span class="hint num">' + cs.done + " of " + cs.total + " seen. Not graded.</span></h3>" +
       '<ol class="qboard" aria-labelledby="checks-h">' + qs.map(function (q, i) {
         var box = qBox(i), step = box ? box.closest(".step") : null, rec = c[i];
         var stt = !rec || !rec.done ? (rec ? "in-progress" : "not-started") : rec.right === false ? "in-progress" : "done";
@@ -458,7 +484,7 @@
       }).join("") + "</ol>" +
       '<h3 class="panel-h3">By the end of today you can</h3><ul class="goal-list">' +
       L.goals.map(function (g) { return "<li>" + g + "</li>"; }).join("") + "</ul>" +
-      '<p class="atlas-link"><a href="atlas.html#at-mindset"><span class="atlas-k">In the Mindset Atlas</span>The Mindset: six traits, principles and traps</a></p>';
+      (ATLAS.notes ? '<p class="atlas-link"><a href="' + esc(ATLAS.notes.href) + '"><span class="atlas-k">In the Mindset Atlas</span>' + esc(ATLAS.notes.text) + "</a></p>" : "");
     notesPanel.scrollTop = keep;
   }
   // A progress ring: how far through one part of the day, with the count as words for screen readers.
@@ -494,19 +520,19 @@
     }
     document.getElementById("finish-list").innerHTML =
       row(reached === cores.length, reached + " of " + cores.length + " Core 30 chapters read") +
-      row(!!(st.predict && st.predict.revealed), st.predict && st.predict.revealed ? "Prediction compared" : "Prediction not compared yet") +
-      row(c.done === qs.length, c.done + " of " + qs.length + " checks seen") +
+      (document.getElementById("predict-a") ? row(!!(st.predict && st.predict.revealed), st.predict && st.predict.revealed ? "Prediction compared" : "Prediction not compared yet") : "") +
+      row(c.done === c.total, c.done + " of " + c.total + " checks seen") +
       row(ticks === L.deliverable.length, ticks + " of " + L.deliverable.length + " deliverable items ticked");
     document.getElementById("finish-row").innerHTML = isDone
-      ? '<p class="num done-line">Day 1 is done.</p><button type="button" class="btn btn-quiet" id="undo-done">Mark as in progress</button>'
-      : '<button type="button" class="btn btn-primary" id="mark-done">Mark Day 1 done</button><span class="hint">You can mark it done at any point.</span>';
+      ? '<p class="num done-line">Day ' + L.day + ' is done.</p><button type="button" class="btn btn-quiet" id="undo-done">Mark as in progress</button>'
+      : '<button type="button" class="btn btn-primary" id="mark-done">Mark Day ' + L.day + ' done</button><span class="hint">You can mark it done at any point.</span>';
   }
   document.getElementById("finish").addEventListener("click", function (e) {
     if (e.target.id === "mark-done") {
-      F.setDayState(DAY, "done"); renderFinish(); say("Day 1 marked done. Day 2 is up next in the curriculum.");
+      F.setDayState(DAY, "done"); renderFinish(); say("Day " + L.day + " marked done." + (L.next && L.next.label ? " " + L.next.label.replace(/:.*/, "") + " is up next in the curriculum." : ""));
       var u = document.getElementById("undo-done"); if (u) u.focus();
     } else if (e.target.id === "undo-done") {
-      F.setDayState(DAY, "in-progress"); renderFinish(); say("Day 1 is back to in progress.");
+      F.setDayState(DAY, "in-progress"); renderFinish(); say("Day " + L.day + " is back to in progress.");
       var m = document.getElementById("mark-done"); if (m) m.focus();
     }
   });
@@ -597,9 +623,9 @@
   function updatePeek() {
     document.getElementById("peek-tab").textContent = TAB_NAMES[activeTab] + (pinned ? ", pinned" : "");
     var cap = "";
-    if (activeTab === "window") cap = PEEK[figState] || PEEK[0];
+    if (activeTab === "window") cap = VIZ === "diagram" ? (sd && sd.part > -1 ? (L.diagrams[sd.part].title || "Diagram") + ", step " + (sd.step + 1) : "Diagram") : PEEK[figState] || PEEK[0];
     else if (activeTab === "board") cap = boardNow.item ? "Step " + (boardNow.k + 1) + " of " + boardNow.total + ", " + (boardNow.item.name || boardNow.item.title) : "Pick a session and step through it";
-    else { var t = (ls().notes || []).filter(Boolean).length; cap = checkStats().done + " of " + qs.length + " checks, " + t + " of " + L.deliverable.length + " ticked"; }
+    else { var t = (ls().notes || []).filter(Boolean).length; cap = checkStats().done + " of " + checkStats().total + " checks, " + t + " of " + L.deliverable.length + " ticked"; }
     document.getElementById("peek-cap").textContent = cap;
   }
 
@@ -619,7 +645,7 @@
     lesson.toggleAttribute("data-at-start", s.id === "start");
     lesson.setAttribute("data-zone", zone);
     document.body.setAttribute("data-ask-topic", s.id === "start" ? L.title : titleOf(s));
-    if (s.hasAttribute("data-fig")) setFigure(+s.getAttribute("data-fig"), s);
+    if (s.hasAttribute("data-fig")) setFigure(figOf(s), s);
     else setFigure(figState, s);
     if (!pinned && !isDeep(s)) showTab(zone, { auto: true });
     if (zone === "board") ensureBoard();
@@ -895,7 +921,34 @@
 
   var board = null, boardLoading = false, SPEC = null, NODE = {};
   // Board blocks that tie to the Mindset Atlas: writing the plan, and the decisions about where a fix goes.
-  var ATLAS_BLOCK = { href: "atlas.html#at-appmod", text: "App Modernization: diagnose before you build, spec before code" };
+  var ATLAS_BLOCK = ATLAS.board || null;
+  // A day can carry more than one flow (Week 1 Day 2 has two). The reader switches between them above the steps.
+  var BOARDS = L.boards || [{ spec: "./board/specs/w01d1-agent-session.js" }];
+  var boardIdx = Math.max(0, Math.min(BOARDS.length - 1, +(ls().boardIdx || 0)));
+  var boardPick = document.getElementById("board-pick");
+  function markBoardPick() {
+    if (!boardPick) return;
+    boardPick.querySelectorAll("[data-board]").forEach(function (b) { b.setAttribute("aria-pressed", String(+b.getAttribute("data-board") === boardIdx)); });
+  }
+  if (boardPick) {
+    markBoardPick();
+    boardPick.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-board]");
+      if (!b) return;
+      var i = +b.getAttribute("data-board");
+      if (i === boardIdx) return;
+      boardIdx = i;
+      setLs(function (st) { st.boardIdx = i; delete st.board; });
+      markBoardPick();
+      if (!board) { ensureBoard(); return; }
+      import(BOARDS[i].spec).then(function (m) {
+        SPEC = m.default; NODE = {};
+        SPEC.nodes.forEach(function (n) { NODE[n.id] = n; });
+        board.load(SPEC);
+        say("The flow shows " + (BOARDS[i].name || SPEC.title) + ".");
+      });
+    });
+  }
   function ensureBoard() {
     if (board || boardLoading) return;
     boardLoading = true;
@@ -904,7 +957,7 @@
     boardHost.innerHTML = '<p class="board-wait">Loading the flow&hellip;</p>';
     var wait = document.getElementById("board-wait");
     if (wait) wait.textContent = "Loading the flow…";
-    Promise.all([import("./board/flow3d-core.js"), import("./board/specs/w01d1-agent-session.js")])
+    Promise.all([import("./board/flow3d-core.js"), import(BOARDS[boardIdx].spec)])
       .then(function (m) {
         SPEC = m[1].default;
         SPEC.nodes.forEach(function (n) { NODE[n.id] = n; });
@@ -943,7 +996,7 @@
       h += '<details class="play-about"><summary>About this block</summary><dl class="play-dl"><dt>Does</dt><dd>' + esc(n.does) + "</dd>" + (n.runs ? "<dt>Runs on</dt><dd>" + esc(n.runs) + "</dd>" : "") +
         (n.fails ? "<dt>If it fails</dt><dd>" + esc(n.fails) + "</dd>" : "") + "</dl></details>";
     }
-    if (it.node === "plan" || it.t === "gate") h += '<p class="atlas-link"><a href="' + ATLAS_BLOCK.href + '"><span class="atlas-k">In the Mindset Atlas</span>' + esc(ATLAS_BLOCK.text) + "</a></p>";
+    if (ATLAS_BLOCK && (it.node === "plan" || it.t === "gate")) h += '<p class="atlas-link"><a href="' + ATLAS_BLOCK.href + '"><span class="atlas-k">In the Mindset Atlas</span>' + esc(ATLAS_BLOCK.text) + "</a></p>";
     return h;
   }
   function onBoardVariant(info) {
@@ -1084,11 +1137,11 @@
   /* ---------- boot ---------- */
   restoreChecks();
   renderNotes();
-  setFigure(0, byId.start);
+  setFigure(VIZ === "diagram" ? byId.start.getAttribute("data-fig") || "0.0" : 0, byId.start);
   // The 3D window (window3d.js) takes the flat figure's place when WebGL and the CDN are there. The flat figure stays
   // in the page as the fallback, and its label stays the description screen readers get.
   var w3 = null;
-  import("./window3d.js").then(function (m) { w3 = m.mount(winPanel.querySelector(".cw"), { state: figState, reduce: reduceMotion }); }).catch(function () {});
+  if (VIZ === "window") import("./window3d.js").then(function (m) { w3 = m.mount(winPanel.querySelector(".cw"), { state: figState, reduce: reduceMotion }); }).catch(function () {});
   applySheetMode();
   mode = F.get("lessonMode", "step") === "scroll" ? "scroll" : "step";
   lesson.setAttribute("data-mode", mode);
@@ -1099,4 +1152,30 @@
   }
   syncCount();
   updatePeek();
+
+  /* ---------- first-visit walkthrough (viz/walkthrough.js), once per browser for every lesson ---------- */
+  var WT = window.FDEViz && window.FDEViz.walkthrough;
+  if (WT) {
+    var TOUR = [
+      { target: "#lede", title: "Today\u2019s lesson", text: "The day, its title and this week\u2019s client ask. The video in the first step gives you the day in five minutes." },
+      { target: "#stepper", title: "The Core 30 path", text: "The required chapters, in order, with minutes for each. Ticks show what you have reached. Optional chapters branch off as <b>Go deeper</b>." },
+      { target: "#mode-switch", title: "Step by step or one page", text: "Read one step at a time, or switch to one long page. Your place is kept either way." },
+      { target: function () { return sheetMq.matches ? document.getElementById("wb-peek") : document.getElementById("wb-tabs"); },
+        title: "The workbench", text: "<b>Visualizer</b> follows your reading and builds the day\u2019s diagram. <b>Flow</b> plays the day as a working system, step by step. <b>Notes</b> tracks your checks and deliverable." },
+      { target: "#keys-open", title: "Shortcuts", text: "Arrow keys move between steps, 1 to 3 switch the workbench, and ? lists the rest." },
+      { target: ".ask-fab", title: "Ask", text: "Questions about this page go here. Ask knows which chapter you are on." }
+    ];
+    var tourBtn = document.createElement("button");
+    tourBtn.type = "button";
+    tourBtn.className = "linkish tour-btn";
+    tourBtn.textContent = "Show the tour";
+    tourBtn.addEventListener("click", function () { WT.start("lesson", TOUR); });
+    document.getElementById("mode-bar").insertBefore(tourBtn, document.getElementById("keys-open"));
+    var firstTour = function () { WT.firstVisit("lesson", TOUR); };
+    var dv = document.getElementById("dv");
+    setTimeout(function () {
+      if (dv && dv.open) dv.addEventListener("close", firstTour, { once: true });
+      else firstTour();
+    }, 600);
+  }
 })();

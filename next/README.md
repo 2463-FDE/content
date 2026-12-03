@@ -10,10 +10,12 @@ This folder holds the redesigned FDE program site while it is built one pull req
 - `pages.js`: the pages search can open. A page is listed here in the same pull request that adds it.
 - `index.html`: a specimen page that shows the tokens, type, controls, search and Ask.
 - `w01d1.html`, `w01d1-data.js`: Week 1 Day 1 in the new design. Both are generated from the current lesson, `weeks/w01/d1.html`, so the text, the predict question and the check never drift from it. After changing that lesson, run `node next/tools/build-w01d1.cjs`.
+- `w01d2.html` to `w01d5.html` and their `-data.js`: Week 1, Days 2 to 5, generated the same way by `node next/tools/build-lessons.cjs` from `weeks/w01/d2.html` to `d5.html`. `tools/lesson-lib.cjs` reads each lesson and keeps only clean, known markup. Every day shares `tools/lesson.tpl.html`.
+- `viz/`: the shared visual templates (step diagram, cloud switch, first-visit tour) and `viz/registry.json`, the list of every visual building block with its template-or-one-off decision. Read `viz/README.md` before adding a visual.
 - `lesson.css`, `lesson.js`, `board/`, `window3d.js`: the lesson layout, the window figure and the 3D flow. three.js is vendored under `assets/vendor/three/0.170.0/`, so the page loads nothing from outside the site.
-- `demos.css`, `demos.js`: the lesson's temperature slider and spot-the-problem, drawn in the new design. The live model call stays on the current lesson until sign-in reaches the new site.
+- `demos.css`, `demos.js`: the lessons' practice pieces (predict, spot the problem, temperature, cost, retry, provider choice), drawn in the new design. The live model call stays on the current lesson until sign-in reaches the new site.
 - `context/w01d1.md`: what Ask knows about the day.
-- `dayvideo.js`, `tools/w01d1-video.part.html`: the day's video player. Videos are hosted outside git; the player is only built in when `tools/media.json` names their address, and until then the page shows a placeholder.
+- `dayvideo.js`, `tools/video.part.html`, `tools/transcripts/`, `media/`: the day's video player, transcript and poster. Videos are hosted outside git; a day's player is only built in when `tools/media.json` names its file, and until then the page shows a placeholder.
 
 ## Rollout order
 
@@ -31,4 +33,4 @@ Serve the repository root with any static server and open `/next/index.html`, or
 
 ## Checks
 
-`node --test tests/next-shell.test.cjs` checks that every colour token has dark values for both the system setting and the theme switch, that focus, reduced motion and print are handled, that nothing calls an outside host, that no private names appear, that every page has a language, a title, a skip link to its main area and one heading, and that the Day 1 page matches the current lesson (`node next/tools/build-w01d1.cjs --check`).
+`node --test tests/next-shell.test.cjs` checks that every colour token has dark values for both the system setting and the theme switch, that focus, reduced motion and print are handled, that nothing calls an outside host, that no private names appear, that every page has a language, a title, a skip link to its main area and one heading, and that the Day 1 page matches the current lesson (`node next/tools/build-w01d1.cjs --check`), that Days 2 to 5 match theirs (`node next/tools/build-lessons.cjs --check`) and carry only cleaned markup, and that every visual is in `viz/registry.json` with a decision.
