@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Builds the redesigned lessons after Week 1 Day 1: next/w01d2.html to next/w01d5.html, next/w02d1.html to
-   next/w02d5.html, next/w03d1.html to next/w03d5.html, and their -data.js files.
+   next/w02d5.html, next/w03d1.html to next/w03d5.html, next/w04d1.html to next/w04d5.html, next/w05d1.html to next/w05d5.html, and their -data.js files.
    Run from the repository root:  node next/tools/build-lessons.cjs          (write the files)
                                   node next/tools/build-lessons.cjs --check  (exit 1 if any is out of date)
                                   node next/tools/build-lessons.cjs w01d3    (one day only)
@@ -24,10 +24,18 @@ const PROJECT = { phase: "Foundation AI Engineering", project: "Juniper Vale Mut
 const WEEK1 = Object.assign({ weekTitle: "Production LLM Engineering on Bedrock & Claude Code" }, PROJECT);
 const WEEK2 = Object.assign({ weekTitle: "RAG & Knowledge Retrieval", rag: true }, PROJECT);
 const WEEK3 = Object.assign({ weekTitle: "Single-Agent Design & Memory" }, PROJECT, { phase: "Agentic Systems" });
+/* Week 5 keeps its diagrams, checks and decision labs in its own script, not in the pages (see weekData below). */
+const WEEK5 = Object.assign({}, PROJECT, { weekTitle: "Neo4j Knowledge Graphs & Context Engineering", phase: "Agentic Systems",
+  script: "assets/js/curriculum-week5.js", depthSteps: true });
+/* Week 5 shares one flow, the governed GraphRAG service the week builds; each day opens on its own run. */
+const GRAPH_BOARD = (start) => [{ spec: "w05-graphrag-service.js", name: "The governed GraphRAG service", start }];
 /* Week 2 shares one flow, the RAG pipeline the Week 2 videos play; each day opens on its own run. */
 const RAG_BOARD = (start) => [{ spec: "w02-rag-pipeline.js", name: "The RAG pipeline", start }];
 /* Week 3 shares one flow too: the Loss Desk's single agent, built up over the week; each day opens on its own run. */
 const AGENT_BOARD = (start) => [{ spec: "w03-single-agent.js", name: "The single agent", start }];
+const WEEK4 = Object.assign({ weekTitle: "Multi-Agent Systems & Architecture Defense" }, PROJECT, { phase: "Agentic Systems" });
+/* Week 4 shares one flow, the claims triage flow split into agents; each day opens on its own run. */
+const TEAM_BOARD = (start) => [{ spec: "w04-multi-agent-triage.js", name: "The multi-agent triage flow", start }];
 /* One entry per day. boards: the flow specs for the Flow tab (start: the run a shared flow opens on).
    next: where the page's "Next day" card goes. video: the title the day's video carries.
    rag: the day uses the Week 2 retrieval demos (next/viz/rag.js).
@@ -81,13 +89,58 @@ const DAYS = {
   w03d5: Object.assign({ week: 3, day: 5, weekday: "Friday", short: "Building a production single agent",
     video: "Building a Production Single Agent", boards: AGENT_BOARD("prod"),
     next: { label: "Week 4, Day 1: Multi-agent orchestration patterns", href: "w04d1.html", note: "Week 4, Monday. In the new design." } }, WEEK3),
+  w04d1: Object.assign({ week: 4, day: 1, weekday: "Monday", short: "Multi-agent orchestration patterns",
+    video: "Multi-Agent Orchestration Patterns", boards: TEAM_BOARD("handoff"),
+    next: { label: "Day 2: LangGraph state & persistence", href: "w04d2.html", note: "Week 4, Tuesday. In the new design." } }, WEEK4),
+  w04d2: Object.assign({ week: 4, day: 2, weekday: "Tuesday", short: "LangGraph state & persistence",
+    video: "LangGraph State & Persistence", boards: TEAM_BOARD("resume"),
+    next: { label: "Day 3: Multi-agent framework landscape", href: "w04d3.html", note: "Week 4, Wednesday. In the new design." } }, WEEK4),
+  w04d3: Object.assign({ week: 4, day: 3, weekday: "Wednesday", short: "Multi-agent framework landscape",
+    video: "Multi-Agent Framework Landscape", boards: TEAM_BOARD("port"),
+    next: { label: "Day 4: Operating multi-agent systems", href: "w04d4.html", note: "Week 4, Thursday. In the new design." } }, WEEK4),
+  w04d4: Object.assign({ week: 4, day: 4, weekday: "Thursday", short: "Operating multi-agent systems",
+    video: "Operating Multi-Agent Systems", boards: TEAM_BOARD("fanout"),
+    next: { label: "Day 5: Multi-agent architecture defense", href: "w04d5.html", note: "Week 4, Friday. In the new design." } }, WEEK4),
+  w04d5: Object.assign({ week: 4, day: 5, weekday: "Friday", short: "Multi-agent architecture defense",
+    video: "Multi-Agent Architecture Defense", boards: TEAM_BOARD("defend"),
+    next: { label: "Week 5, Day 1: Property-graph domain model", href: "w05d1.html", note: "Week 5, Monday. In the new design." } }, WEEK4),
+  w05d1: Object.assign({ week: 5, day: 1, weekday: "Monday", short: "Property-graph domain model",
+    video: "Model the Client Domain as a Property Graph", boards: GRAPH_BOARD("model"),
+    next: { label: "Day 2: Governed graph schema", href: "w05d2.html", note: "Week 5, Tuesday. In the new design." } }, WEEK5),
+  w05d2: Object.assign({ week: 5, day: 2, weekday: "Tuesday", short: "Governed graph schema",
+    video: "Design a Governed Graph Schema and Import", boards: GRAPH_BOARD("import"),
+    next: { label: "Day 3: GraphRAG construction", href: "w05d3.html", note: "Week 5, Wednesday. In the new design." } }, WEEK5),
+  w05d3: Object.assign({ week: 5, day: 3, weekday: "Wednesday", short: "GraphRAG construction",
+    video: "Construct a Knowledge Graph and Choose a Retriever", boards: GRAPH_BOARD("extract"),
+    next: { label: "Day 4: Production context engineering", href: "w05d4.html", note: "Week 5, Thursday. In the new design." } }, WEEK5),
+  w05d4: Object.assign({ week: 5, day: 4, weekday: "Thursday", short: "Production context engineering",
+    video: "Engineer Production Context with Graph and Vector Retrieval", boards: GRAPH_BOARD("context"),
+    next: { label: "Day 5: GraphRAG model review", href: "w05d5.html", note: "Week 5, Friday. In the new design." } }, WEEK5),
+  w05d5: Object.assign({ week: 5, day: 5, weekday: "Friday", short: "GraphRAG model review",
+    video: "Review the Graph Model and Defend the GraphRAG Service", boards: GRAPH_BOARD("review"),
+    next: { label: "Week 6, Day 1: Kafka foundations and event-driven judgement", href: "index.html#week-6", note: "Week 6, Monday. Opens soon on the curriculum page." } }, WEEK5),
 };
 /* The day's concept ids (the source lesson's fde-concepts meta): the end-of-day summary is graded against them. */
 const conceptsOf = (html) => ((html.match(/<meta\s+name="fde-concepts"\s+content="([^"]*)"/) || [])[1] || "").split(",").map((s) => s.trim()).filter((s) => /^[a-z0-9-]+$/.test(s)).join(",");
 const srcOf = (D) => D.week === 1 ? "weeks/w01/d" + D.day + ".html" : "weeks/w0" + D.week + "/w0" + D.week + "d" + D.day + ".html";
 
-const LINKS = { hub: "index.html", hubWeek1: "index.html#week-1", resources: "index.html#resources",
-  client: "client-delivery.html", news: "../market-brief.html" };
+/* a week whose diagrams, checks and labs live in its own script (D.script), read as data in a sandbox */
+const weekScripts = {};
+function weekData(D, id) {
+  if (!D.script) return { depthSteps: !!D.depthSteps, optionalDepth: D.week >= 3 };
+  if (!weekScripts[D.script]) {
+    const ctx = { module: { exports: {} } };
+    vm.createContext(ctx);
+    vm.runInContext(read(D.script), ctx, { timeout: 1000 });
+    weekScripts[D.script] = JSON.parse(JSON.stringify(ctx.module.exports.lessons || {}));
+  }
+  const L = weekScripts[D.script][id];
+  if (!L) throw new Error(D.script + ": no entry for " + id);
+  return { depthSteps: !!D.depthSteps, optionalDepth: D.week >= 3, lab: L.lab, diagrams: L.diagram ? [L.diagram] : [],
+    quiz: { id: id + "-check", title: "Check your understanding", questions: L.checks || [] } };
+}
+
+const LINKS = { hub: "index.html", resources: "index.html#resources", client: "client-delivery.html", news: "news.html" };
 const MATCH_TEXT = { item: "answer", items: "answers", target: "situation" };
 
 /* the week's client ask, as Day 1 shows it, from next/client-delivery-data.js; the link opens that week's packet */
@@ -160,8 +213,7 @@ function build(id) {
   const D = DAYS[id];
   const src = srcOf(D);
   const dayN = (D.week - 1) * 5 + D.day;
-  const current = "../" + src;
-  const R = lib.readLesson(read(src), src, current, { optionalDepth: D.week >= 3 });
+  const R = lib.readLesson(read(src), src, null, weekData(D, id));
   if (!R.title || !R.seq.length || !R.quiz) throw new Error(src + ": could not read the lesson");
   // sanitize the diagram data: plain strings and numbers only, as the step diagram draws text, never markup
   const diagrams = JSON.parse(JSON.stringify(R.diagrams, (k, v) => typeof v === "string" ? v.replace(/<[^>]+>/g, "") : v));
@@ -175,13 +227,14 @@ function build(id) {
 
   const steps = R.seq.filter((s) => s.kind === "step");
   const briefs = R.seq.filter((s) => s.kind === "brief");
-  const launch = briefs[0] || { h: "Start here", html: "<p>Watch today&rsquo;s video first, then read the Core 30 path step by step.</p>", none: true };
 
   // the video, when media.json names where this day's file is hosted
   let media = {};
   try { media = JSON.parse(read("next/tools/media.json")); } catch (e) { /* no media yet */ }
   const key = media.lessons && media.lessons[id];
   const BASE = media.base && key ? media.base.replace(/\/?$/, "/") : "";
+  const launch = briefs[0] || { h: "Start here", none: true, html: BASE ? "<p>Watch today&rsquo;s video first, then read the Core 30 path step by step.</p>"
+    : "<p>Read the Core 30 path step by step, then walk the flow and take the check.</p>" };
   const POSTER = "media/" + id + "-lesson-poster.jpg";
   const hasPoster = fs.existsSync(path.join(ROOT, "next", POSTER));
   const introFigure = BASE
@@ -208,17 +261,13 @@ function build(id) {
   const seen = {};
   const uid = (base) => { let u = base, k = 2; while (seen[u]) u = base + "-" + k++; seen[u] = 1; return u; };
   const slug = (h) => h.replace(/<[^>]+>/g, "").toLowerCase().replace(/&[a-z]+;/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").split("-").slice(0, 4).join("-") || "step";
+  let partBrief = "", partWords = 0;
   for (const s of R.seq) {
     if (s.kind === "brief") {
       if (briefN++ === 0) continue; // the first brief is the start step's launch sequence
-      const next = steps[steps.findIndex((x) => R.seq.indexOf(x) > R.seq.indexOf(s))];
-      const bid = uid("part-" + briefN);
-      pathN++;
-      parent = bid;
-      html += '<section class="step core part" id="' + bid + '" data-zone="window" data-fig="' + (next ? next.part + "." + next.step : "0.0") + '" data-core="' + pathN + '" data-path aria-labelledby="' + bid + '-h">' +
-        '<p class="step-kicker"><i aria-hidden="true"></i>Part ' + briefN + ' brief, <span class="num">about ' + minutes(words(s.html)) + " min</span></p>" +
-        '<h2 id="' + bid + '-h" class="step-h">' + s.h + '</h2><div class="prose">' + s.html + "</div></section>";
-      items.push({ href: "#" + bid, t: "Part " + briefN + ": " + s.h.replace(/<[^>]+>/g, ""), m: minutes(words(s.html)) + " min" });
+      // a later part's brief opens the next required step, under that step's heading: a part is a heading, not a step
+      partBrief += '<div class="part-brief"><p class="part-k">Part ' + briefN + '</p><h3 class="part-h">' + s.h + '</h3><div class="prose">' + s.html + "</div></div>";
+      partWords += words(s.html);
       continue;
     }
     if (s.kind === "bridge") {
@@ -226,12 +275,12 @@ function build(id) {
       const prev = steps.filter((x) => R.seq.indexOf(x) < R.seq.indexOf(s)).pop();
       const cut = D.bridges && D.bridges[s.id];
       const body = cut ? s.html.split("</p>").slice(0, cut.keep).join("</p>") + "</p>" +
-        '<p class="slot-note">' + lib.escText(cut.note) + ' stays on <a href="' + current + '">the current lesson</a> for now.</p>' : s.html;
+        '<p class="slot-note">' + lib.escText(cut.note) + " is coming to this page.</p>" : s.html;
       const bid = uid(slug(s.h));
       const mins = minutes(words(body));
       pathN++;
       parent = bid;
-      html += '<section class="step core part" id="' + bid + '" data-zone="window" data-fig="' + (prev ? prev.part + "." + prev.step : "0.0") + '" data-core="' + pathN + '" data-path aria-labelledby="' + bid + '-h">' +
+      html += '<section class="step core bridge" id="' + bid + '" data-zone="window" data-fig="' + (prev ? prev.part + "." + prev.step : "0.0") + '" data-core="' + pathN + '" data-path aria-labelledby="' + bid + '-h">' +
         '<p class="step-kicker"><i aria-hidden="true"></i>' + lib.escText(s.tag || "Brief") + ', <span class="num">about ' + mins + " min</span></p>" +
         '<h2 id="' + bid + '-h" class="step-h">' + s.h + '</h2><div class="prose">' + body + "</div></section>";
       items.push({ href: "#" + bid, t: s.h.replace(/<[^>]+>/g, ""), m: mins + " min" });
@@ -243,16 +292,17 @@ function build(id) {
     if (!s.optional) {
       coreN++; pathN++;
       parent = sid;
+      const total = mins + (partWords ? minutes(partWords) : 0);
       html += '<section class="step core" id="' + sid + '" data-zone="window" data-fig="' + fig + '" data-core="' + pathN + '" data-path aria-labelledby="' + sid + '-h">' +
-        '<p class="step-kicker"><i aria-hidden="true"></i>Core 30, chapter ' + coreN + " of " + coreSteps.length + ', <span class="num">about ' + mins + " min</span></p>" +
-        '<h2 id="' + sid + '-h" class="step-h">' + s.h + '</h2><div class="prose">' + s.html + "</div></section>";
-      items.push({ href: "#" + sid, t: s.h.replace(/<[^>]+>/g, ""), m: mins + " min" });
+        '<p class="step-kicker"><i aria-hidden="true"></i>Core 30, chapter ' + coreN + " of " + coreSteps.length + ', <span class="num">about ' + total + " min</span></p>" +
+        '<h2 id="' + sid + '-h" class="step-h">' + s.h + "</h2>" + partBrief + '<div class="prose">' + s.html + "</div></section>";
+      items.push({ href: "#" + sid, t: s.h.replace(/<[^>]+>/g, ""), m: total + " min" });
+      partBrief = ""; partWords = 0;
     } else {
-      html += '<section class="step deep" id="' + sid + '" data-zone="window" data-fig="' + fig + '" data-parent="' + parent + '" aria-labelledby="' + sid + '-h">' +
-        '<p class="step-kicker deep-kicker">' + (s.extra ? "Reference. Optional, outside Core 30" : "Go deeper. Optional, outside Core 30") + ', <span class="num">about ' + mins + " min</span></p>" +
-        '<h2 id="' + sid + '-h" class="step-h">' + s.h + '</h2><div class="prose">' + s.html + "</div></section>";
+      html = lib.addDeepDive(html, { id: sid, fig: fig, title: s.h, mins: mins, body: s.html, kind: s.extra ? "Reference" : "Go deeper" });
     }
   }
+  if (partBrief) throw new Error(id + ": a part brief has no required step after it");
   items.forEach((it, n) => { it.n = n; });
 
   // the flow board: one step, with a picker when the day has two flows
@@ -280,15 +330,14 @@ function build(id) {
     '<div><h3 class="sub-h">Today’s deliverable</h3><p>Commit this to your project repo.</p><ul class="deliv">' + R.deliverable.map((d) => "<li>" + d + "</li>").join("") + "</ul></div></div>" +
     R.closures.map((c) => '<h3 class="sub-h">' + c.h + '</h3><div class="prose">' + c.html + "</div>").join("") +
     (deep ? '<h3 class="sub-h">Deep dives, optional</h3>' + deep : "") +
-    '<p class="slot-note">The sources and further reading for today are listed at the end of <a href="' + current + '">the current lesson</a>.</p>' +
+    (R.sources.length ? '<h3 class="sub-h">Sources and further reading</h3><ul class="sources">' + R.sources.map((x) => "<li>" + x + "</li>").join("") + "</ul>" : "") +
     '<div class="finish js-only"><h3 class="sub-h">Finish Day ' + D.day + '</h3><ul class="status-list" id="finish-list"></ul><div class="row" id="finish-row"></div></div>' +
     '<a class="next" href="' + D.next.href + '"><span class="next-label">Next</span><b>' + lib.escText(D.next.label.replace(/^(.*Day \d+):\s*/, "$1, ")) + "</b><span>" + lib.escText(D.next.note) + "</span></a></section>";
   items.push({ href: "#finish", t: "Check, goals and deliverable", m: "Wrap up", n: boardN + 1 });
 
   const stepper = "<ol>" + items.map((it) =>
     '<li><a class="step-a" href="' + it.href + '" data-step="' + it.n + '"><span class="step-dot" aria-hidden="true">' + (it.n + 1) + "</span>" +
-    '<span class="step-t">' + lib.escText(it.t) + '</span><span class="step-m num">' + lib.escText(it.m) + '</span><span class="sr-only"></span></a></li>').join("") + "</ol>" +
-    '<p class="stepper-cap"><span>Core 30 path, about ' + REQ_MIN + ' min</span><span id="step-pos" class="num"></span></p>';
+    '<span class="step-t">' + lib.escText(it.t) + '</span><span class="step-m num">' + lib.escText(it.m) + '</span><span class="sr-only"></span></a></li>').join("") + "</ol>";
 
   const LESSON = {
     id, week: D.week, day: D.day, dayOf: "Day " + dayN + " of 50", dayTitle: D.short, weekTitle: D.weekTitle,
@@ -318,7 +367,7 @@ function build(id) {
     .replace("@FOOTER_DAY@", "Week " + D.week + " Day " + D.day)
     .replace("@EXTRA_CSS@", '<link rel="stylesheet" href="viz/stepdiagram.css">\n<link rel="stylesheet" href="viz/cloudpath.css">' + (D.rag ? '\n<link rel="stylesheet" href="viz/rag.css">' : ""))
     .replace("@EXTRA_JS@", '<script src="viz/stepdiagram.js"></script>\n<script src="viz/cloudpath.js"></script>' + (D.rag ? '\n<script src="viz/rag.js"></script>' : ""))
-    .split("@HUB@#week-1").join(LINKS.hubWeek1)
+    .split("@HUB@#week-1").join(LINKS.hub + "#week-" + D.week)
     .split("@HUB@").join(LINKS.hub)
     .split("@RESOURCES@").join(LINKS.resources)
     .split("@CLIENT@").join(LINKS.client)
