@@ -93,3 +93,4 @@
   .ask-panel, .ask-fab:active, .ask-open .ask-fab { transform: none; }
 }
 @media print { .ask-fab, .ask-panel, .ask-spacer { display: none; } }
+.ask-sys { color: var(--text-muted); font-size: var(--t-label); }
