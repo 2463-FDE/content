@@ -103,7 +103,7 @@
   var WPM = Math.max(120, L.core.words / (L.core.readMin || 9));
   steps.forEach(function (s, n) {
     if (!s.classList.contains("core") && !isDeep(s)) return;
-    var prose = s.querySelector(".prose");
+    var prose = s.querySelector(":scope > .prose");      // the chapter's own text, not a part brief above it
     if (!prose || prose.children.length < 3 || wordsIn(prose) < 250) return;
     var rest = wordsIn(prose) - wordsIn(prose.children[0]);
     prose.id = prose.id || s.id + "-text";
@@ -466,7 +466,8 @@
     var done = L.deliverable.filter(function (_, i) { return ticks[i]; }).length;
     var cs = checkStats();
     var keep = notesPanel.scrollTop;
-    var chN = document.querySelectorAll("#stepper .step-a").length, reachedN = Math.min(chN, (st.reached || []).length);
+    // the same count as the Finish list: Core 30 chapters, not the flow or the finish step
+    var chN = cores.length, reachedN = (st.reached || []).filter(function (k) { return k < cores.length; }).length;
     notesPanel.innerHTML = "<h2>Notes</h2>" +
       '<p class="panel-sub">Your day so far. Everything stays in this browser.</p>' +
       '<div class="rings">' + ring(reachedN, chN, "Chapters", "reached") + ring(done, n, "Deliverable", "ticked") + ring(cs.done, cs.total, "Checks", "seen") + "</div>" +
@@ -657,7 +658,6 @@
     if (coreN > -1) setLs(function (st) { st.reached = st.reached || []; if (st.reached.indexOf(coreN) === -1) st.reached.push(coreN); });
     setLs(function (st) { st.step = s.id; });
     var reached = ls().reached || [];
-    var stepCount = stepper.querySelectorAll(".step-a").length;
     stepper.querySelectorAll(".step-a").forEach(function (a) {
       var n = +a.getAttribute("data-step"), done = reached.indexOf(n) > -1;
       a.toggleAttribute("data-reached", done);
@@ -670,7 +670,6 @@
       var li = cur.parentNode, left = li.offsetLeft - row.offsetLeft;
       if (left < row.scrollLeft || left + li.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollLeft = Math.max(0, left - 8);
     }
-    document.getElementById("step-pos").textContent = coreN > -1 ? "Step " + (coreN + 1) + " of " + stepCount : "Before step 1";
     syncCount();
     renderFinish();
   }

@@ -206,18 +206,18 @@ test("Week 4 uses the shared templates and the week's one flow, and keeps only t
   }
   // Days 1 and 2 keep their optional depth outside Core 30
   for (const id of ["w04d1", "w04d2"]) assert.match(read(id + ".html"), /class="step deep"/, id);
-  assert.match(read("w04d2.html"), /crash-and-resume simulator stays on/, "the Day 2 simulator points to the current lesson");
+  assert.match(read("w04d2.html"), /crash-and-resume simulator is coming to this page/, "the Day 2 simulator leaves a placeholder note");
   assert.match(read("w04d5.html"), /class="next" href="w05d1\.html"/, "Week 4 Day 5 leads to Week 5 Day 1");
 });
 
-test("Week 3 uses the shared templates and the week's one flow, and leaves its practice widgets on the current lesson", () => {
+test("Week 3 uses the shared templates and the week's one flow, and leaves placeholder notes for its practice widgets", () => {
   for (const [d, start] of [[1, "loop"], [2, "tools"], [3, "framework"], [4, "memory"], [5, "prod"]]) {
     const id = "w03d" + d, s = read(id + ".html");
     for (const f of ["stepdiagram", "walkthrough"]) assert.match(s, new RegExp('src="viz/' + f + '\\.js"'), id + " loads viz/" + f);
     assert.doesNotMatch(s, /interactive(-agents)?\.js|class="ix-(agent|mcp|transport|consent|handoff|frameworks|compress|paging)"/, id + ": the Week 3 widgets stay on the current lesson");
     const steps = s.slice(s.indexOf('<div class="steps"'), s.indexOf("</main>"));
     assert.doesNotMatch(steps, /\son[a-z]+=|\sstyle=|<script|<iframe|javascript:|<noscript/i, id + ": lesson content is cleaned");
-    assert.match(steps, new RegExp('stays on <a href="\\.\\./weeks/w03/' + id + '\\.html">the current lesson</a>'), id + " points to the current lesson for what stays there");
+    assert.match(steps, /<p class="slot-note">[^<]* is coming to this page\.<\/p>/, id + " leaves a placeholder note for what isn't drawn yet");
     const data = read(id + "-data.js");
     assert.match(data, /"spec":"\.\/board\/specs\/w03-single-agent\.js"/, id);
     assert.match(data, new RegExp('"start":"' + start + '"'), id + " opens the flow on its own run");
@@ -306,7 +306,12 @@ test("a walkthrough counts as seen once it shows, and the lesson tour runs once 
 
 test("lessons carry one position marker: the step row, with no clashing counters and no wide empty gutters", () => {
   const lcss = read("lesson.css");
-  assert.match(lcss, /\.lede-where, \.stepper-cap, \.step-kicker \{ display: none; \}/);
+  assert.match(lcss, /\.lede-where, \.step-kicker \{ display: none; \}/);
+  for (const f of fs.readdirSync(dir).filter((x) => /^w\d\dd\d\.html$/.test(x))) {
+    const s = read(f);
+    assert.doesNotMatch(s, /stepper-cap|id="step-pos"/, f + ": the row's caption and its step count are gone");
+    assert.doesNotMatch(s, /class="step core part"/, f + ": a part brief is a heading inside the next chapter, not a step of its own");
+  }
   assert.match(lcss, /#step-count \{ position: absolute;[^}]*clip-path: inset\(50%\)/, "the count stays for screen readers");
   assert.match(lcss, /@media \(min-width: 1024px\) \{ \.read \{ max-width: none; margin-inline: 0; \} \}/);
   assert.doesNotMatch(lcss, /\.read \{ max-width: 54rem; margin-inline: auto; \}/);
@@ -402,4 +407,22 @@ test("a week-long flow opens on the day's own run: the saved run is read before 
   assert.match(js, /else if \(BOARDS\[boardIdx\]\.start\) board\.useVariant\(BOARDS\[boardIdx\]\.start\)/);
   assert.match(js, /st\.board = \{ s: info\.scenario, v: info\.variant, p: 1 \}/, "a run is saved with the marker");
   assert.match(js, /if \(saved && \(!saved\.p \|\|/, "a run saved before the marker is ignored");
+});
+
+test("lessons link only inside next/: placeholders say what is coming, and sources open outside links in a new tab", () => {
+  const files = fs.readdirSync(dir).filter((x) => /^w\d\dd\d\.html$/.test(x));
+  assert.ok(files.length >= 25);
+  for (const f of files) {
+    const s = read(f);
+    for (const m of s.matchAll(/<a\b[^>]*\bhref="([^"]*)"[^>]*>/g)) {
+      const href = m[1];
+      if (/^https:\/\//.test(href)) assert.match(m[0], /target="_blank" rel="noopener"/, f + ": " + href + " opens in a new tab");
+      else assert.ok(!href.startsWith("../") && !/^[a-z]+:/i.test(href) && !href.startsWith("/"), f + ": links an old or outside page: " + href);
+    }
+    assert.doesNotMatch(s, /the current lesson<\/a>|stays on <a/, f + ": no pointer back to the current site");
+    assert.match(s, /<h3 class="sub-h">Sources and further reading<\/h3><ul class="sources"><li>/, f + " lists its sources on the page");
+    assert.match(s, /<a class="next" href="(w\d\dd\d\.html|index\.html#week-\d+)"/, f + ": the next day is a next/ page");
+  }
+  assert.match(read("w01d2.html"), /<div class="part-brief"><p class="part-k">Part 2<\/p><h3 class="part-h">/, "Day 2's part brief opens its next chapter");
+  assert.match(read("w03d1.html"), /<p class="lede-where"><a href="index\.html#week-3">/, "the day line points at its own week");
 });
