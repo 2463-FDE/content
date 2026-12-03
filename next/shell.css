@@ -425,12 +425,21 @@ kbd {
 
 
 
-/* ---------- Top bar on small phones: the mark stands in for the name ---------- */
+/* ---------- Top bar on narrow screens: the links take their own row ---------- */
 .topbar-in .search-btn { margin-left: 4px; }
+/* Below 760px the links don't fit beside the name, search and theme, so they take a second row of their own.
+   --header-h follows, so the sticky bars and scroll offsets under the top bar move down with it. */
+@media (max-width: 759px) {
+  :root { --header-h: 96px; }
+  .topbar-in { flex-wrap: wrap; row-gap: 0; }
+  .topbar-in > .brand { min-height: 52px; margin-right: auto; }
+  .topbar-in .search-btn { margin-left: 0; }
+  .topnav { order: 3; flex: 1 0 100%; margin: 0 0 0 -10px; overflow-x: auto; scrollbar-width: none; }
+  .topnav::-webkit-scrollbar { display: none; }
+}
 @media (max-width: 479px) {
-  .brand-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .topnav { gap: 0; }
-  .topnav a { padding: 0 7px; }
+  .topnav { gap: 0; margin-left: -8px; }
+  .topnav a { padding: 0 8px; }
 }
 
 /* ---------- Page opener: a large chapter-style headline (from direction B) ---------- */
@@ -454,12 +463,6 @@ kbd {
   .skip { transition: opacity var(--dur-ui) linear; }
 }
 
-/* Four top-bar links don't fit beside search and theme on a phone: drop News there (Resources and search list it),
-   and on the News page itself drop Resources instead. */
-@media (max-width: 479px) {
-  .topnav a[data-nav="news"]:not([aria-current]) { display: none; }
-  body[data-page="news"] .topnav a[data-nav="resources"] { display: none; }
-}
 
 /* Print: the reading only. */
 @media print {
