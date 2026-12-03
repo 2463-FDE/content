@@ -132,6 +132,10 @@ test("Days 2 to 5 use the shared templates and carry only clean markup", () => {
     const steps = s.slice(s.indexOf('<div class="steps"'), s.indexOf("</main>"));
     assert.doesNotMatch(steps, /\son[a-z]+=|\sstyle=|<script|<iframe|javascript:/i, id + ": lesson content is cleaned");
     assert.match(read(id + "-data.js"), /"viz":"diagram"/, id);
+    for (const m of read(id + "-data.js").matchAll(/"spec":"([^"]+)"/g)) {
+      assert.match(m[1], /^\.\/board\/specs\/[a-z0-9-]+\.js$/, id + ": the flow loads from next/board/specs/");
+      assert.ok(fs.existsSync(path.join(dir, m[1])), id + ": " + m[1] + " exists");
+    }
   }
 });
 

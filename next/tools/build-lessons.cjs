@@ -195,7 +195,7 @@ function build(id) {
   items.forEach((it, n) => { it.n = n; });
 
   // the flow board: one step, with a picker when the day has two flows
-  const specs = D.boards.map((b) => Object.assign({ spec: "./board/specs/" + b.spec }, b, { data: loadSpec(b.spec) }));
+  const specs = D.boards.map((b) => Object.assign({}, b, { spec: "./board/specs/" + b.spec, data: loadSpec(b.spec) }));
   const legend = '<div class="nojs-only board-legend"><h3 class="sub-h">What is in the flow</h3>' + specs.map((b) =>
     (specs.length > 1 ? "<h4>" + lib.escText(b.name) + "</h4>" : "") + '<dl class="legend">' + b.data.nodes.map((nd) =>
       "<div><dt>" + lib.escText(nd.name) + "</dt><dd>" + lib.escText(nd.does || "") + "</dd>" + (nd.fails ? '<dd class="legend-fails">' + lib.escText(nd.fails) + "</dd>" : "") + "</div>").join("") + "</dl>").join("") +
