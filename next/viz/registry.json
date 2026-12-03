@@ -187,9 +187,9 @@
       "decision": "template",
       "files": ["next/practice.css", "next/practice.js"],
       "shows": "A practice page: a stepper of pre-rendered sections with numbered pips, Previous and Next and arrow keys, copy buttons, notes kept in this browser, and per-page parts (insights runs, interview, survey).",
-      "inputs": "Static HTML per page with body[data-page] and inline window.PR data. No network calls.",
-      "used_in": ["fde-insights", "persona-communications", "ai-interview"],
-      "could_apply": ["coding-prep", "survey"]
+      "inputs": "Static HTML per page with body[data-page] and inline window.PR data; Coding prep writes its modules into the page. No network calls.",
+      "used_in": ["fde-insights", "persona-communications", "ai-interview", "coding-prep"],
+      "could_apply": ["survey"]
     },
     {
       "id": "news-brief",
