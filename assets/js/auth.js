@@ -228,7 +228,10 @@
         .then(() => window.FDEPrivacyNotice.check())
         .catch(() => { /* the notice never blocks learning */ });
     }
-    else overlay();
+    // Only someone with no saved identity is asked to sign in. (Trainers and owners
+    // have an identity too; tying this to the learner check above sent them back to
+    // the sign-in card on every page load.)
+    if (!idt) overlay();
     initAiAndBell(idt);
   });
 })();
