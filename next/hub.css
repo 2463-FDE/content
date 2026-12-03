@@ -73,8 +73,8 @@
 }
 .ph-lbl {
   display: flex; align-items: center; gap: 8px; padding-inline: 2px;
-  font-size: 12px; line-height: 1.25; color: var(--text-muted);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; /* one line, so every label sits level */
+  font-size: 12px; line-height: 1.25; color: var(--text-muted); text-wrap: balance;
+  /* as the approved draft: a one-week phase's long name wraps instead of being cut; the group's flex-end keeps every tab level */
 }
 .ph-lbl .pm { flex: none; }
 .ph-lbl .pm { width: 8px; height: 8px; }

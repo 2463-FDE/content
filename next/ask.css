@@ -94,3 +94,6 @@
 }
 @media print { .ask-fab, .ask-panel, .ask-spacer { display: none; } }
 .ask-sys { color: var(--text-muted); font-size: var(--t-label); }
+/* The floating buttons (Ask, and a lesson's Today's video) sit over the page: room at the end of the page,
+   so its last lines and controls can scroll clear of them. */
+body:has(.ask-fab), body:has(.dv-fab) { padding-bottom: calc(80px + var(--ask-safe-bottom, env(safe-area-inset-bottom, 0px))); }

@@ -9,7 +9,9 @@
    - Step mode: showing a step follows it at once. One-page mode: an IntersectionObserver watches the steps
      against a reading line a third of the way down the viewport; a new step must hold that line for 150 ms.
    - Following sets the figure (data-fig) and, unless the reader pinned a tab, switches to the step's tab.
-     Go deeper steps keep the current tab. Automatic switches cross-fade, announce politely, never move focus.
+     Automatic switches cross-fade, announce politely, never move focus.
+   - Go deeper blocks open in place under their chapter (details.deep-dive, written by the builder); opening one
+     moves the figure to its point, closing it moves the figure back to the chapter's.
    - Clicking a tab (or pressing 1 to 3) pins it; "Follow reading" (or f) turns following back on.
 
    How the board pairs with the text (the board step)
@@ -37,7 +39,6 @@
   var sheetMq = window.matchMedia("(max-width: 1023px)");
   var live = document.getElementById("live");
   function say(msg) { live.textContent = ""; setTimeout(function () { live.textContent = msg; }, 30); }
-  function wordsIn(el) { return (el.textContent || "").split(/\s+/).filter(Boolean).length; }
 
   /* ---------- per-viewer lesson state ---------- */
   function ls() { var s = F.readStore(); return (s.lesson && s.lesson[DAY]) || {}; }
@@ -53,34 +54,17 @@
   var byId = {};
   steps.forEach(function (s) { byId[s.id] = s; s.querySelector(".step-h").setAttribute("tabindex", "-1"); });
   function titleOf(s) { return s.querySelector(".step-h").textContent; }
-  function isDeep(s) { return s.classList.contains("deep"); }
-  function deepsOf(p) { return steps.filter(function (s) { return s.getAttribute("data-parent") === p.id; }); }
-  function nextOf(s) {
-    if (!isDeep(s)) return pathSteps[pathSteps.indexOf(s) + 1] || null;
-    var sib = deepsOf(byId[s.getAttribute("data-parent")]);
-    return sib[sib.indexOf(s) + 1] || pathSteps[pathSteps.indexOf(byId[s.getAttribute("data-parent")]) + 1] || null;
-  }
-  function prevOf(s) {
-    if (!isDeep(s)) return pathSteps[pathSteps.indexOf(s) - 1] || null;
-    var parent = byId[s.getAttribute("data-parent")], sib = deepsOf(parent);
-    return sib[sib.indexOf(s) - 1] || parent;
-  }
-  function minutesOf(s) { var m = /about (\d+) min/.exec(s.querySelector(".step-kicker") ? s.querySelector(".step-kicker").textContent : ""); return m ? m[1] : ""; }
+  function nextOf(s) { return pathSteps[pathSteps.indexOf(s) + 1] || null; }
+  function prevOf(s) { return pathSteps[pathSteps.indexOf(s) - 1] || null; }
 
-  // Previous / Next and the optional branches, written into each step.
+  // Previous / Next, written into each step. Go deeper blocks are already in the chapter, above this row.
   steps.forEach(function (s) {
     var prev = prevOf(s), next = nextOf(s), h = "";
-    var deeps = isDeep(s) ? [] : deepsOf(s);
-    if (deeps.length) {
-      h += '<div class="deeper"><h3 class="deeper-h">Go deeper, optional</h3><ul class="deeper-list">' + deeps.map(function (d) {
-        return '<li><a href="#' + d.id + '"><span>' + esc(titleOf(d)) + "</span><span>about " + minutesOf(d) + " min</span></a></li>";
-      }).join("") + "</ul></div>";
-    }
     h += '<div class="nav-row">';
     if (prev) h += '<a class="btn btn-quiet" href="#' + prev.id + '" data-go="prev">' + F.icons.chev.replace("<svg", '<svg style="transform:scaleX(-1)"') + "<span>Previous</span></a>";
     if (next) {
-      var label = (isDeep(s) && !isDeep(next) ? "Back to the path: " : "Next: ") + titleOf(next);
-      h += '<a class="btn ' + (isDeep(s) && isDeep(next) ? "btn-outline nav-next" : "btn-primary") + '" href="#' + next.id + '" data-go="next" aria-keyshortcuts="ArrowRight"><span>' + esc(label) + "</span>" + F.icons.chev + "</a>";
+      var label = "Next: " + titleOf(next);
+      h += '<a class="btn btn-primary" href="#' + next.id + '" data-go="next" aria-keyshortcuts="ArrowRight"><span>' + esc(label) + "</span>" + F.icons.chev + "</a>";
     }
     h += "</div>";
     var nav = document.createElement("nav");
@@ -99,35 +83,17 @@
       F.WEEKDAYS_LONG[askedDay.d - 1] + (dayT ? ": " + esc(dayT) : "") + ". That day is not in the new design yet, so " + esc(L.where || "this lesson") + " follows.</p>";
   }
 
-  /* ---------- long chapters open on their first paragraph ---------- */
-  var WPM = Math.max(120, L.core.words / (L.core.readMin || 9));
-  steps.forEach(function (s, n) {
-    if (!s.classList.contains("core") && !isDeep(s)) return;
-    var prose = s.querySelector(".prose");
-    if (!prose || prose.children.length < 3 || wordsIn(prose) < 250) return;
-    var rest = wordsIn(prose) - wordsIn(prose.children[0]);
-    prose.id = prose.id || s.id + "-text";
-    prose.setAttribute("data-collapsed", "");
-    var b = document.createElement("button");
-    b.type = "button"; b.className = "more-btn";
-    b.setAttribute("aria-expanded", "false"); b.setAttribute("aria-controls", prose.id);
-    b.innerHTML = "Read the rest of the chapter, about " + Math.max(1, Math.round(rest / WPM)) + " min" + F.icons.chev;
-    prose.after(b);
-  });
-  function expandProse(prose) {
-    if (!prose || !prose.hasAttribute("data-collapsed")) return;
-    prose.removeAttribute("data-collapsed");
-    var b = prose.nextElementSibling;
-    if (b && b.classList.contains("more-btn")) b.remove();
-  }
-  stepsEl.addEventListener("click", function (e) {
-    var b = e.target.closest(".more-btn");
-    if (!b) return;
-    var prose = document.getElementById(b.getAttribute("aria-controls"));
-    var second = prose.children[1];
-    expandProse(prose);
-    if (second) { second.setAttribute("tabindex", "-1"); second.focus({ preventScroll: true }); }
-  });
+  /* ---------- required chapters show in full; Go deeper blocks open in place ---------- */
+  // Opening a deep dive moves the figure to its point; closing it moves the figure back to the chapter's.
+  stepsEl.addEventListener("toggle", function (e) {
+    var dd = e.target;
+    if (!dd.classList || !dd.classList.contains("deep-dive")) return;
+    var sec = dd.closest(".step");
+    if (!sec || sec !== currentStep) return;
+    var open = dd.open ? dd : sec.querySelector("details.deep-dive[open]");
+    var src = open && open.hasAttribute("data-fig") ? open : sec;
+    if (src.hasAttribute("data-fig")) setFigure(figOf(src), sec);
+  }, true);
 
   /* ---------- the context-window figure (from direction C) ---------- */
   var SLICES = [
@@ -165,7 +131,8 @@
   var sd = null;                                     // the step diagram, for days drawn with viz/stepdiagram.js
   if (VIZ === "diagram") {
     winPanel.innerHTML = '<h2 class="sr-only">Diagram</h2><p class="cw-follow" id="cw-follow"></p><div class="sd-host"></div>' +
-      '<p class="panel-sub cw-sub">Follows the chapter you are reading. Pick an underlined box for its detail.</p>';
+      '<p class="panel-sub cw-sub">Follows the chapter you are reading.' +
+      ((L.diagrams || []).some(function (d) { return (d.nodes || []).some(function (n) { return n.detail; }); }) ? " Pick an underlined box for its detail." : "") + "</p>";
     if (window.FDEViz && window.FDEViz.stepDiagram) sd = window.FDEViz.stepDiagram(winPanel.querySelector(".sd-host"), L.diagrams || []);
   } else winPanel.innerHTML =
     '<h2 class="sr-only">Context window</h2>' +
@@ -466,7 +433,8 @@
     var done = L.deliverable.filter(function (_, i) { return ticks[i]; }).length;
     var cs = checkStats();
     var keep = notesPanel.scrollTop;
-    var chN = document.querySelectorAll("#stepper .step-a").length, reachedN = Math.min(chN, (st.reached || []).length);
+    // the same count as the Finish list: Core 30 chapters, not the flow or the finish step
+    var chN = cores.length, reachedN = (st.reached || []).filter(function (k) { return k < cores.length; }).length;
     notesPanel.innerHTML = "<h2>Notes</h2>" +
       '<p class="panel-sub">Your day so far. Everything stays in this browser.</p>' +
       '<div class="rings">' + ring(reachedN, chN, "Chapters", "reached") + ring(done, n, "Deliverable", "ticked") + ring(cs.done, cs.total, "Checks", "seen") + "</div>" +
@@ -598,7 +566,7 @@
   }
   function follow() {
     pinned = false;
-    if (currentStep && !isDeep(currentStep)) showTab(currentStep.getAttribute("data-zone"), {});
+    if (currentStep) showTab(currentStep.getAttribute("data-zone"), {});
     syncFollow();
     say("The workbench follows your reading again.");
   }
@@ -650,14 +618,13 @@
     document.body.setAttribute("data-ask-topic", s.id === "start" ? L.title : titleOf(s));
     if (s.hasAttribute("data-fig")) setFigure(figOf(s), s);
     else setFigure(figState, s);
-    if (!pinned && !isDeep(s)) showTab(zone, { auto: true });
+    if (!pinned) showTab(zone, { auto: true });
     if (zone === "board") ensureBoard();
 
     var coreN = coreIndexFor(s);
     if (coreN > -1) setLs(function (st) { st.reached = st.reached || []; if (st.reached.indexOf(coreN) === -1) st.reached.push(coreN); });
     setLs(function (st) { st.step = s.id; });
     var reached = ls().reached || [];
-    var stepCount = stepper.querySelectorAll(".step-a").length;
     stepper.querySelectorAll(".step-a").forEach(function (a) {
       var n = +a.getAttribute("data-step"), done = reached.indexOf(n) > -1;
       a.toggleAttribute("data-reached", done);
@@ -670,7 +637,6 @@
       var li = cur.parentNode, left = li.offsetLeft - row.offsetLeft;
       if (left < row.scrollLeft || left + li.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollLeft = Math.max(0, left - 8);
     }
-    document.getElementById("step-pos").textContent = coreN > -1 ? "Step " + (coreN + 1) + " of " + stepCount : "Before step 1";
     syncCount();
     renderFinish();
   }
@@ -678,9 +644,7 @@
     var el = document.getElementById("step-count");
     if (mode === "scroll") { el.textContent = "Reading as one page"; return; }
     if (!currentStep) return;
-    el.textContent = isDeep(currentStep)
-      ? "Optional step, from step " + (pathSteps.indexOf(byId[currentStep.getAttribute("data-parent")]) + 1) + " of " + pathSteps.length
-      : "Step " + (pathSteps.indexOf(currentStep) + 1) + " of " + pathSteps.length;
+    el.textContent = "Step " + (pathSteps.indexOf(currentStep) + 1) + " of " + pathSteps.length;
   }
 
   // One-page mode: a reading line a third down the viewport, and a short hold before switching.
@@ -747,8 +711,8 @@
     var target = id && document.getElementById(id);
     var s = target && target.closest ? target.closest(".step") : null;
     if (!s || !stepsEl.contains(s)) return false;
-    var prose = target.closest && target.closest(".prose[data-collapsed]");
-    if (prose && target !== prose.children[0]) expandProse(prose);
+    var dd = target.closest && target.closest("details.deep-dive");
+    if (dd) dd.open = true;                          // a link into a Go deeper block opens it in its chapter
     if (mode === "step") {
       var dir = navDir || (currentStep && steps.indexOf(s) < steps.indexOf(currentStep) ? -1 : 1);
       navDir = 0;
@@ -968,12 +932,14 @@
     Promise.all([import("./board/flow3d-core.js"), import(BOARDS[boardIdx].spec)])
       .then(function (m) {
         SPEC = m[1].default;
+        var saved = ls().board;                          // read before mount: mounting reports its first run, which is saved
+        // only a run saved by this version counts (p: 1); earlier pages saved the mount's first run as if it were picked
+        if (saved && (!saved.p || !SPEC.scenarios.some(function (x) { return x.id === saved.s; }))) saved = null;
         SPEC.nodes.forEach(function (n) { NODE[n.id] = n; });
         boardHost.innerHTML = "";
         boardHost.classList.add("board-calm");          // fewer labels on the board; the steps beside it carry the words
         board = m[0].mount(boardHost, SPEC, { autoplay: false, drawer: "closed", callout: false, focus: true, pace: { normal: 4800, slow: 7200 }, anim: { normal: 0.55, slow: 0.38 }, onStep: onBoardStep, onVariant: onBoardVariant });
         boardHost.removeAttribute("aria-busy");
-        var saved = ls().board;
         if (saved && saved.s) board.useVariant(saved.s, saved.v);
         else if (BOARDS[boardIdx].start) board.useVariant(BOARDS[boardIdx].start); // a week-long flow opens on the day's own run
       })
@@ -1010,7 +976,7 @@
   }
   function onBoardVariant(info) {
     variantNow = info;
-    setLs(function (st) { st.board = { s: info.scenario, v: info.variant }; });
+    setLs(function (st) { st.board = { s: info.scenario, v: info.variant, p: 1 }; });
     var split = info.split;
     playsWrap.innerHTML =
       '<div class="plays-head">' +
@@ -1156,7 +1122,8 @@
   lesson.setAttribute("data-mode", mode);
   modeSwitch.setAttribute("aria-checked", String(mode === "scroll"));
   if (!onHash(true)) {
-    var resume = mode === "step" ? byId[ls().step] || byId.start : byId.start;
+    var was = ls().step && document.getElementById(ls().step);     // a saved Go deeper step (earlier pages) resumes its chapter
+    var resume = mode === "step" ? byId[ls().step] || (was && was.closest && was.closest(".step")) || byId.start : byId.start;
     showStep(resume, 0, { instant: true, keepScroll: true });
   }
   syncCount();
@@ -1167,7 +1134,7 @@
   if (WT) {
     var TOUR = [
       { target: "#lede", title: "Today\u2019s lesson", text: "The day, its title and this week\u2019s client ask. The video in the first step gives you the day in five minutes." },
-      { target: "#stepper", title: "The Core 30 path", text: "The required chapters, in order, with minutes for each. Ticks show what you have reached. Optional chapters branch off as <b>Go deeper</b>." },
+      { target: "#stepper", title: "The Core 30 path", text: "The required chapters, in order, with minutes for each. Ticks show what you have reached. Optional <b>Go deeper</b> reading opens in place, under its chapter." },
       { target: "#mode-switch", title: "Step by step or one page", text: "Read one step at a time, or switch to one long page. Your place is kept either way." },
       { target: function () { return sheetMq.matches ? document.getElementById("wb-peek") : document.getElementById("wb-tabs"); },
         title: "The workbench", text: "<b>Visualizer</b> follows your reading and builds the day\u2019s diagram. <b>Flow</b> plays the day as a working system, step by step. <b>Notes</b> tracks your checks and deliverable." },
