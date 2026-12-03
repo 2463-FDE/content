@@ -71,20 +71,48 @@ const DEMO_ATTR = ["data-q", "data-a", "data-snippet"];
 // the Week 2 retrieval demos (next/viz/rag.js): their settings are short keywords, so anything else is dropped
 const RAG_DEMOS = ["ix-chunk", "ix-sim", "ix-retrieve", "ix-dims", "ix-precision", "ix-faith", "ix-ragas"];
 const RAG_ATTR = ["data-doc", "data-overlap", "data-strategy", "data-mode", "data-scenario"];
-// Week 3 practice pieces the new design doesn't draw yet: each leaves a note that points to the current lesson
-const LATER_DEMOS = { "ix-agent": "The live agent you can run and steer here needs a signed-in session, so it stays on",
-  "ix-mcp": "The tool inspector practice stays on", "ix-transport": "The transport viewer practice stays on",
-  "ix-consent": "The consent gate practice stays on", "ix-handoff": "The handoff practice stays on",
-  "ix-frameworks": "The framework picker practice stays on", "ix-compress": "The compaction practice stays on",
-  "ix-paging": "The memory paging practice stays on" };
+// Week 3 practice pieces the new design doesn't draw yet: each leaves a placeholder note on this page.
+// Nothing under next/ links to the current site's pages, so a note names the piece and says it is coming.
+const LATER_DEMOS = { "ix-agent": "The live agent you can run and steer here", "ix-mcp": "The tool inspector practice",
+  "ix-transport": "The transport viewer practice", "ix-consent": "The consent gate practice", "ix-handoff": "The handoff practice",
+  "ix-frameworks": "The framework picker practice", "ix-compress": "The compaction practice", "ix-paging": "The memory paging practice" };
+const soon = (what) => '<p class="slot-note">' + what + " is coming to this page.</p>";
 
-/* ctx: { from: "weeks/w01/d2.html", modals: {id: node}, current: "../weeks/w01/d2.html", inPre } */
+/* ctx: { from: "weeks/w01/d2.html", modals: {id: node}, inPre } */
+/* A link inside the current site: only pages that have a next/ version keep their link; the rest become text, so
+   nothing under next/ links back to the current site. */
+function nextPage(abs) {
+  let m;
+  if ((m = /^weeks\/w01\/d([1-5])\.html$/.exec(abs))) return "w01d" + m[1] + ".html";
+  if ((m = /^weeks\/w(\d\d)\/w\1d([1-5])\.html$/.exec(abs))) return "w" + m[1] + "d" + m[2] + ".html";
+  return { "weeks/w01/survey.html": "survey.html", "market-brief.html": "news.html", "atlas/index.html": "atlas.html", "atlas": "atlas.html",
+    "index.html": "index.html", "alt-research.html": "alt-research.html", "system-design.html": "system-design.html",
+    "coding-prep.html": "coding-prep.html", "persona-communications.html": "persona-communications.html" }[abs] || null;
+}
 function rebase(href, ctx) {
   if (!href || /^(javascript|data|vbscript):/i.test(href.trim())) return null;
   if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith("//")) return null; // outside the staged site: text only
   if (href.startsWith("#")) return null; // an anchor on the old page: no target here
-  const abs = path.posix.normalize(path.posix.join(path.posix.dirname(ctx.from), href));
-  return path.posix.relative("next", abs);
+  const abs = path.posix.normalize(path.posix.join(path.posix.dirname(ctx.from), href.replace(/[?#].*$/, ""))).replace(/\/$/, "");
+  if (abs.startsWith("next/")) return path.posix.relative("next", abs);
+  return nextPage(abs);
+}
+/* the day's Sources section, as a list: outside https links open in a new tab, everything else is text */
+function sources(html, from) {
+  const root = parse(html);
+  const sec = first(root, (x) => has(x, "reading-sources"));
+  if (!sec) return [];
+  const ctx = { from, modals: {} };
+  return all(sec, (x) => x.tag === "li").map((li) => li.children.map((c) => {
+    if (c.tag === "a") {
+      let u = null;
+      try { u = new URL(decode(c.attrs.href || "")); } catch (e) { /* not a full address */ }
+      const text = kids(c, ctx).trim();
+      return u && u.protocol === "https:" && !u.username && !u.password
+        ? '<a href="' + escAttr(u.href) + '" target="_blank" rel="noopener">' + text + "</a>" : text;
+    }
+    return xf(c, ctx);
+  }).join("").replace(/\s+/g, " ").trim()).filter(Boolean);
 }
 
 function kids(n, ctx) {
@@ -165,13 +193,13 @@ function xf(n, ctx) {
       .map((a) => " " + a + '="' + n.attrs[a] + '"').join("") + "></div>";
   }
   // MAP (Week 5): div.w5-lab, a one-pick decision whose answer and feedback live in the week's script (ctx.lab),
-  // -> the shared single-choice practice, div.ix-cloud; without ctx.lab it points to the current lesson
+  // -> the shared single-choice practice, div.ix-cloud; without ctx.lab it leaves a placeholder note
   if (has(n, "w5-lab")) {
     const legend = first(n, (x) => x.tag === "legend");
     const opts = all(n, (x) => x.tag === "label").map((l) => ({ input: first(l, (x) => x.tag === "input"), text: textOf(l).replace(/\s+/g, " ").trim() }));
     const lab = ctx.lab;
     if (!lab || !legend || !opts.length || !opts.some((o) => o.input && o.input.attrs.value === lab.answer))
-      return '<p class="slot-note">This decision practice is on <a href="' + ctx.current + '">the current lesson</a> for now.</p>';
+      return soon("This decision practice");
     const k = first(n, (x) => has(x, "ix-k"));
     const kick = k ? textOf(k).replace(/^.*·\s*/, "").trim() : "";
     return '<div class="ix-cloud">' + (kick ? '<p class="ix-cloud-k">' + escText(kick) + "</p>" : "") +
@@ -182,7 +210,7 @@ function xf(n, ctx) {
   // MAP (Week 5): figure.fde-diagram is a hand-drawn SVG, which is not carried over: its caption stays, with a pointer
   if (tag === "figure" && has(n, "fde-diagram")) {
     const cap = first(n, (x) => x.tag === "figcaption");
-    return '<p class="slot-note">' + (cap ? kids(cap, ctx).trim() + " " : "") + 'The drawn figure is on <a href="' + ctx.current + '">the current lesson</a>.</p>';
+    return '<p class="slot-note">' + (cap ? kids(cap, ctx).trim() + " " : "") + "The drawn figure is coming to this page.</p>";
   }
   // MAP: div.core-practice (Week 4 on) is a static "pick, then reveal" check: its fieldset becomes the question and a
   // list of the choices (the inputs are dropped), and its details the reveal
@@ -203,14 +231,14 @@ function xf(n, ctx) {
     const title = sum ? kids(sum, ctx).replace(/\s*·\s*static path\s*$/i, "").replace(/^\s*Required practice\s*·\s*/i, "Required practice: ").trim() : "Required practice";
     return '<details class="more"><summary>' + title + '</summary><div class="more-body">' +
       kids({ children: fb.children.filter((x) => x !== sum) }, ctx) +
-      '<p class="slot-note">The interactive version of this practice stays on <a href="' + ctx.current + '">the current lesson</a> for now.</p></div></details>';
+      soon("The interactive version of this practice") + "</div></details>";
   }
   // MAP: div.ix-checkpoint (Week 4) is the crash-and-resume simulator, a script of the current site's own
-  if (has(n, "ix-checkpoint")) return '<p class="slot-note">The crash-and-resume simulator stays on <a href="' + ctx.current + '">the current lesson</a> for now.</p>';
+  if (has(n, "ix-checkpoint")) return soon("The crash-and-resume simulator");
   const later = Object.keys(LATER_DEMOS).find((d) => c.includes(d));
-  if (later) return '<p class="slot-note">' + escText(LATER_DEMOS[later]) + ' <a href="' + ctx.current + '">the current lesson</a> for now.</p>';
+  if (later) return soon(escText(LATER_DEMOS[later]));
   // MAP: div.ix-run is the live call, which needs the signed-in backend the new site doesn't have yet
-  if (has(n, "ix-run")) return '<p class="slot-note">The live try-it here needs a signed-in session, so it stays on <a href="' + ctx.current + '">the current lesson</a> for now.</p>';
+  if (has(n, "ix-run")) return soon("The live try-it, which runs a real call once you are signed in,");
   if (has(n, "ix-cloud")) {
     return '<div class="ix-cloud">' + kids(n, ctx) + "</div>";
   }
@@ -278,7 +306,7 @@ function readLesson(html, from, current, opts) {
   const root = parse(html);
   const modals = {};
   for (const m of all(root, (x) => has(x, "modal-overlay") && x.attrs.id)) modals[m.attrs.id] = m;
-  const ctx = { from, modals, current, lab: opts.lab || null };
+  const ctx = { from, modals, lab: opts.lab || null };
   const main = first(root, (x) => x.tag === "main") || root;
   const lede = first(main, (x) => has(x, "lede"));
   const h1 = lede && first(lede, (x) => x.tag === "h1");
@@ -371,8 +399,9 @@ function readLesson(html, from, current, opts) {
     deliverable: listItems((x) => has(x, "deliv-list")),
     deepDives, progress, closures,
     quiz: runData(html, "QUIZ", html) || opts.quiz || null,
+    sources: sources(html, from),
     diagrams: diagrams.filter((d) => !/check your understanding/i.test(d.title || "")),
   };
 }
 
-module.exports = { parse, all, first, has, textOf, decode, escText, escAttr, xf, clean, inlineClean, readLesson };
+module.exports = { sources, parse, all, first, has, textOf, decode, escText, escAttr, xf, clean, inlineClean, readLesson };

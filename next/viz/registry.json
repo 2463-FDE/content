@@ -291,6 +291,24 @@
       "inputs": "WEEKS days, the shell's rituals and day states, Core 30 minutes from hub-core.js (built from each lesson page's Core 30 line), FDE_weekOpen (a locked week's days show unlinked and say Opens soon).",
       "used_in": ["index"],
       "could_apply": ["the lesson page's week outline", "search results for a day"]
+    },
+    {
+      "id": "part-brief",
+      "decision": "template",
+      "files": ["next/tools/build-lessons.cjs", "next/lesson.css"],
+      "shows": "A later part's short brief as a grey box under the next chapter's heading: a small Part N label, the part's title and its text. A part is a heading, not a step on the row.",
+      "inputs": "The current lesson's section.w1-core-brief blocks after the first (the first is the start step's launch).",
+      "used_in": ["w01d2 to w01d4"],
+      "could_apply": ["any later week whose lessons have part briefs"]
+    },
+    {
+      "id": "lesson-sources",
+      "decision": "template",
+      "files": ["next/tools/lesson-lib.cjs", "next/tools/build-lessons.cjs", "next/tools/build-w01d1.cjs", "next/lesson.css"],
+      "shows": "The day's sources and further reading as a short list at the end of the finish step. Outside https links open in a new tab; any other link is text.",
+      "inputs": "The current lesson's section.reading-sources list, cleaned.",
+      "used_in": ["every lesson page, Weeks 1 to 5"],
+      "could_apply": ["Week 6 to Week 10 lessons", "resource pages that cite sources"]
     }
   ]
 }
