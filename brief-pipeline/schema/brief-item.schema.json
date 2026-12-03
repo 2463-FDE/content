@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://2463-fde.github.io/content/brief-pipeline/schema/brief-item.schema.json",
+  "$id": "https://fde-program.github.io/content/brief-pipeline/schema/brief-item.schema.json",
   "title": "AI Market Brief: weekly file",
   "description": "One file per weekly brief (data/briefs/<year>-w<NN>.json). Each item is one sourced news entry that a model can retrieve and cite.",
   "type": "object",
