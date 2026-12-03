@@ -45,6 +45,7 @@ test("live.js is the one way resource pages send, to the program's service and l
   assert.match(js, /if \(PATHS\.indexOf\(path\) < 0\) return Promise\.reject/, "unlisted paths are refused");
   assert.deepEqual(JSON.parse((js.match(/var PATHS = (\[[^\]]*\]);/) || [])[1]), ["/track"], "listed paths");
   assert.doesNotMatch(js, /\?code=|[?&]code=/, "the code never goes in the address");
+  for (const f of ["live.js", "practice.js"]) assert.doesNotMatch(read(f), /console\./, f + " logs nothing");
   // the resource pages' own scripts send nothing themselves (the top bar and lesson pages have their own checks)
   for (const f of ["practice.js", "news.js", "news-data.js"]) assert.doesNotMatch(read(f), /\bfetch\(/, f + " sends nothing itself");
 });
@@ -54,5 +55,6 @@ test("the survey sends the current survey's record through live.js, with no prev
   assert.doesNotMatch(html, /sim-banner|weeks\/w01\/survey\.html/, "no banner or old-page link");
   assert.match(html, /<script src="\.\.\/assets\/js\/roster\.js"><\/script>\n<script src="\.\.\/assets\/js\/auth\.js"><\/script>\n<script src="learner\.js"><\/script>\n<script src="live\.js"><\/script>\n<script src="practice\.js"><\/script>/);
   assert.match(js, /live\.post\("\/track", rec\)/);
-  assert.match(js, /id: "survey-w" \+ PR\.week \+ "-" \+ trainee, type: "survey", trainee: trainee, week: PR\.week/);
+  assert.match(js, /id: "survey-w" \+ PR\.week, type: "survey", trainee: trainee, week: PR\.week/, "the record id carries no access code");
+  assert.doesNotMatch(js, /"survey-w" \+ PR\.week \+ "-"/, "nothing joins the code onto the id");
 });
