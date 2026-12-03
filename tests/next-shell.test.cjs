@@ -205,7 +205,7 @@ test("Week 4 uses the shared templates and the week's one flow, and keeps only t
     assert.ok(/window\.QUIZ = \{/.test(data) && JSON.parse(data.match(/window\.QUIZ = (\{.*\});/)[1]).questions.length >= 5, id + " keeps its check");
   }
   // Days 1 and 2 keep their optional depth outside Core 30
-  for (const id of ["w04d1", "w04d2"]) assert.match(read(id + ".html"), /class="step deep"/, id);
+  for (const id of ["w04d1", "w04d2"]) assert.match(read(id + ".html"), /<details class="deep-dive"/, id);
   assert.match(read("w04d2.html"), /crash-and-resume simulator is coming to this page/, "the Day 2 simulator leaves a placeholder note");
   assert.match(read("w04d5.html"), /class="next" href="w05d1\.html"/, "Week 4 Day 5 leads to Week 5 Day 1");
 });
@@ -222,7 +222,7 @@ test("Week 3 uses the shared templates and the week's one flow, and leaves place
     assert.match(data, /"spec":"\.\/board\/specs\/w03-single-agent\.js"/, id);
     assert.match(data, new RegExp('"start":"' + start + '"'), id + " opens the flow on its own run");
   }
-  assert.match(read("w03d1.html"), /Go deeper\. Optional, outside Core 30/, "steps inside the lesson's optional-depth block stay optional");
+  assert.match(read("w03d1.html"), /<details class="deep-dive" id="[^"]+" data-fig="[^"]+"><summary><span class="dd-t">/, "steps inside the lesson's optional-depth block stay optional");
   assert.match(read("w03d5.html"), /Source milestone · traced delivery/, "the source briefs are kept");
   assert.doesNotMatch(read("w03d2.html"), /read-only Python popup/, "the Python lab stays on the current lesson");
   assert.match(read("w02d5.html"), /class="next" href="w03d1\.html"/, "Week 2 Day 5 leads to the new Week 3 Day 1");
@@ -438,4 +438,35 @@ test("lessons link only inside next/: placeholders say what is coming, and sourc
   }
   assert.match(read("w01d2.html"), /<div class="part-brief"><p class="part-k">Part 2<\/p><h3 class="part-h">/, "Day 2's part brief opens its next chapter");
   assert.match(read("w03d1.html"), /<p class="lede-where"><a href="index\.html#week-3">/, "the day line points at its own week");
+});
+
+test("the hub and client pages send News to the new news page", () => {
+  for (const f of ["index.html", "client-delivery.html", "client-lead.html"]) {
+    const s = read(f);
+    assert.match(s, /<a href="news\.html" data-nav="news">News<\/a>/, f + ": News goes to news.html");
+    assert.doesNotMatch(s, /market-brief\.html/, f + ": no link to the old market brief");
+  }
+});
+
+test("Go deeper reading opens in place under its chapter, and required chapters show in full", () => {
+  const files = fs.readdirSync(dir).filter((x) => /^w\d\dd\d\.html$/.test(x));
+  let n = 0;
+  for (const f of files) {
+    const s = read(f);
+    assert.doesNotMatch(s, /class="step deep"/, f + ": no Go deeper step of its own");
+    for (const c of s.split("<section ").slice(1)) {
+      const k = (c.match(/<details class="deep-dive"/g) || []).length;
+      if (!k) continue;
+      n += k;
+      assert.match(c, /^class="step core/, f + ": a deep dive sits inside a required chapter");
+      assert.match(c, /<div class="deeper"><h3 class="deeper-h">Go deeper, optional<\/h3><details class="deep-dive"/, f + ": deep dives sit under one Go deeper heading");
+    }
+  }
+  assert.ok(n >= 60, "the lessons' deep dives were all moved in place (" + n + ")");
+  const js = read("lesson.js"), css = read("lesson.css");
+  assert.doesNotMatch(js, /more-btn|data-collapsed|isDeep|deeper-list/, "no cut chapters and no Go deeper steps in the script");
+  assert.match(js, /var dd = target\.closest && target\.closest\("details\.deep-dive"\);\s*if \(dd\) dd\.open = true;/, "a link into a deep dive opens it");
+  assert.match(js, /stepsEl\.addEventListener\("toggle", function \(e\) \{/, "opening a deep dive moves the figure");
+  assert.doesNotMatch(css + read("demos.css"), /data-collapsed|\.more-btn|^\.deep \{/m, "no styles for cut chapters or deep steps");
+  assert.ok(JSON.parse(read(path.join("viz", "registry.json"))).components.some((t) => t.id === "deep-dive"), "deep-dive is a registered template");
 });

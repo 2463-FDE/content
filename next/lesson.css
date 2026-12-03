@@ -254,11 +254,10 @@ html.js .slice:not([data-on]) { opacity: 0; transform: translateY(var(--y, 0px))
   :root { --hairline: var(--control-line); }
 }
 @media print {
-  .topbar, .stepper, .mode-bar, .wb, .wb-scrim, .intro, .skip, .step-nav, .more-btn, .board-slot, .plays-wrap { display: none !important; }
-  .prose[data-collapsed] > :not(:first-child) { display: revert !important; }
+  .topbar, .stepper, .mode-bar, .wb, .wb-scrim, .intro, .skip, .step-nav, .board-slot, .plays-wrap { display: none !important; }
+  details.deep-dive > .dd-body { display: block !important; }
   html.js .nojs-only { display: block !important; }
   .lesson { display: block; }
-  .deep { border: 0; }
 }
 
 /* ================= Direction D layer ================= */
@@ -281,8 +280,6 @@ html:not(.js) .js-only { display: none !important; }
 .step-kicker { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: var(--t-small); color: var(--text-muted); }
 .step-kicker i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
 .step .prose { margin-top: 24px; max-width: var(--measure); }
-.deep { padding: 22px 0 0; border-top: 1px dashed var(--control-line); }
-.deep .step-h { font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); }
 
 .summary { font-size: clamp(1.125rem, 1.05rem + 0.35vw, 1.3125rem); line-height: 1.5; letter-spacing: -0.008em; color: var(--text-muted); max-width: 40rem; }
 .summary strong, .summary em, .summary b { color: var(--text); }
@@ -372,10 +369,32 @@ html:not(.js) .js-only { display: none !important; }
 .nav-row .btn { max-width: 100%; }
 .nav-row .btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .deeper-h { font-size: var(--t-small); font-weight: 650; }
-.deeper-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--hairline); }
-.deeper-list a { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; min-height: 44px; border-bottom: 1px solid var(--hairline); text-decoration: none; }
-.deeper-list a span:last-child { color: var(--text-muted); font-size: var(--t-small); white-space: nowrap; }
-@media (hover: hover) and (pointer: fine) { .deeper-list a:hover span:first-child { text-decoration: underline; text-underline-offset: 3px; } }
+/* Go deeper: optional reading opens in place, under its chapter (Charles, Dec 3). Template: viz/registry.json deep-dive. */
+.deeper { max-width: var(--measure); margin-top: 28px; }
+.deeper-h { margin-bottom: 8px; color: var(--text-muted); }
+.deep-dive { border-top: 1px solid var(--hairline); }
+.deep-dive:last-child { border-bottom: 1px solid var(--hairline); }
+.deep-dive > summary {
+  display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 10px 0; cursor: pointer; list-style: none;
+}
+.deep-dive > summary::-webkit-details-marker { display: none; }
+.deep-dive > summary::before {
+  content: ""; flex: none; width: 8px; height: 8px; margin: 0 4px 0 2px; border-right: 2px solid var(--text-muted); border-bottom: 2px solid var(--text-muted);
+  transform: rotate(-45deg); transition: transform 0.15s ease;
+}
+.deep-dive[open] > summary::before { transform: rotate(45deg); }
+.dd-t { flex: 1; min-width: 0; font-weight: 600; }
+.dd-m { flex: none; color: var(--text-muted); font-size: var(--t-small); white-space: nowrap; }
+@media (hover: hover) and (pointer: fine) { .deep-dive > summary:hover .dd-t { text-decoration: underline; text-underline-offset: 3px; } }
+.deep-dive > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-ctl); }
+.dd-body { padding: 0 0 16px 22px; }
+.dd-body > .prose { margin-top: 4px; }
+@media (max-width: 599px) {
+  .deep-dive > summary { flex-wrap: wrap; row-gap: 2px; }
+  .dd-m { flex-basis: 100%; padding-left: 26px; }
+  .dd-body { padding-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .deep-dive > summary::before { transition: none; } }
 
 /* Stepper: the stepper link of a Core chapter you are in, step mode or not */
 
@@ -466,14 +485,6 @@ html.js .nojs-only { display: none; }
 }
 .slot-note { padding: 12px 16px; border-radius: var(--r-ctl); background: var(--surface-2); font-size: var(--t-small); color: var(--text-muted); }
 
-/* Long chapters open on their first paragraph */
-.prose[data-collapsed] > :not(:first-child) { display: none; }
-.more-btn {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: -8px; padding: 0;
-  border: 0; background: none; color: var(--accent-ink); font: inherit; font-size: var(--t-small); font-weight: 600; cursor: pointer;
-}
-.more-btn svg { width: 16px; height: 16px; transform: rotate(90deg); }
-@media (hover: hover) and (pointer: fine) { .more-btn:hover { text-decoration: underline; text-underline-offset: 3px; } }
 
 /* Checks in the chapters */
 .checks { display: grid; gap: 16px; margin-top: 32px; max-width: min(100%, 52rem); }
@@ -772,7 +783,6 @@ body[data-sheet-open] .dv-fab { opacity: 0; pointer-events: none; }
 .part-h { margin: 0 0 8px; font-size: 1.05rem; }
 .part-brief .prose p:last-child { margin-bottom: 0; }
 .board-pick { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
-.prose[data-collapsed] > :first-child + :is(.cloudpath, .mindset) { display: block; }
 
 /* ---------- One place for position (Charles, Dec 3) ----------
    The step row alone says where you are. The extra counters above and below it said different things
