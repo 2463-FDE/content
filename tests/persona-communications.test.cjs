@@ -563,6 +563,8 @@ test("the new-design page runs the same simulation and opens the project its lin
     assert.ok(NEXT_HTML.includes(`id="${id}"`), "next/persona-communications.html has #" + id);
   }
   assert.match(NEXT_HTML, /<script src="\.\.\/assets\/js\/persona-communications-fixtures\.js"><\/script>\s*<script src="\.\.\/assets\/js\/persona-communications\.js"><\/script>/);
+  assert.match(NEXT_HTML, /<script src="shell\.js"><\/script>\s*<script src="learner\.js"><\/script>/, "the top bar shows who is signed in");
+  assert.match(NEXT_HTML, /<link rel="stylesheet" href="learner\.css">/);
   for (const [query, project] of [["?project=morrowfield", "morrowfield"], ["?project=juniper-vale", "juniper-vale"], ["?project=meridian", "morrowfield"], ["?project=<x>", "juniper-vale"]]) {
     const page = mountPage({ html: NEXT_HTML, query });
     assert.equal(page.app.state.selectedProject, project, query);
