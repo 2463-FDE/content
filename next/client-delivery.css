@@ -10,6 +10,9 @@
 .cd-note b { color: var(--text); }
 .cd-trainer { display: none; padding: 8px 12px; border-left: 3px solid var(--accent); border-radius: 0 var(--r-ctl) var(--r-ctl) 0; background: var(--accent-wash); color: var(--text); }
 .is-trainer .cd-trainer { display: block; }
+/* Signed in: the sign-in prompt goes; a learner has no note left, a trainer keeps the trainer line. */
+.cd-in .cd-signedout { display: none; }
+.cd-in body:not(.is-trainer) .cd-note { display: none; }
 
 /* ---------- the two projects (tabs) ---------- */
 .cd-packet { display: grid; gap: 12px; scroll-margin-top: calc(var(--header-h) + 16px); }
@@ -65,6 +68,7 @@
 .cd-fig { display: grid; gap: 10px; }
 .cd-fig .sd { max-width: none; width: 100%; }
 .cd-fig .sd-svg { max-height: none; }
+.cd-fig .sd-cap, .cd-fig .sd-detail { max-width: 46rem; }
 /* Below 900px the arc switches to its stacked layout (client-delivery.js), kept phone-sized so its text stays readable. */
 @media (max-width: 899px) { .cd-fig .sd-svg { max-width: 400px; margin-inline: auto; } }
 .cd-fig-ctl { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; }

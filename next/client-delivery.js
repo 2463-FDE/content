@@ -201,3 +201,6 @@
     show();
   }
 })();
+
+/* Signed in (identity saved by auth.js): hide the sign-in prompt. */
+try { if (window.FDE_getIdentity ? window.FDE_getIdentity() : localStorage.getItem("fde_identity")) document.documentElement.classList.add("cd-in"); } catch (e) { /* the prompt just stays */ }
