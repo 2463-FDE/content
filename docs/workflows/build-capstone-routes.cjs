@@ -46,7 +46,7 @@ ${quizScript(id, lesson)}
 <script src="../../assets/js/capstone-lesson.js?v=20261030-lx2"></script>
 <script src="../../assets/js/progress.js?v=20260630"></script>
 <script src="../../assets/js/day-summary.js?v=20260630-2"></script>
-<script src="../../assets/js/auth.js?v=20261203-p"></script>
+<script src="../../assets/js/auth.js?v=20261203-e"></script>
 <script src="../../assets/js/diagram.js"></script>
 <script src="../../assets/js/scrolly.js"></script>
 <script src="../../assets/js/modals.js?v=20261014"></script>
