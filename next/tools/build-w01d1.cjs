@@ -15,6 +15,7 @@
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const lib = require("./lesson-lib.cjs");
 
 const ROOT = path.resolve(__dirname, "..", "..");
 const NEXT = path.join(ROOT, "next");
@@ -27,20 +28,19 @@ const unattr = (s) => s.replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").re
    current site's page. Each later pull request swaps its own entry when its page lands. */
 const LINKS = {
   hub: "index.html",
-  hubWeek1: "index.html#week-1",
-  currentLesson: "../weeks/w01/d1.html",
   nextDay: "w01d2.html",
   resources: "index.html#resources",
   client: "client-delivery.html",
   clientWeek1: "client-delivery.html?w=1",
-  news: "../market-brief.html",
-  atlas: "../atlas/",
+  news: "news.html",
+  atlas: "atlas.html",
 };
 
 /* ---------- 1. the current lesson ---------- */
 const conceptsOf = (html) => ((html.match(/<meta\s+name="fde-concepts"\s+content="([^"]*)"/) || [])[1] || "").split(",").map((s) => s.trim()).filter((s) => /^[a-z0-9-]+$/.test(s)).join(",");
 const PAGE_PATH = "weeks/w01/d1.html";
 const page = read(PAGE_PATH);
+const SOURCES = lib.sources(page, PAGE_PATH);
 
 // Every reading step, in order: <section class="step" data-step="n"> or <details class="... step" data-step="n">.
 function stepBlocks(h) {
@@ -76,7 +76,7 @@ function stepBody(inner) {
   // A sentence that ends in a colon introduced a demo. Where that demo is the live call (it needs the signed-in
   // backend, which the new site doesn't have yet), point to the current lesson instead of leaving the colon hanging.
   const out = parts.map((h, i) => /:<\/p>$/.test(h) && !/^<div class="ix-/.test(parts[i + 1] || "")
-    ? h + '<p class="slot-note">The live try-it for this step needs a signed-in session, so it stays on <a href="' + LINKS.currentLesson + '">the current Day 1 lesson</a> for now.</p>'
+    ? h + '<p class="slot-note">The live try-it for this step, which runs a real call once you are signed in, is coming to this page.</p>'
     : h);
   return { tag: oneLine(tag).trim(), h2: oneLine(h2).trim(), html: out.join("") };
 }
@@ -279,11 +279,7 @@ sections.forEach((s, i) => {
       '<h2 id="' + id + '-h" class="step-h">' + s.h2 + "</h2>" +
       '<div class="prose">' + s.html + "</div>" + extra + "</section>";
   } else {
-    steps +=
-      '<section class="step deep" id="' + id + '" data-zone="window" data-fig="' + s.step + '" data-parent="' + parent + '" aria-labelledby="' + id + '-h">' +
-      '<p class="step-kicker deep-kicker">Go deeper. Optional, outside Core 30, <span class="num">about ' + secMinutes(i) + " min</span></p>" +
-      '<h2 id="' + id + '-h" class="step-h">' + s.h2 + "</h2>" +
-      '<div class="prose">' + s.html + "</div>" + extra + "</section>";
+    steps = lib.addDeepDive(steps, { id: id, fig: s.step, title: s.h2, mins: secMinutes(i), body: s.html, extra: extra });
   }
 });
 
@@ -305,6 +301,7 @@ steps +=
   checksIn(QS_FINISH) +
   '<div class="finish-grid"><div><h3 class="sub-h">By the end of today you can</h3><ul class="goal-list">' + LESSON.goals.map((g) => "<li>" + g + "</li>").join("") + "</ul></div>" +
   '<div><h3 class="sub-h">Today’s deliverable</h3><p>Commit this to your project repo.</p><ul class="deliv">' + LESSON.deliverable.map((d) => "<li>" + d + "</li>").join("") + "</ul></div></div>" +
+  (SOURCES.length ? '<h3 class="sub-h">Sources and further reading</h3><ul class="sources">' + SOURCES.map((x) => "<li>" + x + "</li>").join("") + "</ul>" : "") +
   '<div class="finish js-only"><h3 class="sub-h">Finish Day 1</h3><ul class="status-list" id="finish-list"></ul><div class="row" id="finish-row"></div></div>' +
   '<a class="next" href="' + LINKS.nextDay + '"><span class="next-label">Next day</span><b>' + esc(FACTS.next.label.replace(/^Day 2:\s*/, "Day 2, ")) + "</b>" +
   "<span>Week 1, Tuesday. In the new design.</span></a></section>";
@@ -316,8 +313,7 @@ const stepper = "<ol>" + stepItems.map((it) =>
   '<li><a class="step-a" href="' + it.href + '" data-step="' + it.n + '">' +
   '<span class="step-dot" aria-hidden="true">' + (it.n + 1) + "</span>" +
   '<span class="step-t">' + esc(it.t) + "</span>" +
-  '<span class="step-m num">' + esc(it.m) + '</span><span class="sr-only"></span></a></li>').join("") + "</ol>" +
-  '<p class="stepper-cap"><span>Core 30 path, about ' + REQ_MIN + ' min</span><span id="step-pos" class="num"></span></p>';
+  '<span class="step-m num">' + esc(it.m) + '</span><span class="sr-only"></span></a></li>').join("") + "</ol>";
 
 /* ---------- 6. write ---------- */
 const video = MEDIA ? read("next/tools/video.part.html").split("@POSTER@").join(POSTER).split("@VIDEO@").join(VIDEO_URL)
@@ -332,7 +328,7 @@ const html = read("next/tools/lesson.tpl.html")
   .replace("@FOOTER_DAY@", "Week 1 Day 1")
   .replace("@EXTRA_CSS@\n", "")
   .replace("@EXTRA_JS@\n", "")
-  .split("@HUB@#week-1").join(LINKS.hubWeek1)
+  .split("@HUB@#week-1").join(LINKS.hub + "#week-1")
   .split("@HUB@").join(LINKS.hub)
   .split("@RESOURCES@").join(LINKS.resources)
   .split("@CLIENT@").join(LINKS.client)

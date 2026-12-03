@@ -309,8 +309,10 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--surfac
 .btn-primary { background: var(--accent-fill); color: var(--on-fill); }
 .btn-quiet { background: var(--surface-2); color: var(--text); }
 .btn-outline { background: transparent; color: var(--text); border-color: var(--control-line); }
+/* A button that can't be used yet looks it: muted, no hover, no press. */
+.btn:disabled, .btn[aria-disabled="true"] { background: var(--surface-2); color: var(--text-muted); cursor: not-allowed; transform: none; }
 @media (hover: hover) and (pointer: fine) {
-  .btn-primary:hover { background: color-mix(in srgb, var(--accent-fill) 88%, var(--text)); }
+  .btn-primary:not(:disabled):hover { background: color-mix(in srgb, var(--accent-fill) 88%, var(--text)); }
   .btn-quiet:hover { background: var(--surface-3); }
   .btn-outline:hover { background: var(--surface-2); }
 }
