@@ -11,7 +11,9 @@
    otherwise to that week on the curriculum. */
 (function () {
   "use strict";
-  var N = window.NEWS || [], TODAY = window.NEWS_TODAY || new Date().toISOString().slice(0, 10);
+  /* today on the learner's own clock, as YYYY-MM-DD, so "Coming up" and "passed" move with the calendar */
+  var now = new Date(), N = window.NEWS || [],
+    TODAY = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
   var root = document.getElementById("nw");
   if (!root || !N.length) return;
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
@@ -19,6 +21,7 @@
   function md(d) { var p = d.split("-"); return MON[+p[1] - 1] + " " + (+p[2]); }
   function span(w) { var a = w.from.split("-"), b = w.to.split("-"); return md(w.from) + (a[1] === b[1] ? " to " + (+b[2]) : " to " + md(w.to)); }
   function daysTo(d) { return Math.round((Date.parse(d) - Date.parse(TODAY)) / 864e5); }
+  function passed(k) { return daysTo(k.date) < 0; }
   function inDays(n) { return n === 0 ? "today" : n === 1 ? "tomorrow" : "in " + n + " days"; }
   var BADGE = { act_now: "Act now", plan: "Plan", fyi: "FYI", background: "Background" };
   var SECT = { dev: "Dev tools", practice: "Practice", compliance: "Compliance" };
@@ -116,7 +119,7 @@
     return s;
   }
   function nextDate(it) {
-    var up = it.dates.filter(function (k) { return !k.passed; });
+    var up = it.dates.filter(function (k) { return !passed(k); });
     return up[0] || null;
   }
   function placeTag(it) {
@@ -197,7 +200,7 @@
   (function () {
     var seen = {}, all = [];
     N.forEach(function (w) { w.items.forEach(function (it) { if (!it.superseded) it.dates.forEach(function (k) {
-      var key = k.date + k.label; if (!k.passed && !seen[key]) { seen[key] = 1; all.push({ k: k, it: it }); }
+      var key = k.date + k.label; if (!passed(k) && !seen[key]) { seen[key] = 1; all.push({ k: k, it: it }); }
     }); }); });
     all.sort(function (a, b) { return a.k.date < b.k.date ? -1 : 1; });
     $("#nw-dates").innerHTML = all.slice(0, 8).map(function (x) {
@@ -242,7 +245,7 @@
     var lq = q.toLowerCase();
     if (/deadline|date|due|coming/.test(lq)) {
       var ds = [];
-      DOCS.forEach(function (d) { d.it.dates.forEach(function (k) { if (!k.passed && (!/complian|law|legal|regulat/.test(lq) || d.it.section === "compliance")) ds.push({ k: k, it: d.it }); }); });
+      DOCS.forEach(function (d) { d.it.dates.forEach(function (k) { if (!passed(k) && (!/complian|law|legal|regulat/.test(lq) || d.it.section === "compliance")) ds.push({ k: k, it: d.it }); }); });
       ds.sort(function (a, b) { return a.k.date < b.k.date ? -1 : 1; });
       if (ds.length) return "<p>From the brief, the next dates" + (/complian|law|legal|regulat/.test(lq) ? " for compliance" : "") + ":</p><ul>" + ds.slice(0, 5).map(function (x) {
         return "<li><strong>" + md(x.k.date) + ":</strong> " + esc(x.k.label) + (x.it.flags.length ? " <em>(" + esc(x.it.flags[0]) + ")</em>" : "") + "</li>";

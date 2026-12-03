@@ -1,5 +1,6 @@
 /* Practice pages template: persona, interview, coding, insights and survey pages.
-   Data comes inline in each page as window.PR (copied from the current site's pages for the approved drafts).
+   Data comes inline in each page as window.PR (copied from the current site's pages for the approved drafts);
+   Coding prep writes its modules into the page itself, so its outside links are plain new-tab anchors.
    No network calls. Storage is per-viewer convenience only, under "fde-d:pr-", and every access is wrapped. */
 (function () {
   "use strict";
@@ -609,10 +610,132 @@
   }
 
   /* =================================================================== coding */
-  /* Coding prep (the coding() part of the draft) is added with the Coding prep page: it links out to practice
-     problems and solution videos, which this shared file does not carry yet. */
+  /* Coding prep: the tiers, modules and problem rows are written into the page (every outside link is a new-tab
+     anchor there); this part only shows one tier and module at a time, keeps checkmarks in this browser, and opens
+     the thinking-partner preview, which takes the problem's link from its row. */
+  function coding() {
+    var root = $("#cd"), tiersEl = $("#cd-tiers");
+    if (!root || !tiersEl) return;
+    var say = announcer("cd-live"), tabs = $$("[role=tab]", tiersEl), panels = $$(".cd-panel", root);
+    var done = ls("coding", {}), pos = ls("coding-pos", { tier: 0, mod: {} });
+    function mods(ti) { return $$(".cd-mod", panels[ti]); }
+    function isDone(row) { return !!done[row.getAttribute("data-slug")]; }
+    function count(list) { return list.filter(function (r) { return !isDone(r); }).length; }
+    function modState(m) {
+      var ess = $$(".cd-ess .cd-prob", m), left = count(ess);
+      if (ess.length && left) return left + " essential" + (left > 1 ? "s" : "") + " left";
+      var reps = count($$(".cd-add .cd-prob", m));
+      return reps ? (ess.length ? "Essentials done, " : "Reps module, ") + reps + " rep" + (reps > 1 ? "s" : "") + " open" : "Module complete";
+    }
+    function curMod(ti) { return Math.max(0, Math.min((pos.mod[ti] | 0), mods(ti).length - 1)); }
+    function sync() {
+      $$(".cd-prob", root).forEach(function (row) { var d = isDone(row); row.toggleAttribute("data-done", d); $("input", row).checked = d; });
+      tabs.forEach(function (b, ti) {
+        var ess = $$(".cd-ess .cd-prob", panels[ti]), n = ess.length - count(ess);
+        $(".cd-n", b).textContent = n + " of " + ess.length + " essentials";
+        $(".cd-prog i", b).style.setProperty("--p", (ess.length ? n / ess.length : 0).toFixed(3));
+      });
+      panels.forEach(function (p, ti) {
+        var pills = $$(".cd-mod-pill", p);
+        mods(ti).forEach(function (m, mi) { var st = modState(m); $(".cd-st", m).textContent = st; $(".vh", pills[mi]).textContent = ", " + st; });
+      });
+    }
+    function show(dir) {
+      var ti = pos.tier, mi = curMod(ti);
+      tabs.forEach(function (b, i) { b.setAttribute("aria-selected", String(i === ti)); b.tabIndex = i === ti ? 0 : -1; });
+      panels.forEach(function (p, i) { p.hidden = i !== ti; });
+      mods(ti).forEach(function (m, i) { m.hidden = i !== mi; });
+      $$(".cd-mod-pill", panels[ti]).forEach(function (b, i) { b.setAttribute("aria-pressed", String(i === mi)); });
+      if (dir) enter(mods(ti)[mi], dir);
+    }
+    function goMod(i, dir) {
+      pos.mod[pos.tier] = i; save("coding-pos", pos); show(dir);
+      scrollToTop($(".cd-mods", panels[pos.tier])); $(".cd-mod-h", mods(pos.tier)[curMod(pos.tier)]).focus({ preventScroll: true });
+    }
+    function goTier(i, focusTab) { pos.tier = i; save("coding-pos", pos); show("fade"); if (focusTab) tabs[i].focus(); }
+    tiersEl.addEventListener("click", function (e) { var b = e.target.closest("[data-tier]"); if (b) goTier(+b.getAttribute("data-tier")); });
+    tabKeys(tiersEl, "[role=tab]", function (b) { goTier(+b.getAttribute("data-tier"), true); });
+    function setDone(s, v) {
+      if (v) done[s] = 1; else delete done[s];
+      save("coding", done); sync();
+      say(modState(mods(pos.tier)[curMod(pos.tier)]) + ".");
+    }
+    root.addEventListener("change", function (e) { var row = e.target.closest(".cd-prob"); if (row && e.target.type === "checkbox") setDone(row.getAttribute("data-slug"), e.target.checked); });
+    root.addEventListener("click", function (e) {
+      var b;
+      if ((b = e.target.closest("[data-lc]"))) { setDone(b.closest(".cd-prob").getAttribute("data-slug"), true); return; }
+      if ((b = e.target.closest(".cd-mod-pill"))) { var i = +b.getAttribute("data-mod"), c = curMod(pos.tier); if (i !== c) goMod(i, i > c ? "fwd" : "back"); return; }
+      if ((b = e.target.closest("[data-step]"))) { var st = +b.getAttribute("data-step"); goMod(curMod(pos.tier) + st, st > 0 ? "fwd" : "back"); return; }
+      if (e.target.closest("[data-next-tier]")) { goTier(pos.tier + 1); scrollToTop(tiersEl); tabs[pos.tier].focus({ preventScroll: true }); return; }
+      if ((b = e.target.closest("[data-cc]"))) openPartner(b.closest(".cd-prob"), b);
+    });
 
-  /* =================================================================== insights */
+    /* the thinking partner, shown the way the lesson's Ask tab is: context chips, a form, an honest note */
+    var sheet, pads = ls("coding-pad", {}), chats = {}, opener = null, curSlug = null, lang = "python";
+    function buildSheet() {
+      sheet = document.createElement("dialog");
+      sheet.className = "cd-sheet"; sheet.setAttribute("aria-labelledby", "cd-sh-h");
+      sheet.innerHTML = '<div class="cd-sheet-in"><div class="cd-sheet-head"><h2 id="cd-sh-h"></h2><span class="cd-diff" id="cd-sh-d"></span><a class="btn btn-outline" id="cd-sh-lc" target="_blank" rel="noopener">Open on LeetCode</a><button type="button" class="btn btn-quiet" data-close>Close</button></div>' +
+        '<div class="cd-sheet-body"><section aria-labelledby="cd-ump-h"><h3 class="pr-h3" id="cd-ump-h">UMPIRE</h3><ol class="cd-ump" id="cd-ump">' + PR.umpire.map(function (u) { return "<li>" + esc(u) + "</li>"; }).join("") + '</ol><p class="cd-rule">' + esc(PR.coachRule || "") + "</p></section>" +
+        '<section class="cd-pad" aria-labelledby="cd-pad-h"><div class="in-prompt-head"><h3 class="pr-h3" id="cd-pad-h">Scratchpad</h3><div class="cd-langs" role="group" aria-label="Language"><button type="button" class="chip" data-lang="python">Python</button><button type="button" class="chip" data-lang="java">Java</button></div></div>' +
+        '<label class="sr-only" for="cd-code">Scratchpad code</label><textarea id="cd-code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><p class="pr-hint">' + esc(PR.scratch || "") + "</p></section>" +
+        '<section class="cd-chat" aria-labelledby="cd-chat-h"><h3 class="pr-h3" id="cd-chat-h">Thinking partner</h3><div class="ctx-chips" id="cd-ctx" aria-label="What the partner is using"></div><ul class="cd-log" id="cd-log" aria-live="polite"></ul>' +
+        '<form id="cd-form"><label class="sr-only" for="cd-in">Your thinking</label><textarea class="pr-input" id="cd-in" rows="3" placeholder="' + esc(PR.coachPh || "") + '"></textarea><p class="iv-row iv-row-tight"><button type="submit" class="btn btn-primary">Send</button></p></form>' +
+        '<p class="pr-hint">Preview: the thinking partner isn’t connected here yet, and nothing leaves this page. Each reply is the next UMPIRE step from the checklist; the live partner asks one question per turn and never writes code.</p></section></div></div>';
+      document.body.appendChild(sheet);
+      sheet.addEventListener("click", function (e) {
+        if (e.target === sheet || e.target.closest("[data-close]")) closePartner();
+        var l = e.target.closest("[data-lang]"); if (l) { lang = l.getAttribute("data-lang"); syncPad(); }
+      });
+      sheet.addEventListener("cancel", function (e) { e.preventDefault(); closePartner(); });
+      $("#cd-code", sheet).addEventListener("input", function (e) { pads[curSlug] = pads[curSlug] || {}; pads[curSlug][lang] = e.target.value; save("coding-pad", pads); });
+      $("#cd-in", sheet).addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#cd-form", sheet).requestSubmit(); } });
+      $("#cd-form", sheet).addEventListener("submit", function (e) {
+        e.preventDefault();
+        var inp = $("#cd-in", sheet), text = inp.value.trim(); if (!text) return;
+        var c = chats[curSlug] = chats[curSlug] || [];
+        c.push({ me: true, t: text });
+        var k = c.filter(function (x) { return x.me; }).length - 1;
+        c.push({ me: false, step: Math.min(k, PR.umpire.length - 1) });
+        inp.value = ""; drawLog();
+      });
+    }
+    function syncPad() {
+      $$("[data-lang]", sheet).forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang)); });
+      $("#cd-code", sheet).value = ((pads[curSlug] || {})[lang]) || "";
+    }
+    function drawLog() {
+      var c = chats[curSlug] || [], cur = -1;
+      $("#cd-log", sheet).innerHTML = c.map(function (x) {
+        if (x.me) return "<li data-me>" + esc(x.t) + "</li>";
+        cur = x.step;
+        return "<li>" + esc(PR.umpire[x.step]) + "<small>Next UMPIRE step, from the checklist</small></li>";
+      }).join("");
+      $$("#cd-ump li", sheet).forEach(function (li, i) { li.toggleAttribute("data-cur", i === cur); });
+      var log = $("#cd-log", sheet); log.scrollTop = log.scrollHeight;
+    }
+    function openPartner(row, from) {
+      if (!row) return;
+      if (!sheet) buildSheet();
+      var name = row.getAttribute("data-n"), pat = row.getAttribute("data-p"), d = row.getAttribute("data-d");
+      curSlug = row.getAttribute("data-slug"); opener = from;
+      $("#cd-sh-h", sheet).textContent = name;
+      var dd = $("#cd-sh-d", sheet); dd.textContent = PR.DIFF[d] || ""; dd.setAttribute("data-d", d);
+      $("#cd-sh-lc", sheet).href = $("[data-lc]", row).href;
+      $("#cd-ctx", sheet).innerHTML = '<span class="ctx-chip">Using: ' + esc(name) + '</span><span class="ctx-chip">' + esc(pat) + '</span><span class="ctx-chip">Your scratchpad rides along</span>';
+      syncPad(); drawLog();
+      if (typeof sheet.showModal === "function") sheet.showModal(); else sheet.setAttribute("open", "");
+      $("#cd-in", sheet).focus();
+    }
+    function closePartner() {
+      if (typeof sheet.close === "function") sheet.close(); else sheet.removeAttribute("open");
+      if (opener && document.contains(opener)) opener.focus();
+    }
+
+    pos.tier = Math.max(0, Math.min(tabs.length - 1, pos.tier | 0));
+    sync(); show();
+  }
+
   function insights() {
     var root = $("#in-steps"); if (!root) return;
     var say = announcer("in-live"), vals = ls("insights", {});
@@ -690,6 +813,6 @@
   }
 
   var page = document.body.getAttribute("data-page");
-  var run = { persona: persona, interview: interview, insights: insights, survey: survey }[page];
+  var run = { persona: persona, interview: interview, coding: coding, insights: insights, survey: survey }[page];
   if (run) run();
 })();
