@@ -2,8 +2,8 @@
    It reads the page's context (body[data-ask-context], else the file name) from window.ASK_CONTEXT,
    which d/tools/build-ask.cjs generates. Each context says what the page delivers, what Ask can
    help with, and, on a lesson day, what is coming later in the week, so Ask can point ahead.
-   Draft: no network calls. Replies are canned so the layout can be judged; live, they come from the
-   existing study assistant with the page's context file as its prompt. Any [data-ask-open] opens it. */
+   Signed in on a lesson day, answers come from the study assistant the current lessons use (see "live answers").
+   Elsewhere, replies are drafted from the page's context. Any [data-ask-open] opens it. */
 (function () {
   "use strict";
   // ASK_EXTRA: contexts a page adds itself (the news page); FDE_ASK_HOOK: a page-level answerer tried first (briefs)
@@ -133,11 +133,60 @@
     log.appendChild(el);
     log.scrollTop = log.scrollHeight;
   }
+  /* ---------- live answers: the study assistant, for a signed-in learner on a lesson day ----------
+     Same service and budget as the current lessons' reading coach (/reading/start, /reading/message).
+     Signed out, off a lesson, or when the service does not answer, Ask keeps its drafted replies. */
+  var RUN = String(window.FDE_RUN_URL || "").replace(/\/$/, "");
+  var DAYMETA = document.querySelector('meta[name="fde-day"]');
+  var LIVE_DAY = DAYMETA ? DAYMETA.getAttribute("content") : "";
+  var busy = false, locked = "";
+  function who() { try { return window.FDE_getIdentity ? window.FDE_getIdentity() : null; } catch (e) { return null; } }
+  function live() { var i = who(); return RUN && LIVE_DAY && /^w\d{2}d[1-5]$/.test(LIVE_DAY) && i && i.code ? i : null; }
+  function sidKey() { return "fde-ask-sid-" + LIVE_DAY; }
+  function post(path, body) {
+    return fetch(RUN + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return {}; }); });
+  }
+  function textHtml(t) {
+    return String(t || "").trim().split(/\n{2,}/).map(function (p) { return "<p>" + esc(p).replace(/\n/g, "<br>") + "</p>"; }).join("");
+  }
+  function sysLine(t) { add("bot", '<p class="ask-sys">' + esc(t) + "</p>"); }
+  function budget(d) {
+    if (window.FDE_usageNotice && d) { var n = window.FDE_usageNotice(d.budgetLeft, d.budgetTotal); if (n) sysLine(n.text); }
+  }
+  function session(i) {
+    var sid = ""; try { sid = sessionStorage.getItem(sidKey()) || ""; } catch (e) {}
+    if (sid) return Promise.resolve(sid);
+    return post("/reading/start", { passcode: i.code, reading: LIVE_DAY }).then(function (d) {
+      if (!d || !d.ok || !d.sessionId) throw new Error((d && d.error) || "start");
+      try { sessionStorage.setItem(sidKey(), d.sessionId); } catch (e) {}
+      budget(d);
+      return d.sessionId;
+    });
+  }
+  function askLive(i, q, retried) {
+    busy = true;
+    var wait = document.createElement("div"); wait.className = "ask-msg ask-bot ask-wait"; wait.innerHTML = "<p>Thinking\u2026</p>";
+    log.appendChild(wait); log.scrollTop = log.scrollHeight;
+    function end() { busy = false; if (wait.parentNode) wait.parentNode.removeChild(wait); }
+    session(i).then(function (sid) { return post("/reading/message", { sessionId: sid, text: q }); }).then(function (d) {
+      if (d && d.ok) { end(); add("bot", textHtml(d.reply)); budget(d); if (d.capped) { locked = "This conversation has reached its length. Reload the page to start a fresh one."; sysLine(locked); } return; }
+      var err = d && d.error;
+      if (err === "session_not_found" && !retried) { try { sessionStorage.removeItem(sidKey()); } catch (e) {} end(); askLive(i, q, true); return; }
+      end();
+      if (err === "cap_reached") { locked = "This conversation has reached its length. Reload the page to start a fresh one."; sysLine(locked); return; }
+      if (err === "day_cap_reached") { locked = "You have used today\u2019s assistant budget. The reading and the checks are all still here."; sysLine(locked); return; }
+      add("bot", reply(q)); sysLine("The study assistant did not answer, so this is a drafted reply.");
+    }).catch(function () { end(); add("bot", reply(q)); sysLine("The study assistant could not be reached, so this is a drafted reply."); });
+  }
   function ask(q) {
     q = String(q || "").trim();
-    if (!q) return;
+    if (!q || busy) return;
     add("me", q);
     sugg.hidden = true;
+    if (locked) { sysLine(locked); return; }
+    var i = live();
+    if (i) { askLive(i, q); return; }
     setTimeout(function () { add("bot", reply(q)); }, F.reducedMotion && F.reducedMotion() ? 0 : 280);
   }
   add("bot", "<p>I&rsquo;m set up for <strong>" + esc(ctx.page) + "</strong>." +

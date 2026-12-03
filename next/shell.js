@@ -247,7 +247,12 @@
     closePalette(false);
     if (it.page) { location.href = it.page; return; }
     if (typeof FDE.onJump === "function") FDE.onJump(it);
-    else location.href = it.id === "w01d1" ? "lesson.html" : "hub.html#" + it.id;
+    else {
+      // A day with a new page opens it; any other day opens its week on the curriculum page.
+      var has = (window.PAGES || []).some(function (p) { return p.file === it.id + ".html"; });
+      var pd = parseDayId(it.id);
+      location.href = has ? it.id + ".html" : "index.html" + (pd ? "#week-" + pd.w : "");
+    }
   }
 
   function openPalette(from) {

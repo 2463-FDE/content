@@ -7,114 +7,86 @@
 <meta name="theme-color" content="#17191d" media="(prefers-color-scheme: dark)">
 <script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("fde-d:theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="shell.css">
-<title>New Site Shell</title>
-<meta name="description" content="The shared shell for the FDE program's new site: tokens, controls, search and Ask, staged ahead of the page rollout.">
-<style>
-  .sp { padding-bottom: 72px; }
-  .sp section { margin-top: 48px; }
-  .sp h2 { font-size: var(--t-title); letter-spacing: -0.015em; }
-  .sp-note { max-width: var(--measure); color: var(--text-muted); }
-  .sp-sw { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); }
-  .sp-sw li { border: 1px solid var(--hairline); border-radius: var(--r-card); overflow: hidden; background: var(--surface-1); font-size: var(--t-small); }
-  .sp-sw i { display: block; height: 56px; border-bottom: 1px solid var(--hairline); }
-  .sp-sw code { display: block; padding: 8px 10px; font-family: var(--font-mono); font-size: var(--t-label); }
-  .sp-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; }
-  .sp-type > * { margin: 10px 0 0; }
-  .sp-panel { margin-top: 16px; padding: 20px; border-radius: var(--r-panel); background: var(--surface-1); border: 1px solid var(--hairline); max-width: 40rem; }
-</style>
+<title>Curriculum | FDE program</title>
+<meta name="description" content="The FDE program's ten weeks: where you are, what is open now and what comes next.">
+<meta name="fde-shell" content="next">
+<meta name="fde-root" content="../">
+<link rel="stylesheet" href="learner.css">
+<link rel="stylesheet" href="hub.css">
 </head>
-<body data-page="shell" data-ask-context="shell">
-<a class="skip" href="#main">Skip to content</a>
+<body data-page="hub" data-ask-context="hub">
+<a class="skip" href="#main">Skip to the curriculum</a>
 <header class="topbar material">
   <div class="wrap topbar-in">
-    <a class="brand" href="../index.html" aria-label="FDE program, current site">
+    <a class="brand" href="index.html" aria-label="FDE program, curriculum">
       <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false"><rect x="1" y="1" width="20" height="20" rx="6"/><path d="M7 15.5V6.5h7M7 11h5.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span class="brand-text">FDE program</span>
     </a>
     <nav class="topnav" aria-label="Primary">
-      <a href="../index.html">Current site</a>
-      <a href="index.html" aria-current="page">New shell</a>
+      <a href="index.html" aria-current="page">Curriculum</a>
+      <a href="#resources" data-nav="resources">Resources</a>
+      <a href="../client-delivery.html">Client</a>
+      <a href="../market-brief.html" data-nav="news">News</a>
     </nav>
     <button type="button" class="search-btn" data-palette-open aria-keyshortcuts="Control+K Meta+K /"><span data-icon="search"></span><span class="lbl">Search</span><kbd>/</kbd></button>
     <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch theme"></button>
   </div>
 </header>
 
-<main id="main" tabindex="-1">
-<div class="wrap sp">
-  <div class="page-head">
-    <h1>The new site&rsquo;s shell</h1>
-    <p class="page-sub">Tokens, controls, search and Ask that every redesigned page shares. Pages arrive in later pull requests; until then this page is the only one here.</p>
-  </div>
-
-  <section aria-labelledby="h-tok">
-    <h2 id="h-tok">Colour tokens</h2>
-    <p class="sp-note">Each token is defined for light, then again for dark under the system setting and the theme switch. Switch the theme at the top right to check both.</p>
-    <ul class="sp-sw" id="sp-sw"></ul>
-  </section>
-
-  <section aria-labelledby="h-type">
-    <h2 id="h-type">Type</h2>
-    <div class="sp-type">
-      <p style="font-size:var(--t-headline);font-weight:700;letter-spacing:-0.03em;line-height:1.05">Headline</p>
-      <p style="font-size:var(--t-title);font-weight:650">Title</p>
-      <p style="font-size:var(--t-body)">Body text sits near 65 characters wide so a lesson reads comfortably on a laptop and a phone.</p>
-      <p style="font-size:var(--t-small);color:var(--text-muted)">Small, for meta lines and captions.</p>
-      <p style="font-size:var(--t-label);font-weight:650;letter-spacing:0.05em;text-transform:uppercase;color:var(--accent-ink)">Label</p>
+<main class="wrap hub" id="main" tabindex="-1">
+  <section class="hub-hero" aria-labelledby="hub-h">
+    <p class="kick">Ten weeks, one client engagement at a time</p>
+    <h1 id="hub-h">Your FDE program</h1>
+    <p id="hub-sub">Each day is a short brief, a build and a check. Pick up where you left off.</p>
+    <div class="row">
+      <a class="btn btn-primary" id="hub-continue" href="w01d1.html">Start Week 1</a>
+      <span class="hub-meter" id="hub-meter"><span class="bar" aria-hidden="true"><i style="width:0%"></i></span><span class="num" id="hub-count">0 of 50 days done</span></span>
     </div>
   </section>
 
-  <section aria-labelledby="h-ctl">
-    <h2 id="h-ctl">Controls</h2>
-    <div class="sp-row">
-      <button type="button" class="btn btn-primary">Primary action</button>
-      <button type="button" class="btn btn-quiet">Quiet</button>
-      <button type="button" class="btn btn-outline">Outline</button>
-      <button type="button" class="linkish">Text link</button>
-    </div>
-    <div class="sp-row" role="group" aria-label="Example chips">
-      <button type="button" class="chip" aria-pressed="true">All</button>
-      <button type="button" class="chip" aria-pressed="false">Dev tools</button>
-      <button type="button" class="chip" aria-pressed="false">Practice</button>
-    </div>
-    <div class="sp-row">
-      <span class="state" data-state="not-started">Not started</span>
-      <span class="state" data-state="in-progress">In progress</span>
-      <span class="state" data-state="done">Done</span>
-    </div>
+  <section aria-labelledby="weeks-h">
+    <h2 id="weeks-h">The ten weeks</h2>
+    <ol class="hub-weeks" id="hub-weeks"></ol>
+    <noscript><p class="hub-note">The week list needs JavaScript. Week 1 starts at <a href="w01d1.html">Day 1</a>.</p></noscript>
   </section>
 
-  <section aria-labelledby="h-ask">
-    <h2 id="h-ask">Search and Ask</h2>
-    <div class="sp-panel">
-      <p>Press <kbd>/</kbd> or <kbd>Ctrl</kbd> <kbd>K</kbd> to search days and pages. Ask opens a side chat that answers from the page it&rsquo;s on. In this staged copy it gives drafted replies and makes no network calls.</p>
-      <div class="sp-row"><button type="button" class="btn btn-primary" data-ask-open>Open Ask</button></div>
-    </div>
+  <section id="resources" aria-labelledby="res-h">
+    <h2 id="res-h">Resources</h2>
+    <ul class="hub-res">
+      <li id="hub-lead" hidden><a href="../client-lead.html"><b>Your client lead</b><span>Chat and email with the client, and ask for sign-off</span></a></li>
+      <li><a href="../client-delivery.html"><b>Client delivery</b><span>The weekly client ask and how to deliver it</span></a></li>
+      <li><a href="../system-design.html"><b>System design</b><span>The weekly design challenge</span></a></li>
+      <li><a href="../gauntlet.html"><b>AI interview</b><span>Interview and system design practice</span></a></li>
+      <li><a href="../coding-prep.html"><b>Coding prep</b><span>Practice problems for the coding round</span></a></li>
+      <li><a href="../alt-research.html"><b>Alternative research</b><span>Other tools and approaches worth knowing</span></a></li>
+      <li><a href="../atlas/index.html"><b>Mindset atlas</b><span>How an FDE thinks through a client problem</span></a></li>
+      <li><a href="../persona-communications.html"><b>Persona communications</b><span>Practise talking to each kind of stakeholder</span></a></li>
+      <li><a href="../estimating-delivery.html"><b>Estimating delivery</b><span>Sizing work you can stand behind</span></a></li>
+      <li><a href="../delivery-track.html"><b>Delivery track</b><span>The delivery skills, week by week</span></a></li>
+      <li><a href="../fde-insights.html"><b>FDE insights</b><span>Your weekly self-assessment</span></a></li>
+      <li><a href="../certifications.html"><b>Cloud paths and certifications</b><span>Which certifications fit your path</span></a></li>
+      <li><a href="../market-brief.html"><b>Market brief</b><span>This week's AI news, for a client conversation</span></a></li>
+      <li><a href="../weeks/w01/survey.html"><b>Week 1 survey</b><span>Tell us how the first week went</span></a></li>
+    </ul>
+    <p class="hub-note">These pages are still on the current site while they move to the new design.</p>
   </section>
-</div>
 </main>
 
+<p class="sr-only" role="status" aria-live="polite" id="live"></p>
+
 <footer class="site-foot">
-  <div class="wrap"><p>FDE program. New site shell, staged. Not linked from the current site yet.</p><p><a class="linkish" href="../index.html">Back to the current site</a></p></div>
+  <div class="wrap"><p>FDE program. Weeks open here as they move to the new design.</p></div>
 </footer>
 
-<script>window.ASK_EXTRA={shell:{kind:"page",page:"New site shell",delivers:["The shared tokens, controls, search and Ask for the redesigned pages."],questions:["What is this page for?","Which pages come next?"]}};</script>
 <script src="data.js"></script>
 <script src="pages.js"></script>
 <script src="shell.js"></script>
-<script>
-// Until the new lesson pages land, a day picked in search opens the current site's lesson page.
-window.FDE.onJump = function (it) {
-  var m = /^w(\d{2})d([1-5])$/.exec(it.id || "");
-  if (m) location.href = "../weeks/w" + m[1] + "/" + (m[1] === "01" ? "d" + m[2] : "w" + m[1] + "d" + m[2]) + ".html";
-};
-(function () {
-  var names = ["--bg", "--surface-1", "--surface-2", "--surface-3", "--hairline", "--control-line", "--text", "--text-muted",
-    "--accent", "--accent-fill", "--accent-ink", "--accent-wash", "--healthy", "--degraded", "--fault", "--advisor"];
-  document.getElementById("sp-sw").innerHTML = names.map(function (n) {
-    return '<li><i style="background:var(' + n + ')"></i><code>' + n + "</code></li>";
-  }).join("");
-})();
-</script>
+<script src="../assets/js/roster.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/progress.js"></script>
+<script src="../assets/js/usage-notice.js"></script>
+<script src="learner.js"></script>
+<script src="open-weeks.js"></script>
+<script src="hub.js"></script>
 </body>
 </html>

@@ -57,8 +57,13 @@ test("no outside hosts and no network calls beyond same-folder files", () => {
     assert.doesNotMatch(s, /https?:\/\//, f + " names an outside address");
     assert.doesNotMatch(s, /XMLHttpRequest|WebSocket|sendBeacon|EventSource/, f + " opens a network channel");
   }
+  // Ask fetches its context file, and, for a signed-in learner, the program's own service, whose address
+  // comes only from window.FDE_RUN_URL (../assets/js/roster.js), never from a page.
   const calls = (read("ask.js").match(/fetch\(([^)]*)\)/g) || []);
-  for (const c of calls) assert.match(c, /^fetch\(BASE \+ "context\//, "unexpected fetch: " + c);
+  for (const c of calls) assert.match(c, /^fetch\((BASE \+ "context\/|RUN \+ path)/, "unexpected fetch: " + c);
+  for (const f of ["ask.js", "learner.js"]) assert.match(read(f), /var RUN = String\(window\.FDE_RUN_URL \|\| ""\)/, f + " takes the service address from roster.js");
+  const lcalls = (read("learner.js").match(/fetch\(([^)]*)\)/g) || []);
+  assert.deepEqual(lcalls.map((c) => c.slice(0, 30)), ['fetch(RUN + "/concept-check", '.slice(0, 30)], "learner.js only sends the day summary");
 });
 
 test("no private names in the staged shell", () => {
