@@ -169,3 +169,57 @@ test("the curriculum page, the resource pages, News and the top bar link only to
     assert.ok(fs.existsSync(path.join(__dirname, "..", "next", h)), h + " exists in next/");
   }
 });
+
+// Runs news.js against one week of news-data.js with a bare stand-in for the page, and returns the cards' HTML.
+function renderNewsWeek(week) {
+  const vm = require("node:vm");
+  const els = {};
+  const el = (k) => els[k] || (els[k] = {
+    innerHTML: "", textContent: "", hidden: false, value: "",
+    querySelector: (s) => el(k + " " + s), querySelectorAll: () => [],
+    addEventListener() {}, setAttribute() {}, getAttribute: () => "", closest: () => null, focus() {},
+  });
+  const ctx = { window: { NEWS: [week], PAGES: [], WEEKS: [] }, document: { getElementById: (id) => el("#" + id) }, URL, Date, Math, String, JSON };
+  ctx.window.window = ctx.window;
+  vm.runInNewContext("var window = this.window, document = this.document;\n" + read("news.js"), ctx);
+  return el("#nw #nw-lead").innerHTML + el("#nw #nw-list").innerHTML;
+}
+
+test("News links each story to its article only when it has a safe https source, in a new tab; no dead # links", () => {
+  const js = read("news.js"), html = read("news.html");
+  assert.doesNotMatch(js, /href="#"|data-read|nw-toast/, "no placeholder Read link or its note");
+  assert.doesNotMatch(html, /nw-toast/);
+  const ctx = {}; require("node:vm").runInNewContext(read("news-data.js"), (ctx.window = ctx, ctx));
+  let linked = 0, unlinked = 0;
+  for (const week of ctx.NEWS) {
+    const out = renderNewsWeek(week);
+    assert.doesNotMatch(out, /href="#"/, week.week + " has a dead link");
+    for (const a of out.match(/<a [^>]*>/g) || []) {
+      if (!/href="https?:/.test(a)) continue;
+      assert.match(a, /^<a (class="[^"]*" )?href="https:\/\/[^"\s]+" target="_blank" rel="noopener"( aria-label="[^"]*")?>$/, a);
+    }
+    for (const it of week.items.filter((x) => !x.superseded)) {
+      const u = it.sources[0] && it.sources[0].url;
+      if (u) {
+        assert.match(u, /^https:\/\/[^\s@"]+$/, it.id + " source url");
+        assert.ok(out.includes('href="' + new URL(u).href.replace(/&/g, "&amp;") + '"'), it.id + " is shown without its link");
+        linked++;
+      } else unlinked++;
+    }
+  }
+  assert.ok(linked >= 20 && unlinked >= 1, "stories with and without a source link: " + linked + ", " + unlinked);
+  // a story without a source shows its headline as text and no Read link
+  const bare = renderNewsWeek({ week: "2026-W01", from: "2026-01-05", to: "2026-01-11", items: [{ id: "x", section: "dev", badge: "fyi", published: "2026-01-06",
+    headline: "Plain story", summary: "A story. More.", tags: [], dates: [], sources: [{ org: "Org", title: "t", kind: "primary" }, { org: "B", title: "b", kind: "primary", url: "https://b.example/x" }], superseded: null, flags: [], links: [] },
+    { id: "y", section: "dev", badge: "fyi", published: "2026-01-06", headline: "Odd story", summary: "Another. More.", tags: [], dates: [],
+    sources: [{ org: "Org", title: "t", kind: "primary", url: "javascript:alert(1)" }], superseded: null, flags: [], links: [] }] });
+  assert.doesNotMatch(bare, /<a [^>]*href=/, "no link without a safe first source: " + bare);
+  assert.doesNotMatch(bare, /Read (article|on)/);
+});
+
+test("every resource page in next/ shows the signed-in badge (learner.js after shell.js)", () => {
+  for (const f of ["news.html", "atlas.html", "certifications.html", "alt-research.html", "alt-research-example.html", "delivery-track.html", "estimating-delivery.html", "fde-insights.html"]) {
+    assert.match(read(f), /<script src="shell\.js"><\/script>\s*<script src="learner\.js"><\/script>/, f);
+    assert.match(read(f), /<link rel="stylesheet" href="learner\.css">/, f + " styles the badge");
+  }
+});
