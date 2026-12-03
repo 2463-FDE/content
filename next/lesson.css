@@ -23,7 +23,10 @@
 .lesson[data-tab="notes"] { --wb-w: clamp(340px, 26vw, 30rem); }
 .lesson[data-tab="board"] { --wb-w: clamp(420px, 45vw, 52rem); }
 /* The reading column centers in the space left, wide enough for activities; prose keeps its measure. */
-@media (min-width: 1024px) { .read { max-width: 54rem; margin-inline: auto; } }
+/* The reading column uses the room left beside the workbench (no centered 54rem box, so no wide empty gutters);
+   prose keeps a readable measure inside it. On wide screens the workbench grows too. */
+@media (min-width: 1024px) { .read { max-width: none; margin-inline: 0; } }
+@media (min-width: 1440px) { .lesson { --wb-w: clamp(360px, 34vw, 48rem); } .lesson[data-tab="notes"] { --wb-w: clamp(340px, 28vw, 36rem); } }
 /* On the board step the board gets a little more room, and the play-by-play beside it is short: one line per step,
    and the current step's detail only. */
 @media (min-width: 1024px) { .lesson[data-mode="step"][data-zone="board"][data-tab="board"] { --wb-w: clamp(480px, 52vw, 58rem); } }
@@ -764,3 +767,13 @@ body[data-sheet-open] .dv-fab { opacity: 0; pointer-events: none; }
 .part-brief .prose p:last-child { margin-bottom: 0; }
 .board-pick { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
 .prose[data-collapsed] > :first-child + :is(.cloudpath, .mindset) { display: block; }
+
+/* ---------- One place for position (Charles, Dec 3) ----------
+   The step row alone says where you are. The extra counters above and below it said different things
+   (step 2 of 6, step 4 of 8, chapter 2 of 4), so they are hidden: the day line over the title, the row's caption,
+   the mode bar's step count and each chapter's kicker. The step row's aria-current still tells screen readers. */
+.lede-where, .stepper-cap, .step-kicker { display: none; }
+#step-count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }  /* still announced */
+.mode-bar { justify-content: flex-end; }
+.step .prose, .step-sub { max-width: min(100%, 50rem); }
+.summary, .intro figcaption { max-width: 46rem; }

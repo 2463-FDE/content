@@ -201,3 +201,11 @@ test("a walkthrough counts as seen once it shows, and the lesson tour runs once 
   const lj = read("lesson.js");
   assert.match(lj, /P\.ORDER\.some\(function \(d\) \{ return d !== DAY && P\.status\(d\) !== "none"; \}\)/);
 });
+
+test("lessons carry one position marker: the step row, with no clashing counters and no wide empty gutters", () => {
+  const lcss = read("lesson.css");
+  assert.match(lcss, /\.lede-where, \.stepper-cap, \.step-kicker \{ display: none; \}/);
+  assert.match(lcss, /#step-count \{ position: absolute;[^}]*clip-path: inset\(50%\)/, "the count stays for screen readers");
+  assert.match(lcss, /@media \(min-width: 1024px\) \{ \.read \{ max-width: none; margin-inline: 0; \} \}/);
+  assert.doesNotMatch(lcss, /\.read \{ max-width: 54rem; margin-inline: auto; \}/);
+});
