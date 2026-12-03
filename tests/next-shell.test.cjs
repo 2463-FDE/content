@@ -293,5 +293,32 @@ test("the curriculum page runs a welcome tour once after sign-in, with a button 
   assert.match(hub, /firstVisit\("welcome"/);
   assert.match(hub, /start\("welcome"/);
   assert.match(hub, /signedIn\(\)/);
-  for (const t of ["#hub-continue", "#hub-weeks", 'data-menu="client"', 'data-menu="res"', ".client-icon", ".menu-btn", ".search-btn"]) assert.ok(hub.includes(t), t);
+  for (const t of ["#hub-continue", "#wk-strip", 'data-menu="client"', 'data-menu="res"', ".client-icon", ".menu-btn", ".search-btn"]) assert.ok(hub.includes(t), t);
+});
+
+test("the curriculum page follows the approved hub draft: Today, week tabs, the client column, one compact resources row", () => {
+  const html = read("index.html");
+  const hub = read("hub.js");
+  const hcss = read("hub.css");
+  for (const id of ["hub-today", "today-n", "today-line", "today-sub", "hub-continue", "hub-count", "hub-tour", "hub-weeks", "wk-strip", "wk-tabs", "wk-panels", "resources", "hub-lead", "hub-allres"]) {
+    assert.ok(html.includes(`id="${id}"`), "index.html must keep #" + id);
+  }
+  assert.match(html, /id="wk-tabs" role="tablist"/);
+  assert.match(html, /<section class="more" id="resources"/);
+  assert.doesNotMatch(html, /class="hub-res"|id="hub-meter"/, "the old resources grid and progress bar are gone");
+  assert.ok(html.indexOf("client-delivery-data.js") < html.indexOf("hub.js") && html.indexOf("hub-core.js") < html.indexOf("hub.js"));
+  // tabs: one per week, a real tablist with arrow keys; one tabpanel per week, ids week-N for older links
+  for (const s of ['role="tab"', 'role="tabpanel"', "aria-selected", "aria-controls", '"ArrowRight"', '"ArrowLeft"', '"Home"', '"End"', 'id="week-', "FDE_weekOpen", "Opens soon"]) {
+    assert.ok(hub.includes(s), "hub.js must keep " + s);
+  }
+  // the client column reads the per-week ask from client-delivery-data.js and links that week's packet
+  assert.match(hub, /window\.CLIENT\b/);
+  assert.match(hub, /client-delivery\.html\?w=/);
+  for (const s of ["This week with the client", "The ask", "Talking to", "Next steps", "Ask about this week", "data-ask-week", "Milestone", "fde-learner-progress"]) assert.ok(hub.includes(s), s);
+  // one uniform look: shell tokens only, and the same 1240px column as every page
+  assert.doesNotMatch(hcss, /#[0-9a-f]{3,8}\b/i, "colours come from shell tokens only");
+  assert.match(hcss, /--hub-max: var\(--maxw\)/);
+  assert.match(read("shell.css"), /--maxw: 1240px/);
+  assert.match(hcss, /\.wk-tab:focus-visible/);
+  execFileSync(process.execPath, [path.join(dir, "tools", "build-hub-core.cjs"), "--check"], { stdio: "pipe" });
 });
