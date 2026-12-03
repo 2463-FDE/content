@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><title>Preview sign-in</title>
+<p>Preview only: sets a fake learner identity in this browser so design previews skip the sign-in card. Not used by the live site.</p>
+<script>
+localStorage.setItem("fde_identity", JSON.stringify({code:"preview-only",name:"Preview",role:"learner"}));
+localStorage.setItem("fde-privacy-ack","1");
+var to = new URLSearchParams(location.search).get("to") || "";
+if (/^[\w\-\/.]+\.html$/.test(to) && to.indexOf("..") < 0) location.replace(to + "?tour=off");
+</script>
