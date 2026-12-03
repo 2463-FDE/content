@@ -813,8 +813,10 @@
       save("survey-w" + PR.week, vals);
       if (!live || !live.ready()) { msg.textContent = "Saved in this browser. Sending isn't available right now, so try again later."; return; }
       if (!trainee) { msg.textContent = "Sign in first, then submit, so your answers reach the program. They're saved in this browser meanwhile."; return; }
+      // The id carries no access code: the service files the record under the login it resolves from
+      // trainee, which travels only in the body and is dropped before the record is stored.
       var rec = {
-        id: "survey-w" + PR.week + "-" + trainee, type: "survey", trainee: trainee, week: PR.week,
+        id: "survey-w" + PR.week, type: "survey", trainee: trainee, week: PR.week,
         topics: topics.map(function (t, i) {
           return { topic: t, minutes: Number(vals["min" + i] || 0), difficulty: vals["diff" + i] || null, confidence: vals["conf" + i] || null };
         }),
@@ -822,12 +824,12 @@
         ts: new Date().toISOString()
       };
       btn.disabled = true; msg.textContent = "Sending…";
-      live.post("/track", rec).then(function () {
+      function notSent() { msg.textContent = "It didn't send. Your answers are saved here, so try again in a moment."; }
+      live.post("/track", rec).then(function (r) {
+        if (!r.ok || (r.data && r.data.ok === false)) return notSent();
         vals._submitted = rec.ts; save("survey-w" + PR.week, vals); sync();
         msg.textContent = "Sent to the program. Thank you.";
-      }, function () {
-        msg.textContent = "It didn't send. Your answers are saved here, so try again in a moment.";
-      }).then(function () { btn.disabled = false; });
+      }, notSent).then(function () { btn.disabled = false; });
     });
     sync();
   }
