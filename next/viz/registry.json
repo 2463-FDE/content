@@ -303,6 +303,15 @@
       "could_apply": ["the lesson page's week outline", "search results for a day"]
     },
     {
+      "id": "deep-dive",
+      "decision": "template",
+      "files": ["next/tools/lesson-lib.cjs", "next/tools/build-lessons.cjs", "next/tools/build-w01d1.cjs", "next/lesson.js", "next/lesson.css"],
+      "shows": "Optional Go deeper reading as a list of disclosures at the end of its chapter: title and minutes on one row, the text opening in place beneath it. Opening one moves the figure to its point. Never a separate step.",
+      "inputs": "The current lesson's optional-depth blocks (Go deeper and Reference), in the order they follow their chapter.",
+      "used_in": ["every lesson with optional depth, Weeks 1 to 5"],
+      "could_apply": ["resource pages with optional depth"]
+    },
+    {
       "id": "part-brief",
       "decision": "template",
       "files": ["next/tools/build-lessons.cjs", "next/lesson.css"],
