@@ -154,7 +154,7 @@ test("persona-owned filled CTAs keep AA contrast at rest, on hover, and with a v
   }
 });
 
-function mountPage({ storage = new SpyStorage({ fde_identity: JSON.stringify(LEARNER) }), query = "?simClock=accelerated", clock } = {}) {
+function mountPage({ storage = new SpyStorage({ fde_identity: JSON.stringify(LEARNER) }), query = "?simClock=accelerated", clock, html = PAGE_HTML } = {}) {
   const network = [];
   const intervals = [];
   const view = {
@@ -166,7 +166,7 @@ function mountPage({ storage = new SpyStorage({ fde_identity: JSON.stringify(LEA
     WebSocket: function () { network.push(["websocket"]); throw new Error("network blocked"); }
   };
   view.navigator = { sendBeacon(...args) { network.push(["beacon", args]); return false; } };
-  const doc = new DomDocument(PAGE_HTML, view);
+  const doc = new DomDocument(html, view);
   const saved = {};
   for (const name of ["fetch", "XMLHttpRequest", "WebSocket"]) { saved[name] = globalThis[name]; globalThis[name] = view[name]; }
   let app;
@@ -553,4 +553,34 @@ test("retired-scenario v1 state stays stored untouched, is disclosed, and old de
   const fresh = mountPage({ query: "?simClock=accelerated&project=meridian" });
   assert.equal(fresh.app.state.selectedProject, "morrowfield", "legacy meridian deep link opens the payments engagement");
   assert.equal(fresh.$("pc-legacy-note").hidden, true, "no notice without stored legacy state");
+});
+
+const NEXT_HTML = fs.readFileSync(path.resolve(__dirname, "..", "next", "persona-communications.html"), "utf8");
+
+test("the new-design page runs the same simulation and opens the project its link names", () => {
+  for (const id of new Set([...fs.readFileSync(path.resolve(__dirname, "..", "assets", "js", "persona-communications.js"), "utf8")
+    .matchAll(/getElementById\("([^"]+)"\)/g)].map((m) => m[1]))) {
+    assert.ok(NEXT_HTML.includes(`id="${id}"`), "next/persona-communications.html has #" + id);
+  }
+  assert.match(NEXT_HTML, /<script src="\.\.\/assets\/js\/persona-communications-fixtures\.js"><\/script>\s*<script src="\.\.\/assets\/js\/persona-communications\.js"><\/script>/);
+  assert.match(NEXT_HTML, /<script src="shell\.js"><\/script>\s*<script src="learner\.js"><\/script>/, "the top bar shows who is signed in");
+  assert.match(NEXT_HTML, /<link rel="stylesheet" href="learner\.css">/);
+  for (const [query, project] of [["?project=morrowfield", "morrowfield"], ["?project=juniper-vale", "juniper-vale"], ["?project=meridian", "morrowfield"], ["?project=<x>", "juniper-vale"]]) {
+    const page = mountPage({ html: NEXT_HTML, query });
+    assert.equal(page.app.state.selectedProject, project, query);
+    const tab = page.doc.querySelectorAll("[data-project-tab]").find((b) => b.getAttribute("data-project-tab") === project);
+    assert.equal(tab.getAttribute("aria-selected"), "true", query + " selects its tab");
+    assert.equal(page.$("pc-experience").hidden, false);
+    assert.deepEqual(page.network, [], "no network");
+  }
+  const page = mountPage({ html: NEXT_HTML, query: "?project=morrowfield" });
+  withNetworkBlocked(page, () => sendChat(page, "What is in scope this week?"));
+  assert.equal(page.$("pc-chat-log").children.length >= 2, true, "a reply arrives in the new page's log");
+  const out = mountPage({ html: NEXT_HTML, storage: new SpyStorage(), query: "?project=morrowfield" });
+  assert.equal(out.$("pc-auth-gate").hidden, false, "signed out: the sign-in note shows");
+  assert.equal(out.$("pc-experience").hidden, true);
+  assert.match(NEXT_HTML, /href="client-delivery\.html">Return to Client Delivery to sign in/);
+  const reg = JSON.parse(fs.readFileSync(path.resolve(__dirname, "..", "next", "viz", "registry.json"), "utf8"));
+  const entry = reg.components.find((c) => c.id === "persona-sim");
+  assert.ok(entry && entry.decision === "one-off" && entry.used_in.includes("persona-communications"));
 });

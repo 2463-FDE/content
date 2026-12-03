@@ -45,7 +45,8 @@
 .id-badge .id-name { color: var(--text); font-weight: 600; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; }
 .id-badge .id-role { padding: 2px 8px; border-radius: 999px; background: var(--accent-wash); color: var(--accent-ink); font-weight: 600; }
 .id-badge .id-out { font-size: var(--t-label); }
-@media (max-width: 720px) { .id-badge .id-name, .id-badge .id-role { display: none; } }
+/* Laptop and tablet widths: the top bar's links need the room, so the badge keeps only its dot and Log out. */
+@media (max-width: 1099px) { .id-badge .id-name, .id-badge .id-role { display: none; } }
 
 /* ---------- end-of-day summary, in the finish block ---------- */
 .lsum { display: grid; gap: 10px; margin-top: 4px; }

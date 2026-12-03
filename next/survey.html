@@ -11,6 +11,7 @@
 <meta name="fde-root" content="../">
 <title>Weekly Survey | FDE program</title>
 <meta name="description" content="A short weekly feedback form: time and difficulty per topic, plus the week as a whole.">
+<link rel="stylesheet" href="learner.css">
 <link rel="stylesheet" href="practice.css">
 </head>
 <body data-page="survey">
@@ -38,7 +39,6 @@
       <h1>Week 1: How did it go?</h1>
       <p class="page-sub">Two minutes. Honest numbers help us keep the week sane — especially the quota question.</p>
     </div>
-    <p class="sim-banner"><span>This is a preview of the new survey, and answers here stay in this browser. To send yours to the program, use the current survey page.</span><a class="btn btn-primary" href="../weeks/w01/survey.html">Open the live survey</a></p>
 <div class="sv-progress"><p class="num" id="sv-prog">0 of 7 topics answered</p><div class="sv-bar" aria-hidden="true"><i id="sv-bar"></i></div></div><div class="pr-stepper" id="sv-steps" data-stepper>
     <nav class="pr-pips" aria-label="Steps"><ol><li><button type="button" class="pr-pip" data-go="0"><span class="pr-pip-n num">1</span><span class="pr-pip-t">Mon</span></button></li><li><button type="button" class="pr-pip" data-go="1"><span class="pr-pip-n num">2</span><span class="pr-pip-t">Tue</span></button></li><li><button type="button" class="pr-pip" data-go="2"><span class="pr-pip-n num">3</span><span class="pr-pip-t">Wed</span></button></li><li><button type="button" class="pr-pip" data-go="3"><span class="pr-pip-n num">4</span><span class="pr-pip-t">Thu</span></button></li><li><button type="button" class="pr-pip" data-go="4"><span class="pr-pip-n num">5</span><span class="pr-pip-t">Fri</span></button></li><li><button type="button" class="pr-pip" data-go="5"><span class="pr-pip-n num">6</span><span class="pr-pip-t">Project work</span></button></li><li><button type="button" class="pr-pip" data-go="6"><span class="pr-pip-n num">7</span><span class="pr-pip-t">Weekly system-design challenge</span></button></li><li><button type="button" class="pr-pip" data-go="7"><span class="pr-pip-n num">8</span><span class="pr-pip-t">The week</span></button></li><li><button type="button" class="pr-pip" data-go="8"><span class="pr-pip-n num">9</span><span class="pr-pip-t">Submit</span></button></li></ol></nav>
     <div class="pr-steps"><section class="pr-step" id="t0" data-step="0" aria-labelledby="t0-h">
@@ -115,6 +115,10 @@
 <script src="pages.js"></script>
 <script src="shell.js"></script>
 <script>window.PR = {"topics":["Mon · LLM fundamentals (context, tokens, sampling, hallucination)","Tue · Model selection + API integration patterns","Wed · Prompt engineering + FDE Situation (model requirements)","Thu · Token optimization + output guardrails","Fri · Code review + cloud parity + prompt library + executive/technical readout","Project work (your brownfield project)","Weekly system-design challenge"],"cols":["Reading / activity","Minutes","Difficulty (1 easy–5 hard)","Confidence after (1–5)"],"qs":[{"label":"Total hours on the program this week","k":"hours","kind":"number","opts":[],"ph":"e.g. 38"},{"label":"Overall pace","k":"pace","kind":"select","opts":["Too slow / not enough to do","About right","Too much / overwhelming"],"ph":""},{"label":"Did the \u003cb>$20 Claude Pro\u003c/b> usage limit ever block your work this week?","k":"quota","kind":"select","opts":["Never","Once or twice, minor","Often — it slowed me down","Hard blocker — could not finish work"],"ph":""},{"label":"What took the LONGEST / where did you get stuck?","k":"stuck","kind":"textarea","opts":[],"ph":"be specific"},{"label":"Anything confusing, broken, or missing in the materials?","k":"feedback","kind":"textarea","opts":[],"ph":""}],"week":"01"};</script>
+<script src="../assets/js/roster.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script src="learner.js"></script>
+<script src="live.js"></script>
 <script src="practice.js"></script>
 </body>
 </html>

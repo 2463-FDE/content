@@ -211,6 +211,19 @@
         and a client's rules change mid-engagement. Put the model behind one thin interface that builds the request, sends
         it and parses the reply. Switching is then a config change and a re-run of your eval set, not a rewrite. The
         resilient call in Part 2 is built on that seam.</p>
+        <details class="deep" data-core="optional">
+          <summary>Deeper practice: test the model seam · outside Core 30</summary>
+        <div class="ix-spot"
+          data-snippet="# called from 12 places across the codebase
+resp = openai.chat.completions.create(
+    model=&quot;gpt-6.2-sol&quot;,
+    messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: prompt}],
+)
+answer = resp.choices[0].message.content"
+          data-q="The model aced the scorecard. Six weeks in, the client mandates a self-hosted model for compliance. What does this code cost you, and what was the real mistake?"
+          data-a="The vendor's SDK shape (<code>openai.chat...</code>, <code>resp.choices[0]...</code>) is hard-coded at <b>12 call sites</b>, so a model swap means hunting and replacing across the codebase, then re-testing every one. The pick was never the risk. The missing <b>seam</b> was. The fix is the rule attached to every pick: put the model behind <b>one thin interface</b> (build request, send, parse) so a swap is a config change and a re-run of your eval set, not a rewrite.">
+        </div>
+        </details>
         <button class="code-cta" type="button" data-modal="code-w1d2a"><span class="cc-ico">&lt;/&gt;</span> See the production code <span class="cc-meta">· llm.py</span></button>
       </section>
 
@@ -275,27 +288,6 @@
         </div>
       </details>
 
-      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="7">
-        <summary>Deeper: Practice: find the missing model seam · outside Core 30</summary>
-        <div class="w1-optional-body">
-        <div class="tag">Practice</div>
-        <h2>Practice: find the missing model seam</h2>
-        <p>Try this to see what &ldquo;keep it swappable&rdquo; saves you, in code you could meet on day one of an
-        engagement.</p>
-        <div class="ix-spot"
-          data-snippet="# called from 12 places across the codebase
-resp = openai.chat.completions.create(
-    model=&quot;gpt-6.2-sol&quot;,
-    messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: prompt}],
-)
-answer = resp.choices[0].message.content"
-          data-q="The model aced the scorecard. Six weeks in, the client mandates a self-hosted model for compliance. What does this code cost you, and what was the real mistake?"
-          data-a="The vendor's SDK shape (<code>openai.chat...</code>, <code>resp.choices[0]...</code>) is hard-coded at <b>12 call sites</b>, so a model swap means hunting and replacing across the codebase, then re-testing every one. The pick was never the risk. The missing <b>seam</b> was. The fix is the rule attached to every pick: put the model behind <b>one thin interface</b> (build request, send, parse) so a swap is a config change and a re-run of your eval set, not a rewrite.">
-        </div>
-        <p>The production version of that seam is the <code>llm.py</code> sample in the funnel chapter: one function, one
-        config string, and every caller goes through it.</p>
-        </div>
-      </details>
 
 
 <section class="w1-core-brief" aria-labelledby="w1-core-d2b">
@@ -393,18 +385,13 @@ answer = resp.choices[0].message.content"
         <p>Retry only the failures that are <strong>actually transient</strong>. A 429 or a 5xx is worth another try. A
         400 (malformed request) or a 401 (bad credentials) will fail the same way every time. Mature SDKs back off with
         jitter on the retryable errors for you, but you still need to know what they do, because you will tune them.</p>
+        <details class="deep" data-core="optional">
+          <summary>Deeper practice: run the retry simulator · outside Core 30</summary>
+          <p>Run the simulator a few times and compare the waits between attempts.</p>
+          <div class="ix-retry" data-interaction-kind="retry-simulation"></div>
+        </details>
       </section>
 
-      <details class="deep w1-optional step" data-core="optional" data-diagram="1" data-step="4">
-        <summary>Deeper: Practice: run the retry simulator · outside Core 30</summary>
-        <div class="w1-optional-body">
-        <div class="tag">Practice</div>
-        <h2>Practice: run the retry simulator</h2>
-        <p>Try this to watch backoff and jitter spread the retries out, instead of taking the pattern on trust. Run the
-        loop a few times and compare the waits between attempts.</p>
-        <div class="ix-retry" data-interaction-kind="retry-simulation"></div>
-        </div>
-      </details>
 
       <section class="step" data-diagram="1" data-step="5">
         <h2>Idempotency: make a retry safe to send</h2>
@@ -626,7 +613,7 @@ def backoff(attempt, base, cap):
           <p><strong>Essential diagram — Model decision funnel:</strong> Data boundary → latency → context fit → capability/cost on real evals → tooling → swappable choice.</p>
           <p><strong>Practice:</strong> A three-label classifier runs 200,000 times daily. Which tier starts the evaluation? Write your decision before revealing feedback.</p>
           <details><summary>Compare with feedback</summary><p>Start with the smallest tier that passes the real eval set; flagship capability adds cost and latency without value for a simple label task.</p></details>
-          <p>The six-question interactive check needs JavaScript. Without it, use this prompt as the check and take your written evidence to the trainer session.</p>
+          <p>The nine-question interactive check needs JavaScript. Without it, use this prompt as the check and take your written evidence to the trainer session.</p>
         
       
           
@@ -635,7 +622,7 @@ def backoff(attempt, base, cap):
           <p><strong>Essential diagram — Resilient call:</strong> Request → timeout → classify error → bounded retry with backoff/jitter → validate → result or fallback.</p>
           <p><strong>Practice:</strong> A call returns 429. What happens before the next attempt? Write your decision before revealing feedback.</p>
           <details><summary>Compare with feedback</summary><p>Wait with exponential backoff and jitter, stay within the attempt budget, and preserve idempotency. Do not retry permanent 4xx errors.</p></details>
-          <p>The six-question interactive check needs JavaScript. Without it, use this prompt as the check and take your written evidence to the trainer session.</p>
+          <p>The nine-question interactive check needs JavaScript. Without it, use this prompt as the check and take your written evidence to the trainer session.</p>
         
       
         </section>
@@ -683,7 +670,7 @@ def backoff(attempt, base, cap):
       <div class="side-cards">
         <button class="activity-card accent" type="button" data-modal="quiz-modal">
           <div class="ac-k">✓ Comprehension check</div>
-          <div class="ac-t">10 questions across both halves of the topic</div>
+          <div class="ac-t">9 questions across both halves of the topic</div>
           <div class="ac-meta">~6 min · practice, not graded</div>
         </button>
       </div>
