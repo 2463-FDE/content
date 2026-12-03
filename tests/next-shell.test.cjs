@@ -149,7 +149,7 @@ test("stepping the flow from its play-by-play or the arrow keys brings the Flow 
   assert.match(js, /board\.step\(-1\)\) showFlow\(\)/, "the left arrow on the flow step shows the Flow");
 });
 
-test("Week 1 Days 2 to 5 and Week 2 match their current lessons (run node next/tools/build-lessons.cjs)", () => {
+test("Week 1 Days 2 to 5, Week 2 and Week 3 match their current lessons (run node next/tools/build-lessons.cjs)", () => {
   execFileSync(process.execPath, [path.join(dir, "tools", "build-lessons.cjs"), "--check"], { cwd: path.join(dir, ".."), stdio: "pipe" });
 });
 
@@ -184,13 +184,33 @@ test("Week 2 uses the shared templates, the retrieval demos and the week's one f
   assert.match(read("w01d5.html"), /href="w02d1\.html"/, "Week 1 Day 5 leads to the new Week 2 Day 1");
 });
 
-test("every flow spec builds without errors, and each Week 2 start run exists", async () => {
+test("Week 3 uses the shared templates and the week's one flow, and leaves its practice widgets on the current lesson", () => {
+  for (const [d, start] of [[1, "loop"], [2, "tools"], [3, "framework"], [4, "memory"], [5, "prod"]]) {
+    const id = "w03d" + d, s = read(id + ".html");
+    for (const f of ["stepdiagram", "walkthrough"]) assert.match(s, new RegExp('src="viz/' + f + '\\.js"'), id + " loads viz/" + f);
+    assert.doesNotMatch(s, /interactive(-agents)?\.js|class="ix-(agent|mcp|transport|consent|handoff|frameworks|compress|paging)"/, id + ": the Week 3 widgets stay on the current lesson");
+    const steps = s.slice(s.indexOf('<div class="steps"'), s.indexOf("</main>"));
+    assert.doesNotMatch(steps, /\son[a-z]+=|\sstyle=|<script|<iframe|javascript:|<noscript/i, id + ": lesson content is cleaned");
+    assert.match(steps, new RegExp('stays on <a href="\\.\\./weeks/w03/' + id + '\\.html">the current lesson</a>'), id + " points to the current lesson for what stays there");
+    const data = read(id + "-data.js");
+    assert.match(data, /"spec":"\.\/board\/specs\/w03-single-agent\.js"/, id);
+    assert.match(data, new RegExp('"start":"' + start + '"'), id + " opens the flow on its own run");
+  }
+  assert.match(read("w03d1.html"), /Go deeper\. Optional, outside Core 30/, "steps inside the lesson's optional-depth block stay optional");
+  assert.match(read("w03d5.html"), /Source milestone · traced delivery/, "the source briefs are kept");
+  assert.doesNotMatch(read("w03d2.html"), /read-only Python popup/, "the Python lab stays on the current lesson");
+  assert.match(read("w02d5.html"), /class="next" href="w03d1\.html"/, "Week 2 Day 5 leads to the new Week 3 Day 1");
+  assert.match(read("w03d5.html"), /class="next" href="w04d1\.html"/, "Week 3 Day 5 leads to Week 4 Day 1 in the new design");
+});
+
+test("every flow spec builds without errors, and each Week 2 and Week 3 start run exists", async () => {
   const core = await import(path.join(dir, "board", "flow3d-core.js"));
   for (const f of fs.readdirSync(path.join(dir, "board", "specs")).filter((f) => /\.js$/.test(f))) {
     const spec = (await import(path.join(dir, "board", "specs", f))).default;
     const m = core.buildModel(spec);
     assert.deepEqual(m.errors, [], f);
     if (f === "w02-rag-pipeline.js") for (const s of ["ingest", "dims", "hybrid", "faith", "harness"]) assert.ok(m.scenarios.some((x) => x.id === s), s);
+    if (f === "w03-single-agent.js") for (const s of ["loop", "tools", "framework", "memory", "prod"]) assert.ok(m.scenarios.some((x) => x.id === s), s);
   }
 });
 

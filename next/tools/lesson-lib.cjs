@@ -71,6 +71,12 @@ const DEMO_ATTR = ["data-q", "data-a", "data-snippet"];
 // the Week 2 retrieval demos (next/viz/rag.js): their settings are short keywords, so anything else is dropped
 const RAG_DEMOS = ["ix-chunk", "ix-sim", "ix-retrieve", "ix-dims", "ix-precision", "ix-faith", "ix-ragas"];
 const RAG_ATTR = ["data-doc", "data-overlap", "data-strategy", "data-mode", "data-scenario"];
+// Week 3 practice pieces the new design doesn't draw yet: each leaves a note that points to the current lesson
+const LATER_DEMOS = { "ix-agent": "The live agent you can run and steer here needs a signed-in session, so it stays on",
+  "ix-mcp": "The tool inspector practice stays on", "ix-transport": "The transport viewer practice stays on",
+  "ix-consent": "The consent gate practice stays on", "ix-handoff": "The handoff practice stays on",
+  "ix-frameworks": "The framework picker practice stays on", "ix-compress": "The compaction practice stays on",
+  "ix-paging": "The memory paging practice stays on" };
 
 /* ctx: { from: "weeks/w01/d2.html", modals: {id: node}, current: "../weeks/w01/d2.html", inPre } */
 function rebase(href, ctx) {
@@ -158,6 +164,8 @@ function xf(n, ctx) {
     return '<div class="' + rag + '"' + RAG_ATTR.filter((a) => /^[a-z0-9]{1,24}$/.test(n.attrs[a] || ""))
       .map((a) => " " + a + '="' + n.attrs[a] + '"').join("") + "></div>";
   }
+  const later = Object.keys(LATER_DEMOS).find((d) => c.includes(d));
+  if (later) return '<p class="slot-note">' + escText(LATER_DEMOS[later]) + ' <a href="' + ctx.current + '">the current lesson</a> for now.</p>';
   // MAP: div.ix-run is the live call, which needs the signed-in backend the new site doesn't have yet
   if (has(n, "ix-run")) return '<p class="slot-note">The live try-it here needs a signed-in session, so it stays on <a href="' + ctx.current + '">the current lesson</a> for now.</p>';
   if (has(n, "ix-cloud")) {
@@ -216,7 +224,10 @@ function runData(src, name, html) {
   return JSON.parse(JSON.stringify(ctx.window[name]));
 }
 
-function readLesson(html, from, current) {
+/* opts.optionalDepth: steps inside a <details class="deep" data-core="optional"> wrapper are optional depth, as the
+   current lesson shows them (Week 3 on; Weeks 1 and 2 keep their pages as built). */
+function readLesson(html, from, current, opts) {
+  opts = opts || {};
   const root = parse(html);
   const modals = {};
   for (const m of all(root, (x) => has(x, "modal-overlay") && x.attrs.id)) modals[m.attrs.id] = m;
@@ -230,10 +241,16 @@ function readLesson(html, from, current) {
 
   // reading order: part briefs and steps, as they come
   const seq = [];
-  (function walk(n) {
+  (function walk(n, inOpt) {
     for (const c of n.children || []) {
       if (!c.tag) continue;
-      if (has(c, "w1-core-brief")) {
+      // Week 3 on: a section.source-bridge is a short required brief between steps (a comparison, a lab, a milestone)
+      if (c.tag === "section" && has(c, "source-bridge")) {
+        const h = first(c, (x) => x.tag === "h2");
+        const tagEl = first(c, (x) => has(x, "tag"));
+        seq.push({ kind: "bridge", id: (c.attrs["aria-labelledby"] || "").replace(/[^a-z0-9-]/gi, ""), tag: tagEl ? textOf(tagEl).replace(/\s+/g, " ").trim() : "",
+          h: h ? clean(h.children, ctx) : "", html: clean(c.children.filter((x) => x !== h), ctx) });
+      } else if (has(c, "w1-core-brief")) {
         const h = first(c, (x) => x.tag === "h2");
         seq.push({ kind: "brief", h: h ? clean(h.children, ctx) : "", html: clean(c.children.filter((x) => x !== h), ctx) });
       } else if (has(c, "step") && c.attrs["data-step"] !== undefined) {
@@ -244,13 +261,13 @@ function readLesson(html, from, current) {
         const strip = (nodes) => nodes.map((x) => x.tag && has(x, "w1-optional-body") ? { tag: "div", attrs: {}, children: x.children.filter((y) => y !== h2) } : x).filter((x) => x !== h2);
         seq.push({
           kind: "step", part: +(c.attrs["data-diagram"] || 0), step: +c.attrs["data-step"],
-          optional: has(c, "deep") || has(c, "w1-optional"), extra: has(c, "extra"),
+          optional: has(c, "deep") || has(c, "w1-optional") || !!inOpt, extra: has(c, "extra"),
           tag: tagEl ? textOf(tagEl).trim() : "", h: h2 ? clean(h2.children, ctx) : (sum ? SUMMARY_TRIM(clean(sum.children, ctx)) : ""),
           html: clean(strip(body), ctx),
         });
-      } else walk(c);
+      } else walk(c, inOpt || (opts.optionalDepth && c.tag === "details" && has(c, "deep") && c.attrs["data-core"] === "optional"));
     }
-  })(main);
+  })(main, false);
 
   const goals = modals["goals-modal"];
   const listItems = (sel) => goals ? all(goals, sel).flatMap((ul) => ul.children.filter((x) => x.tag === "li").map((li) => clean(li.children, ctx))) : [];
