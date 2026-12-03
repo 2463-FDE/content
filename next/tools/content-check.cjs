@@ -44,12 +44,14 @@ const MATTERS_MOST = /\b(the (rep|part|step|thing) that matters most|the most im
 const words = (t) => t.split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length;
 const clean = (t) => t.replace(/\s+/g, " ").trim();
 
-/* the text a learner on one cloud reads in a node: drops code, deep dives, code samples and the other cloud's panes */
+/* the text a learner on one cloud reads in a node: drops code, deep dives, code samples, collapsed
+   "Deeper practice" blocks inside a chapter (outside Core 30, as the Core 30 contract counts them) and the
+   other cloud's panes */
 function readText(n, cloud, opts) {
   opts = opts || {};
   if (n.text !== undefined) return lib.decode(n.text);
   if (["pre", "script", "style", "button", "svg"].includes(n.tag)) return " ";
-  if (n.tag === "details" && (has(n, "deep-dive") || has(n, "code-more")) && !opts.inDeep) return " ";
+  if (n.tag === "details" && (has(n, "deep-dive") || has(n, "code-more") || has(n, "more")) && !opts.inDeep) return " ";
   if (has(n, "cloud-pane") && n.attrs["data-cloud"] && n.attrs["data-cloud"] !== cloud) return " ";
   if (has(n, "deeper") && !opts.inDeep) return " ";
   if (has(n, "step-nav")) return " ";
