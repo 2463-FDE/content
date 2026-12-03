@@ -85,7 +85,6 @@ const DAYS = {
 const conceptsOf = (html) => ((html.match(/<meta\s+name="fde-concepts"\s+content="([^"]*)"/) || [])[1] || "").split(",").map((s) => s.trim()).filter((s) => /^[a-z0-9-]+$/.test(s)).join(",");
 const srcOf = (D) => D.week === 1 ? "weeks/w01/d" + D.day + ".html" : "weeks/w0" + D.week + "/w0" + D.week + "d" + D.day + ".html";
 
-<<<<<<< HEAD
 /* a week whose diagrams, checks and labs live in its own script (D.script), read as data in a sandbox */
 const weekScripts = {};
 function weekData(D, id) {
@@ -102,10 +101,7 @@ function weekData(D, id) {
     quiz: { id: id + "-check", title: "Check your understanding", questions: L.checks || [] } };
 }
 
-const LINKS = { hub: "../index.html", hubWeek1: "../index.html#curriculum", resources: "../index.html#curriculum",
-=======
 const LINKS = { hub: "index.html", hubWeek1: "index.html#week-1", resources: "index.html#resources",
->>>>>>> origin/main
   client: "../client-delivery.html", news: "../market-brief.html" };
 const MATCH_TEXT = { item: "answer", items: "answers", target: "situation" };
 
