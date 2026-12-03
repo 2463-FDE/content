@@ -279,11 +279,7 @@ sections.forEach((s, i) => {
       '<h2 id="' + id + '-h" class="step-h">' + s.h2 + "</h2>" +
       '<div class="prose">' + s.html + "</div>" + extra + "</section>";
   } else {
-    steps +=
-      '<section class="step deep" id="' + id + '" data-zone="window" data-fig="' + s.step + '" data-parent="' + parent + '" aria-labelledby="' + id + '-h">' +
-      '<p class="step-kicker deep-kicker">Go deeper. Optional, outside Core 30, <span class="num">about ' + secMinutes(i) + " min</span></p>" +
-      '<h2 id="' + id + '-h" class="step-h">' + s.h2 + "</h2>" +
-      '<div class="prose">' + s.html + "</div>" + extra + "</section>";
+    steps = lib.addDeepDive(steps, { id: id, fig: s.step, title: s.h2, mins: secMinutes(i), body: s.html, extra: extra });
   }
 });
 

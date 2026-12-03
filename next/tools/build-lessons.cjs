@@ -299,9 +299,7 @@ function build(id) {
       items.push({ href: "#" + sid, t: s.h.replace(/<[^>]+>/g, ""), m: total + " min" });
       partBrief = ""; partWords = 0;
     } else {
-      html += '<section class="step deep" id="' + sid + '" data-zone="window" data-fig="' + fig + '" data-parent="' + parent + '" aria-labelledby="' + sid + '-h">' +
-        '<p class="step-kicker deep-kicker">' + (s.extra ? "Reference. Optional, outside Core 30" : "Go deeper. Optional, outside Core 30") + ', <span class="num">about ' + mins + " min</span></p>" +
-        '<h2 id="' + sid + '-h" class="step-h">' + s.h + '</h2><div class="prose">' + s.html + "</div></section>";
+      html = lib.addDeepDive(html, { id: sid, fig: fig, title: s.h, mins: mins, body: s.html, kind: s.extra ? "Reference" : "Go deeper" });
     }
   }
   if (partBrief) throw new Error(id + ": a part brief has no required step after it");
