@@ -1,0 +1,181 @@
+#!/usr/bin/env node
+/* next/tools/content-check.cjs: checks that a lesson's words fit the new design (Charles, Dec 3: "everything feels
+   like it fits in a spot"). It reads the GENERATED pages (next/wNNdN.html), so build them first.
+
+   Run from the repository root:
+     node next/tools/content-check.cjs            report every lesson in next/, rewritten days first
+     node next/tools/content-check.cjs w01d2      report one day
+   tests/next-content.test.cjs runs the same rules and fails on any error for a rewritten day: one that has a rewrite
+   note, next/tools/rewritten/<day>.md (what each chapter became, what moved where). The note is added in the pull
+   request that rewrites the day, one file per day so parallel rewrites never touch the same file. Days without a
+   note are reported, never failed.
+
+   Rules (errors fail the test; warnings are for the reviewer):
+   - A required chapter's text, as a learner on one cloud reads it, fits CHAPTER_MAX words (deep dives, code and the
+     other cloud's text don't count). Longer ideas split into two chapters, or their detail moves to a deep dive.
+   - No paragraph in required text over PARA_MAX words.
+   - A deep dive (details.deep-dive) is self-contained, at most DEEP_MAX words for one cloud, at most DEEP_PER_CHAPTER
+     under one chapter, and belongs to its chapter's part of the day (its figure point is in the same part).
+   - No end-of-page "Deep dives, optional" block: every deep dive opens under the chapter it extends.
+   - No "is coming to this page" placeholder notes, and no sentence ending in a colon with nothing after it.
+   - No words that assume one layout ("on the right", "the sidebar", "the modal", "see above"): the page reflows
+     from phone to desktop, so things are named, never located.
+   - No two step headings alike; headings at most HEADING_MAX characters.
+   - Optional text never calls itself the part that matters most (then it belongs in the required path).
+   Warnings: em dashes per 1,000 words over DASH_WARN, sentences over SENTENCE_WARN words. */
+"use strict";
+const fs = require("fs");
+const path = require("path");
+const lib = require("./lesson-lib.cjs");
+const { parse, all, first, has, textOf } = lib;
+
+const ROOT = path.resolve(__dirname, "..", "..");
+/* Days whose text has been rewritten for the new design: each has a note in next/tools/rewritten/. */
+const NOTES = path.join(__dirname, "rewritten");
+const REWRITTEN = fs.existsSync(NOTES) ? fs.readdirSync(NOTES).filter((f) => /^w\d\dd[1-5]\.md$/.test(f)).map((f) => f.slice(0, -3)).sort() : [];
+const LIMITS = { CHAPTER_MAX: 260, PARA_MAX: 90, DEEP_MAX: 330, DEEP_PER_CHAPTER: 3, HEADING_MAX: 80, DASH_WARN: 4, SENTENCE_WARN: 38 };
+const LAYOUT_WORDS = /\b(on the (right|left)( side)?|(in|from) the sidebar|the sidebar|the (modal|pop-?up)|in a (modal|pop-?up)|(see|shown|listed|described) (above|below)|click the (button|card|tab)|the panel on the)\b/i;
+const MATTERS_MOST = /\b(the (rep|part|step|thing) that matters most|the most important (part|step|rep)|this is (essential|required reading))\b/i;
+
+const words = (t) => t.split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length;
+const clean = (t) => t.replace(/\s+/g, " ").trim();
+
+/* the text a learner on one cloud reads in a node: drops code, deep dives, code samples and the other cloud's panes */
+function readText(n, cloud, opts) {
+  opts = opts || {};
+  if (n.text !== undefined) return lib.decode(n.text);
+  if (["pre", "script", "style", "button", "svg"].includes(n.tag)) return " ";
+  if (n.tag === "details" && (has(n, "deep-dive") || has(n, "code-more")) && !opts.inDeep) return " ";
+  if (has(n, "cloud-pane") && n.attrs["data-cloud"] && n.attrs["data-cloud"] !== cloud) return " ";
+  if (has(n, "deeper") && !opts.inDeep) return " ";
+  if (has(n, "step-nav")) return " ";
+  return (n.children || []).map((c) => readText(c, cloud, opts)).join(" ");
+}
+
+function checkDay(id) {
+  const file = path.join(ROOT, "next", id + ".html");
+  const root = parse(fs.readFileSync(file, "utf8"));
+  const errors = [], warnings = [];
+  const err = (where, msg) => errors.push(where + ": " + msg);
+  const warn = (where, msg) => warnings.push(where + ": " + msg);
+  const steps = all(root, (x) => x.tag === "section" && has(x, "step"));
+  const stats = { chapters: 0, deepDives: 0, requiredWords: { aws: 0, gcp: 0 }, longest: 0 };
+  const headings = {};
+
+  for (const s of steps) {
+    const sid = s.attrs.id;
+    const h = first(s, (x) => has(x, "step-h"));
+    const ht = h ? clean(textOf(h)) : "";
+    if (ht) {
+      if (headings[ht.toLowerCase()]) err(sid, 'heading repeats "' + ht + '"');
+      headings[ht.toLowerCase()] = 1;
+      if (ht.length > LIMITS.HEADING_MAX) err(sid, "heading is " + ht.length + " characters (max " + LIMITS.HEADING_MAX + ")");
+    }
+    const isChapter = has(s, "core");
+    if (isChapter) {
+      stats.chapters++;
+      // the chapter's own text: its prose, plus a part brief that opens it
+      for (const cloud of ["aws", "gcp"]) {
+        const w = words(readText({ children: s.children.filter((c) => c.tag && (has(c, "prose") || has(c, "part-brief"))) }, cloud));
+        stats.requiredWords[cloud] += w;
+        stats.longest = Math.max(stats.longest, w);
+        if (w > LIMITS.CHAPTER_MAX) err(sid, "required chapter is " + w + " words on " + cloud.toUpperCase() + " (max " + LIMITS.CHAPTER_MAX + ")");
+      }
+      const seenP = new Set();
+      for (const cloud of ["aws", "gcp"]) {
+        const ps = all({ children: s.children.filter((c) => c.tag && (has(c, "prose") || has(c, "part-brief"))) }, (x) => x.tag === "p");
+        for (const p of ps) {
+          if (seenP.has(p)) continue;
+          // paragraphs inside a deep dive or code sample are checked as deep dive text, not here
+          const w = words(readText(p, cloud));
+          if (w > LIMITS.PARA_MAX && !insideDeep(s, p)) { seenP.add(p); err(sid, "paragraph of " + w + ' words: "' + clean(textOf(p)).slice(0, 70) + '…"'); }
+        }
+      }
+    }
+    // a sentence that introduces something (ends in a colon) must have that something after it
+    for (const p of all(s, (x) => x.tag === "p")) {
+      if (!/:\s*$/.test(textOf(p))) continue;
+      const par = findParent(s, p), sibs = par ? par.children.filter((c) => c.tag) : [];
+      const nx = sibs[sibs.indexOf(p) + 1];
+      if (!nx || nx.tag === "p" && !has(nx, "ix-cloud-q") || /^h[1-6]$/.test(nx.tag)) err(sid, 'sentence ends in a colon with nothing after it: "' + clean(textOf(p)).slice(-70) + '"');
+    }
+    // deep dives under this chapter
+    const dds = all(s, (x) => x.tag === "details" && has(x, "deep-dive"));
+    if (dds.length > LIMITS.DEEP_PER_CHAPTER) err(sid, dds.length + " deep dives under one chapter (max " + LIMITS.DEEP_PER_CHAPTER + ")");
+    const part = String(s.attrs["data-fig"] || "").split(".")[0];
+    for (const d of dds) {
+      stats.deepDives++;
+      const t = first(d, (x) => has(x, "dd-t"));
+      const dt = t ? clean(textOf(t)) : "(untitled)";
+      for (const cloud of ["aws", "gcp"]) {
+        const body = first(d, (x) => has(x, "dd-body"));
+        const w = body ? words(readText(body, cloud, { inDeep: true })) : 0;
+        if (w > LIMITS.DEEP_MAX) { err(sid, 'deep dive "' + dt + '" is ' + w + " words on " + cloud.toUpperCase() + " (max " + LIMITS.DEEP_MAX + ")"); break; }
+      }
+      const dpart = String(d.attrs["data-fig"] || "").split(".")[0];
+      // lessons whose figure points are "part.step" (Day 2 on) keep a deep dive in its own part; Day 1's window figure has no parts
+      if (String(s.attrs["data-fig"] || "").includes(".") && dpart && dpart !== part && isChapter) err(sid, 'deep dive "' + dt + '" is from part ' + dpart + " but sits under a part " + part + " chapter");
+      if (MATTERS_MOST.test(textOf(d))) err(sid, 'deep dive "' + dt + '" calls itself essential: make it required, or reword');
+    }
+    // placeholders and layout words, anywhere on the step
+    for (const n of all(s, (x) => has(x, "slot-note"))) err(sid, 'placeholder: "' + clean(textOf(n)).slice(0, 80) + '"');
+    const txt = readText(s, "aws", { inDeep: true }) + " " + readText(s, "gcp", { inDeep: true });
+    const lw = txt.match(new RegExp(LAYOUT_WORDS.source, "gi"));
+    if (lw) err(sid, "layout words: " + [...new Set(lw.map((x) => x.toLowerCase()))].join(", "));
+    // warnings
+    const dashes = (txt.match(/—/g) || []).length / 2;
+    const tw = words(txt) / 2;
+    if (tw > 80 && dashes / tw * 1000 > LIMITS.DASH_WARN) warn(sid, Math.round(dashes) + " em dashes in about " + Math.round(tw) + " words");
+    for (const p of all(s, (x) => x.tag === "p" && !has(x, "step-kicker"))) {
+      for (const sen of readText(p, "aws", { inDeep: true }).split(/(?<=[.!?])\s+/)) {
+        if (words(sen) > LIMITS.SENTENCE_WARN) warn(sid, "long sentence (" + words(sen) + ' words): "' + clean(sen).slice(0, 60) + '…"');
+      }
+    }
+    if (sid === "finish") {
+      for (const h3 of all(s, (x) => x.tag === "h3")) if (/deep dives/i.test(textOf(h3))) err("finish", 'end-of-page "Deep dives" block: move each under the chapter it extends');
+    }
+  }
+  return { id, errors, warnings, stats };
+}
+function findParent(root, target) {
+  for (const c of root.children || []) {
+    if (c === target) return root;
+    const f = c.tag ? findParent(c, target) : null;
+    if (f) return f;
+  }
+  return null;
+}
+function insideDeep(root, target) {
+  let found = false;
+  (function walk(n, inDeep) {
+    if (found) return;
+    for (const c of n.children || []) {
+      if (c === target) { if (inDeep) found = true; return; }
+      if (c.tag) walk(c, inDeep || (c.tag === "details"));
+    }
+  })(root, false);
+  return found;
+}
+
+function lessonIds() {
+  return fs.readdirSync(path.join(ROOT, "next")).filter((f) => /^w\d\dd[1-5]\.html$/.test(f)).map((f) => f.slice(0, -5)).sort();
+}
+
+module.exports = { checkDay, lessonIds, REWRITTEN, LIMITS };
+
+if (require.main === module) {
+  const only = process.argv.slice(2);
+  const ids = (only.length ? only : lessonIds()).sort((a, b) => (REWRITTEN.includes(b) - REWRITTEN.includes(a)) || a.localeCompare(b));
+  let failing = 0;
+  for (const id of ids) {
+    const r = checkDay(id);
+    const tag = REWRITTEN.includes(id) ? "rewritten" : "not yet rewritten";
+    console.log("\n" + id + " (" + tag + "): " + r.stats.chapters + " chapters, " + r.stats.deepDives + " deep dives, required text " +
+      r.stats.requiredWords.aws + " words AWS / " + r.stats.requiredWords.gcp + " GCP, longest chapter " + r.stats.longest);
+    console.log("  " + r.errors.length + " errors, " + r.warnings.length + " warnings");
+    for (const e of r.errors) console.log("  ERROR " + e);
+    if (only.length) for (const w of r.warnings) console.log("  warn  " + w);
+    if (REWRITTEN.includes(id) && r.errors.length) failing++;
+  }
+  if (failing) process.exit(1);
+}

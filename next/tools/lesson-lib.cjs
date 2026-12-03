@@ -237,8 +237,10 @@ function xf(n, ctx) {
   if (has(n, "ix-checkpoint")) return soon("The crash-and-resume simulator");
   const later = Object.keys(LATER_DEMOS).find((d) => c.includes(d));
   if (later) return soon(escText(LATER_DEMOS[later]));
-  // MAP: div.ix-run is the live call, which needs the signed-in backend the new site doesn't have yet
-  if (has(n, "ix-run")) return soon("The live try-it, which runs a real call once you are signed in,");
+  // MAP: div.ix-run is the live call, which needs the signed-in backend the new site doesn't have yet. It is left out
+  // with no placeholder note (Charles, Dec 3: no "coming to this page" notes on weeks learners open), so the sentence
+  // before it in the lesson must read on its own, not introduce the call with a colon.
+  if (has(n, "ix-run")) return "";
   if (has(n, "ix-cloud")) {
     return '<div class="ix-cloud">' + kids(n, ctx) + "</div>";
   }

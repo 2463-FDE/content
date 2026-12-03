@@ -133,7 +133,8 @@ test("the Day 1 page keeps its demos native and its live call honest", () => {
   assert.match(s, /src="demos\.js"/);
   assert.match(s, /href="demos\.css"/);
   assert.doesNotMatch(s, /interactive\.js|class="ix-run"/, "the live call needs the signed-in backend");
-  assert.match(read("w01d1-data.js"), /class=\\"slot-note\\"/);
+  // the live call is left out with no "coming to this page" note (Charles, Dec 3); the text around it must stand alone
+  assert.doesNotMatch(read("w01d1-data.js"), /class=\\"slot-note\\"/);
   const media = JSON.parse(read(path.join("tools", "media.json")));
   if (!media.base) assert.doesNotMatch(s, /dayvideo\.js|<dialog class="dv"/, "no video player until media.json names where the videos are");
   else {
