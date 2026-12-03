@@ -23,7 +23,7 @@
 
   var ITEMS = [
     ["What we keep", "your name and access code, your progress, check and quiz answers, surveys, daily summaries, interview and system design results, and what you type or say to the site's assistants and client leads."],
-    ["How long", "your detailed data, including progress, answers, chats, scores, reports and AI call logs, is deleted 14 days after your training ends. The FDE program keeps a short summary record for later program and recruiting questions."],
+    ["How long", "your detailed data, including progress, answers, chats, scores, reports and AI call logs, is deleted 14 days after your cohort ends. After that, the FDE program keeps only a short summary record, to answer later recruiting inquiries."],
     ["Who sees it", "you, your trainers and the program owner. Client leads and other learners don't see your interview or design results."],
     ["AI providers", "your messages go to Anthropic's Claude API to get a reply, and each call is logged in Langfuse, with your first name, so trainers can review and fix problems. The FDE program doesn't use your data to train AI models, and Anthropic doesn't train on API data."],
     // PENDING: once Codex's "improve the model" setting is off for platform-triggered
@@ -32,7 +32,7 @@
     ["Voice answers", "speaking an answer uses your browser's speech recognition. In Chrome, that sends the audio to Google."],
     ["Your browser", "the site keeps your sign-in and progress in your browser's local storage. It sets no cookies and runs no ads or analytics."],
     ["Please don't share", "passwords, keys, real client or company data, or personal details about anyone, in chats or in your repo."],
-    ["Questions or deletion", "ask your trainer. To have your information deleted, tell your trainer, and the FDE program team will remove it."]
+    ["Questions or deletion", "ask your trainer. To have your data deleted sooner, ask your trainer for a deletion request, and the FDE program team will delete it."]
   ];
 
   function remembered() { try { return localStorage.getItem(OK_KEY) === NOTICE_VERSION; } catch (e) { return false; } }
