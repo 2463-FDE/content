@@ -1,13 +1,3 @@
-/* trainer-ai-usage.js: the "AI usage" card on the trainer desk (Roster tab).
-   One row per learner the trainer can see, from GET /trainer/burn: today's spend
-   against their daily limit, calls, the last 7 days, how today compares with their
-   usual day, the feature that cost most, guardrail flags and any pause. Trainers can
-   lift a pause (POST /trainer/burn/unpause) or set a lower daily limit
-   (POST /trainer/burn/limit). Owners also see the whole-site total against the
-   site ceiling. Recent alerts (the same ones that go out by email and to the bell)
-   are listed under the table. Dollars are the backend's estimates at list price.
-   The bell and alert emails link here with #ai-usage. Kept in its own file so it
-   does not touch the desk scripts other open changes edit. */
 (function () {
   "use strict";
   var RUN = (window.FDE_RUN_URL || "").replace(/\/$/, "");
@@ -53,9 +43,6 @@
     catch (e) { return ""; }
   }
 
-  // The burn-rate numbers for one learner row from /trainer/burn. Pure, so it is
-  // unit-tested: today against their limit, their 7-day spend, and today against
-  // their usual day (the average of the earlier days they used AI).
   function burn(row, date) {
     var today = row && row.today ? row.today : {};
     var spent = num(today.usd);
@@ -97,8 +84,6 @@
     return { title: word(EVENT_TITLES, e.type), who: who, at: when(e.at), feature: e.feature ? String(e.feature).slice(0, 40) : "" };
   }
 
-  // The worded state for one row, in the D desk's status colors: a pause or a spent
-  // limit is a fault, 80% or more is degraded, anything under that is healthy.
   function status(b) {
     if (b.paused) return { tone: "fault", w: "Paused: " + b.paused };
     if (b.pct == null) return { tone: "", w: "No limit set" };
@@ -243,7 +228,6 @@
   }
   function start() {
     if (mount()) return;
-    // The desk renders its panels after sign-in; wait for the Roster panel.
     var tries = 0;
     var t = setInterval(function () { if (mount() || ++tries > 40) clearInterval(t); }, 250);
   }

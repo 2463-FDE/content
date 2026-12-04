@@ -22,20 +22,20 @@ const row = (over) => Object.assign({
   trend: [{ date: '2026-12-07', usd: 0.6, n: 9 }, { date: '2026-12-08', usd: 1.0, n: 12 }, { date: DATE, usd: 2.1, n: 30 }],
 }, over || {});
 
-test('trainer.html loads the AI usage card after the desk scripts', () => {
+test('AC-AIU-1: trainer.html loads the AI usage card after the desk scripts', () => {
   const html = fs.readFileSync(path.join(ROOT, 'trainer.html'), 'utf8');
   const at = html.indexOf('assets/js/trainer-ai-usage.js');
   assert.ok(at > html.indexOf('assets/js/trainer-desk.js'), 'loaded after trainer-desk.js');
 });
 
-test('the card reads the meter report and uses the unpause and limit routes', () => {
+test('AC-AIU-2: the card reads the meter report and uses the unpause and limit routes', () => {
   assert.match(SRC, /"\/trainer\/burn"/);
   assert.match(SRC, /"\/trainer\/burn\/unpause"/);
   assert.match(SRC, /"\/trainer\/burn\/limit"/);
   assert.match(SRC, /card\.id = "ai-usage"/, 'the bell and alert emails link to #ai-usage');
 });
 
-test('burn: today against the limit, 7-day spend and today against the usual day', () => {
+test('AC-AIU-3: burn: today against the limit, 7-day spend and today against the usual day', () => {
   const b = load().burn(row(), DATE);
   assert.equal(b.spent, 2.1);
   assert.equal(b.pct, 84);
@@ -47,25 +47,25 @@ test('burn: today against the limit, 7-day spend and today against the usual day
   assert.equal(b.paused, '');
 });
 
-test('burn: a first day has no usual, and today missing from the trend still counts', () => {
+test('AC-AIU-3: burn: a first day has no usual, and today missing from the trend still counts', () => {
   const b = load().burn(row({ trend: [] }), DATE);
   assert.equal(b.vsUsual, null);
   assert.equal(b.week, 2.1);
 });
 
-test('burn: a paused learner reads in words, a missing limit gives no percent', () => {
+test('AC-AIU-4: burn: a paused learner reads in words, a missing limit gives no percent', () => {
   const b = load().burn(row({ limit: 0, paused: { reason: 'daily_cap', until: null } }), DATE);
   assert.equal(b.paused, 'daily limit reached');
   assert.equal(b.pct, null);
 });
 
-test('rows never echo markup from the server', () => {
+test('AC-AIU-5: rows never echo markup from the server', () => {
   const html = load().rowHtml(row({ name: '<img src=x onerror=alert(1)>', cohort: '"><b>', today: { usd: 1, n: 1, byFeature: { '<script>': { usd: 1, n: 1 } }, flags: {} } }), DATE);
   assert.doesNotMatch(html, /<img|<script|"><b>/);
   assert.match(html, /Lift pause|Set limit/);
 });
 
-test('alert lines and errors are plain words', () => {
+test('AC-AIU-5: alert lines and errors are plain words', () => {
   const api = load();
   assert.equal(api.eventLine({ type: 'site80', at: '' }).title, "Site at 80% of today's AI ceiling");
   assert.equal(api.eventLine({ type: 'hard', learnerId: 'x', name: 'Learner A' }).who, 'Learner A');
@@ -74,22 +74,20 @@ test('alert lines and errors are plain words', () => {
   assert.doesNotMatch(api.errText(400, { error: '<b>x</b>' }), /[<>]/);
 });
 
-// Direction D look (the locked mockup, folder d/ of the site redesign files): the card uses D's
-// components and tokens, scoped to #ai-usage, not the old desk styles.
 const CSS = fs.readFileSync(path.join(ROOT, 'assets/css/trainer-ai-usage.css'), 'utf8');
 
-test('trainer.html loads the D stylesheet for the card after the desk styles', () => {
+test('AC-AIU-1: trainer.html loads the D stylesheet for the card after the desk styles', () => {
   const html = fs.readFileSync(path.join(ROOT, 'trainer.html'), 'utf8');
   const at = html.indexOf('assets/css/trainer-ai-usage.css');
   assert.ok(at > html.indexOf('assets/css/trainer-desk.css'), 'loaded after trainer-desk.css');
 });
 
-test('every card rule is scoped to #ai-usage, so the rest of the desk is untouched', () => {
+test('AC-AIU-6: every card rule is scoped to #ai-usage, so the rest of the desk is untouched', () => {
   const rules = CSS.replace(/\/\*[\s\S]*?\*\//g, '').split('}').map((r) => r.split('{')[0].trim()).filter((sel) => sel && !sel.startsWith('@media') && !sel.startsWith('@'));
   for (const sel of rules) for (const one of sel.split(',')) assert.match(one.trim(), /#ai-usage/, one.trim());
 });
 
-test('the D tokens match shell.css in light and dark', () => {
+test('AC-AIU-6: the D tokens match shell.css in light and dark', () => {
   const light = { '--surface-1': '#ffffff', '--hairline': '#dadee4', '--text': '#1c1e22', '--text-muted': '#555b64', '--healthy': '#246b32', '--degraded': '#a35200', '--fault': '#c22a2a', '--r-panel': '18px' };
   const dark = { '--surface-1': '#202327', '--hairline': '#373b42', '--text': '#f1f3f5', '--text-muted': '#a9afb8', '--healthy': '#63cf78', '--degraded': '#f0a73a', '--fault': '#ff7676' };
   const block = (head) => CSS.slice(CSS.indexOf(head), CSS.indexOf('}', CSS.indexOf(head)));
@@ -98,7 +96,7 @@ test('the D tokens match shell.css in light and dark', () => {
   for (const [k, v] of Object.entries(dark)) assert.match(db, new RegExp(k + ': ' + v + ';'), k);
 });
 
-test('the card is built from D parts: card, sub-h, tbl-wrap/rt, worded pace pill, quiet small buttons, audit list', () => {
+test('AC-AIU-6: the card is built from D parts: card, sub-h, tbl-wrap/rt, worded pace pill, quiet small buttons, audit list', () => {
   assert.match(SRC, /card\.className = "card"/);
   assert.match(SRC, /class=\\"sub-h\\"/);
   assert.match(SRC, /class=\\"tbl-wrap\\"/);
@@ -111,7 +109,7 @@ test('the card is built from D parts: card, sub-h, tbl-wrap/rt, worded pace pill
   assert.match(html, /class="btn btn-quiet btn-sm" type="button" data-ai-unpause>Lift pause</);
 });
 
-test('status: worded, with D state tones', () => {
+test('AC-AIU-4: status: worded, with D state tones', () => {
   const { burn, status } = load();
   assert.deepEqual({ ...status(burn(row(), DATE)) }, { tone: 'degraded', w: 'Near the limit' });
   assert.deepEqual({ ...status(burn(row({ today: { usd: 0.5, n: 2 } }), DATE)) }, { tone: 'healthy', w: 'Under the limit' });
