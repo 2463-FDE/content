@@ -1,6 +1,9 @@
 /* Today's video (direction D): each day's lesson opens with its short video in a modal over the grayed page.
-   - Opens on arrival, once per browser session, until the learner has watched it to the end. It stays closed when the
-     page is opened at a deep link (a #section), so search and Ask results land where they point.
+   - Opens on arrival once per day in this browser, until the learner has watched it to the end. It stays closed when
+     the page is opened at a deep link (a #section), so search and Ask results land where they point. It never opens by
+     itself inside a frame (a preview), when the browser keeps no storage (it would open on every visit), or when the
+     window is too short to show the whole player with its Start the lesson button (Charles, Dec 3: the preview got
+     stuck on the video and the lesson could not be scrolled). The poster and the floating button still open it.
    - Autoplay is one site-wide setting ("fde-d:autoplay", on by default), shared by every lesson and activity page.
      Browsers block sound until the visitor has interacted with the site, so when playing with sound is refused the
      video plays muted and a "Turn sound on" button appears over it.
@@ -46,7 +49,7 @@
   function open(byHand) {
     if (dlg.open) return;
     dlg.showModal();
-    put("sessionStorage", KEY_SEEN, "1");
+    put("localStorage", KEY_SEEN, "1");
     if (byHand || autoOn()) start();
   }
   function close() { if (dlg.open) dlg.close(); }
@@ -73,5 +76,10 @@
   fab.hidden = false;
 
   var deepLink = location.hash && location.hash.length > 1;
-  if (!deepLink && !get("localStorage", KEY_DONE) && !get("sessionStorage", KEY_SEEN)) open(false);
+  var framed = false;
+  try { framed = window.self !== window.top; } catch (e) { framed = true; }
+  var stored = false;
+  try { localStorage.setItem("fde-d:probe", "1"); localStorage.removeItem("fde-d:probe"); stored = true; } catch (e) { /* no storage */ }
+  var fits = window.innerHeight >= 560;
+  if (!deepLink && !framed && stored && fits && !get("localStorage", KEY_DONE) && !get("localStorage", KEY_SEEN)) open(false);
 })();

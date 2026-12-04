@@ -1,0 +1,30 @@
+{
+  "pr": null,
+  "audited": "2026-12-04",
+  "size": "bug fix",
+  "files": 8,
+  "lines": 145,
+  "criteria": [
+    "AC-VIDEO-1",
+    "AC-VIDEO-2",
+    "AC-VIDEO-3",
+    "AC-VIDEO-4",
+    "AC-VIDEO-5"
+  ],
+  "claims": 6,
+  "claims_without_proof": 0,
+  "unproven": [],
+  "principles": {
+    "checks-before-prompts": "followed",
+    "intent-you-can-run": "followed",
+    "small-slices": "skipped: 8 files, 145 lines, no slim spec linked",
+    "proof-not-reading": "followed",
+    "short-judgment-review": "check by hand",
+    "people-own-the-gates": "followed",
+    "shared-skills": "followed"
+  },
+  "skipped": [
+    "small-slices"
+  ],
+  "ref": "claude/video-no-trap@b18f9ce"
+}
