@@ -1,9 +1,9 @@
 {
-  "pr": null,
+  "pr": 66,
   "audited": "2026-12-04",
   "size": "feature + slim spec",
-  "files": 19,
-  "lines": 314,
+  "files": 25,
+  "lines": 402,
   "criteria": [
     "AC-MA-1",
     "AC-MA-2",
@@ -23,6 +23,5 @@
     "people-own-the-gates": "followed",
     "shared-skills": "followed"
   },
-  "skipped": [],
-  "ref": "claude/weekly-asks-real-model@8e64b21"
+  "skipped": []
 }
