@@ -1,0 +1,10 @@
+$ echo {"tool_input":{"file_path":"brief-pipeline/data/index.json"}} | python3 .claude/hooks/guard_generated.py
+brief-pipeline/data/index.json is generated. Do not edit it by hand. Change the brief files, then run: python3 brief-pipeline/scripts/build_index.py
+exit=2
+$ echo {"tool_input":{"file_path":"index.html"}} | python3 .claude/hooks/guard_generated.py
+exit=0
+$ echo {"tool_input":{"file_path":"assets/css/style.css"}} | python3 .claude/hooks/css_cache_bust.py
+You edited assets/css/style.css. Run ./bump-css.sh before you commit, or learners keep the old cached CSS.
+exit=2
+$ echo {"stop_hook_active":true} | python3 .claude/hooks/stop_tests.py
+exit=0
