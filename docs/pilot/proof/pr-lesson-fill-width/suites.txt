@@ -1,0 +1,17 @@
+# branch claude/lesson-fill-width at 4079591, on top of main 1c377c1
+$ python3 -m unittest discover -s tests -v   # tail
+----------------------------------------------------------------------
+Ran 193 tests in 7.863s
+
+OK (skipped=19)
+exit 0
+$ node --test tests/*.test.cjs   # tail
+# tests 206
+# suites 0
+# pass 206
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1135.876482
+exit 0

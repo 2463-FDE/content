@@ -11,7 +11,21 @@
   const AUTH_BASE = document.currentScript && document.currentScript.src
     ? new URL(".", document.currentScript.src).href
     : "assets/js/";
-  function get() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
+  function get() {
+    let idt = null;
+    try { idt = JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; }
+    // An email sign-in has no access code to fall back on: once its 30-day session
+    // runs out, forget it so the sign-in card shows instead of features quietly failing.
+    if (idt && idt.via === "email" && emailSessionExpired(idt.code)) { clear(); return null; }
+    return idt;
+  }
+  function emailSessionExpired(token) {
+    try {
+      const b64 = String(token || "").split(".")[0].replace(/-/g, "+").replace(/_/g, "/");
+      const exp = JSON.parse(atob(b64)).exp;
+      return typeof exp === "number" && exp < Date.now();
+    } catch (e) { return false; }
+  }
   function set(idt, token) {
     localStorage.setItem(KEY, JSON.stringify(idt));
     localStorage.setItem("fde_trainee_id", idt.code);
@@ -130,13 +144,38 @@
     inp.addEventListener("keydown", e => { if (e.key === "Enter") submit(); });
     o.addEventListener("keydown", e => {
       if (e.key !== "Tab") return;
-      const focusable = [inp, go].filter(node => !node.disabled);
+      // The card can switch to the email form (email-signin.js), so look up what is
+      // focusable now rather than trusting the first two fields.
+      let focusable = typeof o.querySelectorAll === "function"
+        ? Array.from(o.querySelectorAll("input, button")).filter(node => !node.disabled)
+        : [];
+      if (!focusable.length) focusable = [inp, go].filter(node => !node.disabled);
       if (!focusable.length) { e.preventDefault(); return; }
       const first = focusable[0], last = focusable[focusable.length - 1];
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     });
     setTimeout(() => inp.focus(), 50);
+    offerEmail(o.querySelector(".login-card"));
+  }
+
+  // Email sign-in (email-signin.js). The session token stands in where the site sends
+  // an access code today; the backend accepts either. via:"email" tells
+  // ensureSession there is no code to re-mint a lapsed session with.
+  function signedInByEmail(r) {
+    set({ code: r.token, name: r.name, role: r.role, via: "email" }, r.token);
+    location.reload();
+  }
+  function loadEmailSignin() {
+    return loadScriptOnce(AUTH_BASE + "email-signin.js", () => !!window.FDEEmailSignin);
+  }
+  function offerEmail(card) {
+    if (!card || !RUN) return;
+    loadEmailSignin().then(() => window.FDEEmailSignin.offer(card, signedInByEmail)).catch(() => { /* access codes still work */ });
+  }
+  function emailLinkInHash() {
+    const h = String((typeof location !== "undefined" && location && location.hash) || "");
+    return /^#(signin|invite)=[0-9a-f]{64}$/.test(h);
   }
   // Sessions expire (~30 days) but the identity record does not, so a learner keeps
   // their badge and every code-authenticated feature while token-gated calls quietly
@@ -149,6 +188,12 @@
     }
     const idt = get();
     if (!idt || !idt.code) return "";
+    if (idt.via === "email") {
+      // No access code to re-mint with: the learner signs in by email again.
+      if (!force) return idt.code;
+      clear();
+      return "";
+    }
     const m = await resolve(idt.code);
     if (m.status !== "ok") return "";
     set(m.idt, m.token);
@@ -221,6 +266,16 @@
   window.FDE_ensureSession = ensureSession;
   document.addEventListener("DOMContentLoaded", () => {
     initBatchContext();
+    // Opened from an emailed sign-in or invite link: that card comes first, even for
+    // someone already signed in on this device.
+    if (RUN && emailLinkInHash()) {
+      loadEmailSignin().then(() => {
+        const link = window.FDEEmailSignin.takeLink();
+        if (link) window.FDEEmailSignin.showLink(link, signedInByEmail);
+      }).catch(() => { if (!get()) overlay(); });
+      initAiAndBell(get());
+      return;
+    }
     const idt = get();
     if (idt) { window.FDE_IDENTITY = idt; if (idt.role === "trainer") document.body.classList.add("is-trainer"); trainerNav(idt); leadNav(idt); badge(idt); }
     if (idt && idt.role === "learner") {

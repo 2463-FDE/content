@@ -1,0 +1,30 @@
+{
+  "pr": null,
+  "audited": "2026-12-04",
+  "size": "feature",
+  "files": 35,
+  "lines": 300,
+  "criteria": [
+    "AC-LAYOUT-1",
+    "AC-LAYOUT-2",
+    "AC-LAYOUT-3",
+    "AC-LAYOUT-4",
+    "AC-LAYOUT-5"
+  ],
+  "claims": 7,
+  "claims_without_proof": 0,
+  "unproven": [],
+  "principles": {
+    "checks-before-prompts": "followed",
+    "intent-you-can-run": "followed",
+    "small-slices": "skipped: 35 files, 300 lines, no slim spec linked",
+    "proof-not-reading": "followed",
+    "short-judgment-review": "check by hand",
+    "people-own-the-gates": "followed",
+    "shared-skills": "followed"
+  },
+  "skipped": [
+    "small-slices"
+  ],
+  "ref": "claude/lesson-fill-width@2b6f834"
+}
