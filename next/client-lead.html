@@ -33,111 +33,186 @@
   </div>
 </header>
 
-<main class="wrap cl" id="cl-main" tabindex="-1">
-  <section class="cl-hero" aria-labelledby="cl-h">
-    <p class="kick">Client</p>
-    <h1 id="cl-h">Your client lead</h1>
-    <p>Work with this week's client the way you would on a real engagement: ask questions, agree scope, and ask for sign-off when your delivery is on main. The lead is played by AI and stays in character. Your trainers can read this conversation.</p>
+<main class="cw" id="cl-main" tabindex="-1">
+  <h1 class="vh" id="cl-h">Your client lead</h1>
+  <noscript><p class="cw-gate-box">This page needs JavaScript to reach your client lead. Turn it on, or talk the week's ask through with your trainer.</p></noscript>
+
+  <section class="cw-gate" id="cl-gate" aria-live="polite" aria-labelledby="cl-gate-title">
+    <div class="cw-gate-box">
+      <h2 id="cl-gate-title">Loading your client lead…</h2>
+      <p id="cl-gate-body"></p>
+      <p id="cl-gate-signin" hidden><button type="button" class="btn btn-primary" id="cl-gate-signin-btn">Sign in again</button></p>
+      <p id="cl-gate-practice" hidden><a class="btn btn-outline" href="persona-communications.html">Practise with Persona communications</a></p>
+    </div>
   </section>
 
-  <noscript><p class="cl-gate">This page needs JavaScript to reach your client lead. Turn it on, or talk the week's ask through with your trainer.</p></noscript>
-
-  <section class="cl-gate" id="cl-gate" aria-live="polite" aria-labelledby="cl-gate-title">
-    <h2 id="cl-gate-title">Loading your client lead…</h2>
-    <p id="cl-gate-body"></p>
-    <p id="cl-gate-signin" hidden><button type="button" class="btn btn-primary" id="cl-gate-signin-btn">Sign in again</button></p>
-    <p id="cl-gate-practice" hidden><a class="btn btn-outline" href="../persona-communications.html">Practise with Persona communications</a></p>
-  </section>
-
-  <div class="cl-app" id="cl-app" hidden>
-    <section class="cl-convo" aria-labelledby="cl-convo-h">
-      <div class="cl-convo-head">
-        <h2 id="cl-convo-h">Conversation</h2>
-        <div class="cl-filter" role="group" aria-label="Show">
-          <button type="button" class="chip" data-cl-filter="all" aria-pressed="true">All</button>
-          <button type="button" class="chip" data-cl-filter="chat" aria-pressed="false">Chat</button>
-          <button type="button" class="chip" data-cl-filter="email" aria-pressed="false">Email</button>
-        </div>
+  <div class="cw-app" id="cl-app" hidden>
+    <!-- the slim app bar: project and week, the due day, the week's brief -->
+    <div class="cw-bar">
+      <div class="cw-bar-l">
+        <p class="cw-proj"><b id="cl-client">Your client</b><span><span id="cl-week">Week 1</span><span id="cl-ask-short"></span></span></p>
       </div>
-      <p class="cl-muted" id="cl-log-empty" hidden>Say hello and ask what matters most this week.</p>
-      <ol class="cl-log" id="cl-log" role="log" aria-label="Messages with your client lead" tabindex="0" data-filter="all"></ol>
+      <div class="cw-bar-r">
+        <a class="cw-barbtn" href="client-delivery.html"><svg class="sim-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z"/><path d="M12 3v3h3"/></svg><span>The week's brief</span></a>
+      </div>
+    </div>
 
-      <form class="cl-compose" id="cl-form" novalidate>
-        <fieldset class="cl-chan">
-          <legend class="cl-label">Send as</legend>
-          <label><input type="radio" name="cl-chan" value="chat" checked> Chat</label>
-          <label><input type="radio" name="cl-chan" value="email"> Email (answered later)</label>
-        </fieldset>
-        <div class="cl-field" id="cl-subject-row" hidden>
-          <label class="cl-field-label" for="cl-subject">Subject</label>
-          <input class="cl-input" id="cl-subject" type="text" maxlength="200" autocomplete="off">
+    <div class="sim-ws" id="cl-ws" data-view="chat" data-pane="main">
+      <!-- rail: Chat or Email, then the conversation list or the folders -->
+      <nav class="sim-rail" aria-label="Chat and email">
+        <div class="sim-switch" role="group" aria-label="Show">
+          <button type="button" class="sim-sw" data-cw-view="chat" aria-pressed="true">Chat <span class="sim-badge" id="cl-badge-chat" hidden></span></button>
+          <button type="button" class="sim-sw" data-cw-view="email" aria-pressed="false">Email <span class="sim-badge" id="cl-badge-email" hidden></span></button>
         </div>
-        <div class="cl-field">
-          <label class="cl-field-label" for="cl-msg">Message</label>
-          <textarea class="cl-input" id="cl-msg" rows="4" maxlength="4000" aria-describedby="cl-usage cl-send-hint"></textarea>
+        <div class="sim-list" id="cl-rail-chat">
+          <div class="sim-group">
+            <p class="sim-group-h"><span class="cw-gname" id="cl-rail-client">Client</span><span id="cl-rail-week"></span></p>
+            <ul><li><button type="button" class="sim-conv" id="cl-conv" aria-current="true">
+              <span class="sim-av sim-av-s" id="cl-conv-av" aria-hidden="true"></span>
+              <span class="sim-conv-t"><span class="sim-conv-top"><b id="cl-conv-name">Client lead</b><time id="cl-conv-time"></time></span><span class="sim-conv-pre" id="cl-conv-pre">Say hello and ask what matters most this week.</span></span>
+              <span class="sim-udot" id="cl-conv-dot" hidden></span>
+            </button></li></ul>
+          </div>
         </div>
-        <div class="cl-row">
-          <button type="submit" class="btn btn-primary" id="cl-send">Send</button>
-          <span class="cl-muted cl-small" id="cl-send-hint">Ctrl or Cmd + Enter sends.</span>
-          <span class="cl-muted cl-small cl-usage" id="cl-usage"></span>
+        <div class="sim-list" id="cl-rail-email" hidden>
+          <div class="sim-newmail"><button type="button" class="btn btn-primary" id="cl-newmail">New email</button></div>
+          <ul class="sim-folders">
+            <li><button type="button" class="sim-folder" data-folder="inbox" aria-current="true"><span>Inbox</span><span class="sim-badge" id="cl-inbox-n" hidden></span></button></li>
+            <li><button type="button" class="sim-folder" data-folder="sent"><span>Sent</span><span class="sim-fcount" id="cl-sent-n"></span></button></li>
+          </ul>
+          <p class="sim-group-h"><span>Contacts</span></p>
+          <ul class="sim-contacts"><li class="sim-person"><span class="sim-av sim-av-s" id="cl-contact-av" aria-hidden="true"></span><span><b id="cl-contact-name">Client lead</b><span id="cl-contact-title"></span></span></li></ul>
         </div>
-        <p class="cl-status" id="cl-send-status" role="status" aria-live="polite"></p>
-      </form>
+      </nav>
 
-      <details class="cl-flag">
-        <summary>Stuck, or something feels off? Ask a trainer to look</summary>
-        <div class="cl-field">
-          <label class="cl-field-label" for="cl-flag-note">What should they look at? (optional)</label>
-          <textarea class="cl-input" id="cl-flag-note" rows="2" maxlength="800"></textarea>
+      <!-- main: the chat thread, or the mail list and reading pane -->
+      <section class="sim-main" aria-labelledby="cl-main-h">
+        <div class="cw-chat" id="cl-chat">
+          <header class="sim-th-head">
+            <button type="button" class="icon-btn sim-back" data-cw-pane="list" aria-label="Back to conversations"><svg class="sim-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M12 4l-6 6 6 6"/></svg></button>
+            <span class="sim-av" id="cl-th-av" aria-hidden="true"><span class="sim-dot" data-p="available"></span></span>
+            <div class="sim-th-t">
+              <h2 id="cl-main-h" tabindex="-1"><span id="cl-lead-name">Client lead</span></h2>
+              <p class="sim-th-meta"><span id="cl-lead-title"></span><span class="sim-pres" data-p="available">Available</span><span id="cl-ai-mark"></span></p>
+            </div>
+            <button type="button" class="icon-btn sim-notes-btn" data-cw-pane="side" aria-label="This week and sign-off"><svg class="sim-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 4h10v12H5z"/><path d="M8 8h4M8 11h4"/></svg></button>
+          </header>
+          <div class="sim-pin" id="cl-pin" hidden>
+            <svg class="sim-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M7 3h6l-1 5 3 3H5l3-3z"/><path d="M10 11v6"/></svg>
+            <div class="sim-pin-t">
+              <p class="sim-pin-k">This week's ask</p>
+              <p class="sim-pin-line" id="cl-pin-line"></p>
+              <div class="sim-pin-full" id="cl-pin-full" hidden></div>
+            </div>
+            <button type="button" class="linkish sim-pin-b" id="cl-pin-more" aria-expanded="false" aria-controls="cl-pin-full">More</button>
+          </div>
+          <ol class="sim-log" id="cl-log" role="log" aria-label="Chat with your client lead" tabindex="0"></ol>
+          <p class="sim-empty sim-pad" id="cl-log-empty" hidden>Say hello and ask what matters most this week.</p>
+          <p class="sim-typing" id="cl-typing" hidden><span class="sim-dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="cl-typing-t">Typing…</span></p>
+          <form class="sim-compose" id="cl-form" novalidate>
+            <div class="sim-prompts" id="cl-prompts" role="group" aria-label="Quick questions"></div>
+            <div class="sim-row">
+              <div class="sim-inwrap">
+                <label class="vh" for="cl-msg">Message</label>
+                <textarea id="cl-msg" rows="1" maxlength="4000" aria-describedby="cl-usage cl-send-hint"></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary sim-send" id="cl-send">Send</button>
+            </div>
+            <p class="sim-kbd"><span id="cl-send-hint">Enter sends. Shift + Enter adds a line.</span> <span id="cl-usage"></span></p>
+            <p class="cw-status" id="cl-send-status" role="status" aria-live="polite"></p>
+          </form>
         </div>
-        <div class="cl-row"><button type="button" class="btn btn-outline" id="cl-flag-go">Ask a trainer to look</button></div>
-        <p class="cl-status" id="cl-flag-status" role="status"></p>
-      </details>
-    </section>
 
-    <aside class="cl-side" aria-label="This week">
-      <section class="cl-card" aria-labelledby="cl-client">
-        <p class="cl-label"><span id="cl-week">Week 1</span></p>
-        <h2 class="cl-client" id="cl-client">Your client</h2>
-        <p class="cl-lead"><strong id="cl-lead-name">Client lead</strong><span id="cl-lead-title"></span></p>
-        <div class="cl-ask" id="cl-ask"></div>
-        <p class="cl-more"><a class="linkish" href="client-delivery.html">The week's full client brief</a></p>
+        <div class="sim-mail" id="cl-mail" data-mpane="list" hidden>
+          <p class="sim-notice"><svg class="sim-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/></svg><span>In real client work replies can take days. <b>Here they arrive in 30 to 60 minutes</b>, so ask early: a slow answer can still block you.</span></p>
+          <div class="sim-mlist">
+            <div class="sim-mhead">
+              <button type="button" class="icon-btn sim-back" data-cw-pane="list" aria-label="Back to folders"><svg class="sim-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M12 4l-6 6 6 6"/></svg></button>
+              <h2 id="cl-mail-h" tabindex="-1">Inbox <span class="num" id="cl-mail-n"></span></h2>
+            </div>
+            <ul class="sim-mrows" id="cl-mrows"></ul>
+            <p class="sim-empty sim-pad" id="cl-mrows-empty" hidden>Nothing here yet.</p>
+          </div>
+          <div class="sim-read" id="cl-read">
+            <div class="sim-read-empty" id="cl-read-empty"><svg class="sim-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 5h14v10H3z"/><path d="M3 5l7 6 7-6"/></svg><p>Pick an email to read it.</p></div>
+            <div id="cl-read-thread" hidden>
+              <header class="sim-th-head">
+                <button type="button" class="icon-btn sim-back" data-mback aria-label="Back to the list"><svg class="sim-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M12 4l-6 6 6 6"/></svg></button>
+                <div class="sim-th-t"><h3 id="cl-read-h" tabindex="-1"></h3><p class="sim-th-meta" id="cl-read-meta"></p></div>
+                <button type="button" class="btn btn-outline sim-replybtn" id="cl-reply">Reply</button>
+              </header>
+              <div class="sim-rpad"><ol class="sim-mails" id="cl-mails"></ol></div>
+            </div>
+            <div class="sim-rpad" id="cl-compose-wrap" hidden>
+              <form class="sim-win" id="cl-mform" novalidate>
+                <div class="sim-win-bar"><h3 id="cl-mform-h" tabindex="-1">New email</h3><button type="button" class="icon-btn" id="cl-mdiscard-x" aria-label="Discard"><svg class="sim-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>
+                <div class="sim-win-f">
+                  <span class="sim-win-k">To</span>
+                  <div class="sim-chips-row"><ul class="sim-chips"><li class="sim-chip" id="cl-mto">Client lead</li></ul></div>
+                  <label class="sim-win-k" for="cl-subject">Subject</label>
+                  <input id="cl-subject" type="text" maxlength="200" autocomplete="off">
+                  <label for="sim-body">Message</label>
+                  <textarea id="sim-body" maxlength="8000"></textarea>
+                </div>
+                <p class="sim-err" id="cl-mform-err" role="alert"></p>
+                <div class="sim-win-acts">
+                  <button type="submit" class="btn btn-primary" id="cl-msend">Send</button>
+                  <button type="button" class="btn btn-outline" id="cl-mdiscard">Discard</button>
+                  <span class="sim-saved" id="cl-mform-status" role="status"></span>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
       </section>
 
-      <section class="cl-card" aria-labelledby="cl-tasks-h">
-        <h2 class="cl-h" id="cl-tasks-h">Your tasks</h2>
-        <p class="cl-muted" id="cl-tasks-empty" hidden>Tasks from the brief and your conversation show up here.</p>
-        <ul class="cl-tasks" id="cl-tasks"></ul>
-        <p class="cl-status" id="cl-tasks-status" role="status"></p>
-      </section>
-
-      <section class="cl-card" aria-labelledby="cl-signoff-h">
-        <h2 class="cl-h" id="cl-signoff-h">Sign-off</h2>
-        <p class="cl-muted">Ask once your end-of-week PR is on your fork's main and its review is done. The lead checks it against this week's ask.</p>
-        <div class="cl-field">
-          <label class="cl-field-label" for="cl-signoff-note">Note for the lead (optional)</label>
-          <textarea class="cl-input" id="cl-signoff-note" rows="2" maxlength="2000"></textarea>
+      <!-- notes: this week, tasks, sign-off, a trainer -->
+      <aside class="sim-side" aria-labelledby="cl-side-h">
+        <div class="sim-side-head">
+          <button type="button" class="icon-btn sim-back" data-cw-pane="main" aria-label="Back to the conversation"><svg class="sim-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M12 4l-6 6 6 6"/></svg></button>
+          <h2 id="cl-side-h" tabindex="-1">This week</h2>
         </div>
-        <div class="cl-row">
-          <button type="button" class="btn btn-primary" id="cl-signoff-go">Ask for sign-off</button>
-          <button type="button" class="btn btn-outline" id="cl-appeal" hidden>Appeal the decision</button>
-        </div>
-        <p class="cl-muted cl-small" id="cl-signoff-cap"></p>
-        <p class="cl-status" id="cl-signoff-status" role="status"></p>
-        <div class="cl-result" id="cl-signoff-result" tabindex="-1" hidden></div>
-        <h3 class="cl-label">This week's decisions</h3>
-        <p class="cl-muted" id="cl-signoffs-empty">No sign-off requests yet this week.</p>
-        <ul class="cl-signoffs" id="cl-signoffs"></ul>
-      </section>
-    </aside>
+        <section class="sim-card" aria-labelledby="cl-ask-h">
+          <h3 id="cl-ask-h">The ask</h3>
+          <div id="cl-ask"></div>
+          <p class="sim-small"><a class="linkish" href="client-delivery.html">The week's full client brief</a></p>
+        </section>
+        <section class="sim-card" aria-labelledby="cl-tasks-h">
+          <h3 id="cl-tasks-h">Your tasks <span class="num" id="cl-tasks-n"></span></h3>
+          <p class="sim-empty" id="cl-tasks-empty" hidden>Tasks from the brief and your conversation show up here.</p>
+          <ul class="cw-tasks" id="cl-tasks"></ul>
+          <p class="cw-status" id="cl-tasks-status" role="status"></p>
+        </section>
+        <section class="sim-card" aria-labelledby="cl-signoff-h">
+          <h3 id="cl-signoff-h">Sign-off</h3>
+          <p class="sim-small">Ask once your end-of-week PR is on your fork's main and its review is done. The lead checks it against this week's ask.</p>
+          <label class="cw-label" for="cl-signoff-note">Note for the lead (optional)</label>
+          <textarea class="cw-input" id="cl-signoff-note" rows="2" maxlength="2000"></textarea>
+          <div class="cw-row">
+            <button type="button" class="btn btn-primary" id="cl-signoff-go">Ask for sign-off</button>
+            <button type="button" class="btn btn-outline" id="cl-appeal" hidden>Appeal the decision</button>
+          </div>
+          <p class="sim-small" id="cl-signoff-cap"></p>
+          <p class="cw-status" id="cl-signoff-status" role="status"></p>
+          <div class="cw-result" id="cl-signoff-result" tabindex="-1" hidden></div>
+          <h4 class="cw-label">This week's decisions</h4>
+          <p class="sim-empty" id="cl-signoffs-empty">No sign-off requests yet this week.</p>
+          <ul class="sim-decs" id="cl-signoffs"></ul>
+        </section>
+        <details class="sim-card cw-flag">
+          <summary>Stuck, or something feels off? Ask a trainer to look</summary>
+          <label class="cw-label" for="cl-flag-note">What should they look at? (optional)</label>
+          <textarea class="cw-input" id="cl-flag-note" rows="2" maxlength="800"></textarea>
+          <div class="cw-row"><button type="button" class="btn btn-outline" id="cl-flag-go">Ask a trainer to look</button></div>
+          <p class="cw-status" id="cl-flag-status" role="status"></p>
+        </details>
+        <p class="sim-small cw-foot">The client lead is played by AI and stays in character. Your trainers can read every conversation.</p>
+      </aside>
+    </div>
   </div>
 </main>
 
-<p class="sr-only" role="status" aria-live="polite" id="live"></p>
-
-<footer class="site-foot">
-  <div class="wrap"><p>FDE program. The client lead is played by AI; your trainers can read every conversation.</p></div>
-</footer>
+<p class="vh" role="status" aria-live="polite" id="live"></p>
 
 <script src="data.js"></script>
 <script src="pages.js"></script>
@@ -149,6 +224,6 @@
 <script src="learner.js"></script>
 <script src="open-weeks.js"></script>
 <script src="../assets/js/ai-kit.js"></script>
-<script src="../assets/js/client-lead.js"></script>
+<script src="client-lead.js"></script>
 </body>
 </html>
