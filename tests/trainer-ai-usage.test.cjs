@@ -73,3 +73,50 @@ test('alert lines and errors are plain words', () => {
   assert.match(api.errText(500, null), /answered 500/);
   assert.doesNotMatch(api.errText(400, { error: '<b>x</b>' }), /[<>]/);
 });
+
+// Direction D look (the locked mockup, folder d/ of the site redesign files): the card uses D's
+// components and tokens, scoped to #ai-usage, not the old desk styles.
+const CSS = fs.readFileSync(path.join(ROOT, 'assets/css/trainer-ai-usage.css'), 'utf8');
+
+test('trainer.html loads the D stylesheet for the card after the desk styles', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'trainer.html'), 'utf8');
+  const at = html.indexOf('assets/css/trainer-ai-usage.css');
+  assert.ok(at > html.indexOf('assets/css/trainer-desk.css'), 'loaded after trainer-desk.css');
+});
+
+test('every card rule is scoped to #ai-usage, so the rest of the desk is untouched', () => {
+  const rules = CSS.replace(/\/\*[\s\S]*?\*\//g, '').split('}').map((r) => r.split('{')[0].trim()).filter((sel) => sel && !sel.startsWith('@media') && !sel.startsWith('@'));
+  for (const sel of rules) for (const one of sel.split(',')) assert.match(one.trim(), /#ai-usage/, one.trim());
+});
+
+test('the D tokens match shell.css in light and dark', () => {
+  const light = { '--surface-1': '#ffffff', '--hairline': '#dadee4', '--text': '#1c1e22', '--text-muted': '#555b64', '--healthy': '#246b32', '--degraded': '#a35200', '--fault': '#c22a2a', '--r-panel': '18px' };
+  const dark = { '--surface-1': '#202327', '--hairline': '#373b42', '--text': '#f1f3f5', '--text-muted': '#a9afb8', '--healthy': '#63cf78', '--degraded': '#f0a73a', '--fault': '#ff7676' };
+  const block = (head) => CSS.slice(CSS.indexOf(head), CSS.indexOf('}', CSS.indexOf(head)));
+  const lb = block('#ai-usage {'), db = block('html[data-theme="dark"] #ai-usage {');
+  for (const [k, v] of Object.entries(light)) assert.match(lb, new RegExp(k + ': ' + v + ';'), k);
+  for (const [k, v] of Object.entries(dark)) assert.match(db, new RegExp(k + ': ' + v + ';'), k);
+});
+
+test('the card is built from D parts: card, sub-h, tbl-wrap/rt, worded pace pill, quiet small buttons, audit list', () => {
+  assert.match(SRC, /card\.className = "card"/);
+  assert.match(SRC, /class=\\"sub-h\\"/);
+  assert.match(SRC, /class=\\"tbl-wrap\\"/);
+  assert.match(SRC, /class=\\"rt\\"/);
+  assert.match(SRC, /class=\\"audit\\"/);
+  assert.doesNotMatch(SRC, /tr-msg|tr-err|tr-ov|btn secondary|style=\\"font-size/);
+  const html = load().rowHtml(row({ paused: { reason: 'daily_cap', until: null } }), DATE);
+  assert.match(html, /<th scope="row"><span class="rname">Learner A<\/span><span class="rco">DEC-2026<\/span><\/th>/);
+  assert.match(html, /class="pace" data-tone="fault">Paused: daily limit reached</);
+  assert.match(html, /class="btn btn-quiet btn-sm" type="button" data-ai-unpause>Lift pause</);
+});
+
+test('status: worded, with D state tones', () => {
+  const { burn, status } = load();
+  assert.deepEqual({ ...status(burn(row(), DATE)) }, { tone: 'degraded', w: 'Near the limit' });
+  assert.deepEqual({ ...status(burn(row({ today: { usd: 0.5, n: 2 } }), DATE)) }, { tone: 'healthy', w: 'Under the limit' });
+  assert.deepEqual({ ...status(burn(row({ today: { usd: 3, n: 2 } }), DATE)) }, { tone: 'fault', w: 'At the limit' });
+  assert.deepEqual({ ...status(burn(row({ limit: 0 }), DATE)) }, { tone: '', w: 'No limit set' });
+  const bar = load().rowHtml(row({ today: { usd: 9, n: 2 } }), DATE);
+  assert.match(bar, /width:100%/, 'the bar stops at 100%');
+});
