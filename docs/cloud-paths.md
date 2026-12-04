@@ -65,7 +65,7 @@ See the Core-30 section of `docs/week-fanout-plan.md`; the reference page is
 | Phase | AWS path | GCP path |
 |---|---|---|
 | Weeks 1–5, solo, local-first | Bedrock is the model plane; Gemini Enterprise Agent Platform is the comparison | Gemini Enterprise Agent Platform is the model plane; Bedrock is the comparison |
-| Weeks 6–10, teams of 2–3, inheriting Project 1 | The team-primary cloud recorded in the Week 6 ADR is the primary implementation plane for the team's implementation, shared repository, deployment examples, and required Core-30 work; the other provider is the comparison substrate. Members keep their own reading view. | (same rule — a GCP-primary team does not inherit an AWS-primary topology) |
+| Weeks 6–10, teams of 2–3, a separate project from Project 1 | The team-primary cloud recorded in the Week 6 ADR is the primary implementation plane for the team's implementation, shared repository, deployment examples, and required Core-30 work; the other provider is the comparison substrate. Members keep their own reading view. | (same rule — a GCP-primary team does not inherit an AWS-primary topology) |
 | Cross-cloud judgement (event hop and egress measurement, the two-provider infrastructure design, identity federation, the workload-placement memo) | Shared and required on both paths | Shared and required on both paths |
 
 Weeks 6–10 use the team-primary cloud recorded in the Week 6 ADR as the primary
