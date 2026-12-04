@@ -427,6 +427,13 @@
 
   /* ---------- workbench: Notes panel ---------- */
   var notesPanel = document.getElementById("panel-notes");
+  // The Notes panel is the day's home: progress, goals, the deliverable, then Finish (the day summary, or Mark done),
+  // then the checks (Charles, Dec 3, 5:36 PM). Finish is built once and kept, so a summary being typed or dictated
+  // survives every re-render of the parts around it.
+  notesPanel.innerHTML = '<div id="notes-top"></div>' +
+    '<section class="notes-finish" aria-labelledby="notes-finish-h"><h3 class="panel-h3" id="notes-finish-h">Finish Day ' + L.day + '</h3>' +
+    '<div class="row" id="finish-row"></div></section><div id="notes-bottom"></div>';
+  var notesTop = document.getElementById("notes-top"), notesBottom = document.getElementById("notes-bottom");
   function renderNotes() {
     var st = ls(), ticks = st.notes || [], c = st.check || {};
     var n = L.deliverable.length;
@@ -435,14 +442,17 @@
     var keep = notesPanel.scrollTop;
     // the same count as the Finish list: Core 30 chapters, not the flow or the finish step
     var chN = cores.length, reachedN = (st.reached || []).filter(function (k) { return k < cores.length; }).length;
-    notesPanel.innerHTML = "<h2>Notes</h2>" +
-      '<p class="panel-sub">Your day so far. Everything stays in this browser.</p>' +
+    notesTop.innerHTML = "<h2>Notes</h2>" +
+      '<p class="panel-sub">Your day so far: goals, today’s deliverable and your summary.</p>' +
       '<div class="rings">' + ring(reachedN, chN, "Chapters", "reached") + ring(done, n, "Deliverable", "ticked") + ring(cs.done, cs.total, "Checks", "seen") + "</div>" +
+      '<h3 class="panel-h3">By the end of today you can</h3><ul class="goal-list">' +
+      L.goals.map(function (g) { return "<li>" + g + "</li>"; }).join("") + "</ul>" +
       '<h3 class="panel-h3" id="deliv-h">Commit to your project repo <span class="hint num" id="deliv-count">' + done + " of " + n + " ticked</span></h3>" +
       '<div class="meter" style="--n:' + n + '" aria-hidden="true">' + L.deliverable.map(function (_, i) { return "<i" + (ticks[i] ? " data-on" : "") + "></i>"; }).join("") + "</div>" +
       '<ul class="ticks" aria-labelledby="deliv-h">' + L.deliverable.map(function (d, i) {
         return '<li><label><input type="checkbox" data-tick="' + i + '"' + (ticks[i] ? " checked" : "") + "><span>" + d + "</span></label></li>";
-      }).join("") + "</ul>" +
+      }).join("") + "</ul>";
+    notesBottom.innerHTML =
       '<h3 class="panel-h3" id="checks-h">Checks <span class="hint num">' + cs.done + " of " + cs.total + " seen. Not graded.</span></h3>" +
       '<ol class="qboard" aria-labelledby="checks-h">' + qs.map(function (q, i) {
         var box = qBox(i), step = box ? box.closest(".step") : null, rec = c[i];
@@ -451,8 +461,6 @@
         return '<li data-state="' + stt + '"><a href="#q' + i + '"><span class="qb-top">' + F.stateIcon(stt) + '<span class="qb-n num">Check ' + (i + 1) + "</span></span><span class=\"qb-stem\">" + esc(q.stem) + "</span>" +
           "<small>" + (step ? esc(titleOf(step)) + ". " : "") + word + "</small></a></li>";
       }).join("") + "</ol>" +
-      '<h3 class="panel-h3">By the end of today you can</h3><ul class="goal-list">' +
-      L.goals.map(function (g) { return "<li>" + g + "</li>"; }).join("") + "</ul>" +
       (ATLAS.notes ? '<p class="atlas-link"><a href="' + esc(ATLAS.notes.href) + '"><span class="atlas-k">In the Mindset Atlas</span>' + esc(ATLAS.notes.text) + "</a></p>" : "");
     notesPanel.scrollTop = keep;
   }
@@ -479,26 +487,15 @@
 
   /* ---------- finish block ---------- */
   function renderFinish() {
-    var st = ls();
-    var reached = (st.reached || []).filter(function (n) { return n < cores.length; }).length;
     var c = checkStats();
-    var ticks = (st.notes || []).filter(Boolean).length;
     var isDone = F.dayState(DAY) === "done";
-    function row(ok, text) {
-      return "<li>" + F.stateIcon(ok ? "done" : "not-started") + '<span class="num">' + text + "</span></li>";
-    }
-    document.getElementById("finish-list").innerHTML =
-      row(reached === cores.length, reached + " of " + cores.length + " Core 30 chapters read") +
-      (document.getElementById("predict-a") ? row(!!(st.predict && st.predict.revealed), st.predict && st.predict.revealed ? "Prediction compared" : "Prediction not compared yet") : "") +
-      row(c.done === c.total, c.done + " of " + c.total + " checks seen") +
-      row(ticks === L.deliverable.length, ticks + " of " + L.deliverable.length + " deliverable items ticked");
     var lrn = window.FDE_LEARNER;   // signed in: the end-of-day summary completes the day (next/learner.js)
     if (lrn && lrn.renderFinish(document.getElementById("finish-row"), { isDone: isDone, checksDone: c.done, checksTotal: c.total, next: L.next })) return;
     document.getElementById("finish-row").innerHTML = isDone
       ? '<p class="num done-line">Day ' + L.day + ' is done.</p><button type="button" class="btn btn-quiet" id="undo-done">Mark as in progress</button>'
       : '<button type="button" class="btn btn-primary" id="mark-done">Mark Day ' + L.day + ' done</button><span class="hint">You can mark it done at any point.</span>';
   }
-  document.getElementById("finish").addEventListener("click", function (e) {
+  notesPanel.addEventListener("click", function (e) {
     if (e.target.id === "mark-done") {
       F.setDayState(DAY, "done"); renderFinish(); say("Day " + L.day + " marked done." + (L.next && L.next.label ? " " + L.next.label.replace(/:.*/, "") + " is up next in the curriculum." : ""));
       var u = document.getElementById("undo-done"); if (u) u.focus();
@@ -644,7 +641,9 @@
     var el = document.getElementById("step-count");
     if (mode === "scroll") { el.textContent = "Reading as one page"; return; }
     if (!currentStep) return;
-    el.textContent = "Step " + (pathSteps.indexOf(currentStep) + 1) + " of " + pathSteps.length;
+    // Numbered like the stepper's dots: the opening section has no dot, so it is not counted.
+    var n = coreIndexFor(currentStep), total = steps.filter(function (s) { return s.hasAttribute("data-core"); }).length;
+    el.textContent = n < 0 ? "Introduction, before step 1 of " + total : "Step " + (n + 1) + " of " + total;
   }
 
   // One-page mode: a reading line a third down the viewport, and a short hold before switching.

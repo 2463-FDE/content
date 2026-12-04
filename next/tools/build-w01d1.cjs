@@ -308,18 +308,17 @@ steps +=
 
 steps +=
   '<section class="step" id="finish" data-zone="notes" data-core="' + (cores.length + 1) + '" data-path aria-labelledby="finish-h">' +
-  '<h2 id="finish-h" class="step-h">Goals and deliverable</h2>' +
+  '<h2 id="finish-h" class="step-h">Checks and sources</h2>' +
   checksIn(QS_FINISH) +
-  '<div class="finish-grid"><div><h3 class="sub-h">By the end of today you can</h3><ul class="goal-list">' + LESSON.goals.map((g) => "<li>" + g + "</li>").join("") + "</ul></div>" +
+  '<div class="finish-grid nojs-only"><div><h3 class="sub-h">By the end of today you can</h3><ul class="goal-list">' + LESSON.goals.map((g) => "<li>" + g + "</li>").join("") + "</ul></div>" +
   '<div><h3 class="sub-h">Today’s deliverable</h3><p>Commit this to your project repo.</p><ul class="deliv">' + LESSON.deliverable.map((d) => "<li>" + d + "</li>").join("") + "</ul></div></div>" +
   (SOURCES.length ? '<h3 class="sub-h">Sources and further reading</h3><ul class="sources">' + SOURCES.map((x) => "<li>" + x + "</li>").join("") + "</ul>" : "") +
-  '<div class="finish js-only"><h3 class="sub-h">Finish Day 1</h3><ul class="status-list" id="finish-list"></ul><div class="row" id="finish-row"></div></div>' +
   '<a class="next" href="' + LINKS.nextDay + '"><span class="next-label">Next day</span><b>' + esc(FACTS.next.label.replace(/^Day 2:\s*/, "Day 2, ")) + "</b>" +
   "<span>Week 1, Tuesday. In the new design.</span></a></section>";
 
 const stepItems = cores.map((i, n) => ({ href: "#" + ids[i], t: sections[i].h2.replace(/<[^>]+>/g, ""), m: secMinutes(i) + " min", n }));
 stepItems.push({ href: "#board", t: "Inside one session", m: "Play it", n: cores.length });
-stepItems.push({ href: "#finish", t: "Goals and deliverable", m: "Wrap up", n: cores.length + 1 });
+stepItems.push({ href: "#finish", t: "Checks and sources", m: "Wrap up", n: cores.length + 1 });
 const stepper = "<ol>" + stepItems.map((it) =>
   '<li><a class="step-a" href="' + it.href + '" data-step="' + it.n + '">' +
   '<span class="step-dot" aria-hidden="true">' + (it.n + 1) + "</span>" +
