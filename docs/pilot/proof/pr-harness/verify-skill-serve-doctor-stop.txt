@@ -1,0 +1,18 @@
+$ control.mjs doctor
+{
+  "ok": true,
+  "url": "http://127.0.0.1:34959/",
+  "pid": 4411,
+  "root": "/home/user/content",
+  "rev": "e8d5922",
+  "served_rev": "e8d5922",
+  "title": "2463-FDE · Forward Deployed Engineer Program"
+}
+exit=0
+$ control.mjs drive --path weeks/w01/d1.html
+browserType.launch: Executable doesn't exist at /opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell
+$ control.mjs stop
+stopped pid 4411; evidence kept under $VERIFY_CONTENT_STATE/evidence
+$ control.mjs doctor (after stop)
+FAIL no server state at $VERIFY_CONTENT_STATE/server.json; run serve
+exit=1
