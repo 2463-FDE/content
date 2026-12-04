@@ -147,7 +147,9 @@ def audit(body, diff, pr=None):
     mark("short-judgment-review", True, "", unknown=True)
 
     # 6. People own the gates: nothing switched off to get green.
-    bypass = sorted({f"{p}: {t.strip()[:80]}" for p, t in added if SKIP_ADDED.search(t)})
+    # The audit's own code and fixtures name these markers on purpose.
+    own = ("docs/pilot/audit_pr.py", "tests/test_pilot_audit.py")
+    bypass = sorted({f"{p}: {t.strip()[:80]}" for p, t in added if SKIP_ADDED.search(t) and p not in own})
     old = {p: int(m.group(1)) for p, t in removed for m in [BASELINE.search(t)] if m}
     bypass += [f"{p}: ratchet BASELINE raised to {m.group(1)}" for p, t in added
                for m in [BASELINE.search(t)] if m and p in old and int(m.group(1)) > old[p]]
@@ -190,6 +192,7 @@ def main(argv=None):
     ap.add_argument("--pr", type=int, help=f"PR number in {REPO}, fetched with gh api")
     ap.add_argument("--body", help="file holding the PR body")
     ap.add_argument("--diff", help="file holding the unified diff")
+    ap.add_argument("--ref", help="branch or commit, when the PR has no number yet")
     ap.add_argument("--append", action="store_true", help=f"add the record to {os.path.relpath(LOG, ROOT)}")
     args = ap.parse_args(argv)
     if args.pr:
@@ -200,6 +203,8 @@ def main(argv=None):
     else:
         ap.error("give --pr, or --body and --diff")
     record = audit(body, diff, args.pr)
+    if args.ref:
+        record["ref"] = args.ref
     print(json.dumps(record, indent=2))
     if args.append:
         with open(LOG, "a") as handle:
