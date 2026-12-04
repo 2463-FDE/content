@@ -1,0 +1,5 @@
+# branch claude/desk-ai-usage at 644bbfe
+$ node next/tools/build-lessons.cjs --check
+exit 0
+$ node next/tools/build-hub-core.cjs --check
+exit 0

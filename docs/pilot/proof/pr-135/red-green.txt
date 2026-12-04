@@ -1,0 +1,21 @@
+# tests/trainer-ai-usage.test.cjs from this branch, run against main d946583 (no card yet), then on this branch
+$ node --test tests/trainer-ai-usage.test.cjs   # main
+# Error: ENOENT: no such file or directory, open '<checkout>/assets/js/trainer-ai-usage.js'
+not ok 1 - tests/trainer-ai-usage.test.cjs
+# pass 0
+# fail 1
+$ node --test tests/trainer-ai-usage.test.cjs   # this branch
+ok 1 - AC-AIU-1: trainer.html loads the AI usage card after the desk scripts
+ok 2 - AC-AIU-2: the card reads the meter report and uses the unpause and limit routes
+ok 3 - AC-AIU-3: burn: today against the limit, 7-day spend and today against the usual day
+ok 4 - AC-AIU-3: burn: a first day has no usual, and today missing from the trend still counts
+ok 5 - AC-AIU-4: burn: a paused learner reads in words, a missing limit gives no percent
+ok 6 - AC-AIU-5: rows never echo markup from the server
+ok 7 - AC-AIU-5: alert lines and errors are plain words
+ok 8 - AC-AIU-1: trainer.html loads the D stylesheet for the card after the desk styles
+ok 9 - AC-AIU-6: every card rule is scoped to \#ai-usage, so the rest of the desk is untouched
+ok 10 - AC-AIU-6: the D tokens match shell.css in light and dark
+ok 11 - AC-AIU-6: the card is built from D parts: card, sub-h, tbl-wrap/rt, worded pace pill, quiet small buttons, audit list
+ok 12 - AC-AIU-4: status: worded, with D state tones
+# pass 12
+# fail 0

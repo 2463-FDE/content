@@ -1,0 +1,18 @@
+# verify-content on claude/desk-ai-usage 644bbfe plus the uncommitted pstack pass
+$ control.mjs serve
+READY http://127.0.0.1:38365/ pid=4506 root=<checkout>
+$ control.mjs doctor
+{
+  "ok": true,
+  "url": "http://127.0.0.1:38365/",
+  "pid": 4506,
+  "root": "<checkout>",
+  "rev": "644bbfe",
+  "served_rev": "644bbfe",
+  "title": "FDE program · Forward Deployed Engineer Program"
+}
+$ control.mjs drive --path trainer.html --sign-in --step 'expect text="AI usage today"'
+browserType.launch: Executable doesn't exist at /opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell
+(/opt/pw-browsers does not exist in this session, and browser installs were refused earlier today and not retried, so drive cannot run here: how the card looks at desktop and phone width is browser-unverified.)
+$ control.mjs stop
+stopped pid 4506; evidence kept under $VERIFY_CONTENT_STATE/evidence

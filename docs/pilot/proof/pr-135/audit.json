@@ -1,0 +1,31 @@
+{
+  "pr": 135,
+  "audited": "2026-12-04",
+  "size": "feature",
+  "files": 4,
+  "lines": 466,
+  "criteria": [
+    "AC-AIU-1",
+    "AC-AIU-2",
+    "AC-AIU-3",
+    "AC-AIU-4",
+    "AC-AIU-5",
+    "AC-AIU-6"
+  ],
+  "claims": 6,
+  "claims_without_proof": 0,
+  "unproven": [],
+  "principles": {
+    "checks-before-prompts": "followed",
+    "intent-you-can-run": "followed",
+    "small-slices": "skipped: 4 files, 466 lines, no slim spec linked",
+    "proof-not-reading": "followed",
+    "short-judgment-review": "check by hand",
+    "people-own-the-gates": "followed",
+    "shared-skills": "followed"
+  },
+  "skipped": [
+    "small-slices"
+  ],
+  "ref": "claude/desk-ai-usage@2ff5b5a"
+}
