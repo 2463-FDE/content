@@ -323,22 +323,74 @@ test("lessons carry one position marker: the step row, with no clashing counters
   assert.doesNotMatch(lcss, /\.read \{ max-width: 54rem; margin-inline: auto; \}/);
 });
 
-test("the client lead page keeps the lead script's hooks and adds chat and email filters", () => {
+test("the client lead page is the Dec 2 chat and email workspace, wired to the lead service", () => {
   const html = read("client-lead.html");
-  const ids = ["cl-gate", "cl-gate-title", "cl-gate-body", "cl-gate-practice", "cl-app", "cl-week", "cl-client", "cl-lead-name", "cl-lead-title", "cl-ask",
-    "cl-tasks-empty", "cl-tasks", "cl-tasks-status", "cl-signoff-note", "cl-signoff-go", "cl-appeal", "cl-signoff-cap", "cl-signoff-status",
-    "cl-signoff-result", "cl-signoffs-empty", "cl-signoffs", "cl-log-empty", "cl-log", "cl-form", "cl-subject-row", "cl-subject", "cl-msg",
-    "cl-send", "cl-send-hint", "cl-usage", "cl-send-status", "cl-flag-note", "cl-flag-go", "cl-flag-status"];
+  const ids = ["cl-gate", "cl-gate-title", "cl-gate-body", "cl-gate-practice", "cl-gate-signin", "cl-app", "cl-week", "cl-client", "cl-lead-name", "cl-lead-title",
+    "cl-ask", "cl-tasks-empty", "cl-tasks", "cl-tasks-status", "cl-signoff-note", "cl-signoff-go", "cl-appeal", "cl-signoff-cap", "cl-signoff-status",
+    "cl-signoff-result", "cl-signoffs-empty", "cl-signoffs", "cl-log-empty", "cl-log", "cl-form", "cl-msg", "cl-send", "cl-send-hint", "cl-usage",
+    "cl-send-status", "cl-flag-note", "cl-flag-go", "cl-flag-status",
+    // the workspace from the design: rail with the Chat and Email switch, pinned ask, typing, prompts, mail panes, compose window, notes column
+    "cl-ws", "cl-badge-chat", "cl-badge-email", "cl-conv", "cl-pin", "cl-typing", "cl-prompts", "cl-mail", "cl-mrows", "cl-read", "cl-reply",
+    "cl-mform", "cl-mto", "cl-subject", "sim-body", "cl-msend", "cl-mdiscard", "cl-newmail"];
   for (const id of ids) assert.ok(html.includes(`id="${id}"`), "client-lead.html must keep #" + id);
-  for (const f of ["all", "chat", "email"]) assert.match(html, new RegExp(`data-cl-filter="${f}"`));
-  assert.match(html, /name="cl-chan" value="chat"/);
-  assert.match(html, /name="cl-chan" value="email"/);
+  for (const v of ["chat", "email"]) assert.match(html, new RegExp(`data-cw-view="${v}"`));
+  for (const p of ["list", "main", "side"]) assert.match(html, new RegExp(`data-cw-pane="${p}"`));
+  assert.match(html, /class="sim-ws" id="cl-ws" data-view="chat" data-pane="main"/);
+  assert.match(html, /Here they arrive in 30 to 60 minutes/, "the email view says when replies land");
   const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
   assert.ok(scripts.indexOf("../assets/js/auth.js") < scripts.indexOf("../assets/js/ai-kit.js"));
-  assert.ok(scripts.indexOf("../assets/js/ai-kit.js") < scripts.indexOf("../assets/js/client-lead.js"));
+  assert.ok(scripts.indexOf("../assets/js/ai-kit.js") < scripts.indexOf("client-lead.js"));
+  assert.ok(!scripts.includes("../assets/js/client-lead.js"), "the next/ page runs its own workspace script");
+  const js = read("client-lead.js");
+  assert.deepEqual((js.match(/fetch\(([^)]*)\)/g) || []).map((c) => c.slice(0, 11)), ["fetch(run()"], "one fetch, to the program's service");
+  assert.match(js, /String\(root\.FDE_RUN_URL \|\| ""\)/, "the service address comes from roster.js");
+  assert.doesNotMatch(js, /innerHTML|insertAdjacentHTML|outerHTML/, "lead and learner words are set as text only");
   const lcss = read("client-lead.css");
   assert.doesNotMatch(lcss, /#[0-9a-f]{3,8}\b/i, "colours come from shell tokens only");
-  assert.match(lcss, /\.cl-log\[data-filter="chat"\] \.is-email/);
+  for (const tok of new Set(lcss.match(/var\(--[a-z0-9-]+/g).map((v) => v.slice(4)))) {
+    if (["--cw-compose-h", "--header-h", "--ask-lift"].includes(tok)) continue;
+    assert.ok(css.includes(tok + ":"), "client-lead.css uses a shell token: " + tok);
+  }
+  // the design's three layouts: one pane on phones, rail and main from 768px, three columns from 1100px
+  assert.match(lcss, /@media \(min-width: 768px\) \{\s*\.sim-ws \{ grid-template-columns: 280px minmax\(0, 1fr\); \}/);
+  assert.match(lcss, /@media \(min-width: 1100px\) \{\s*\.sim-ws \{ grid-template-columns: 288px minmax\(0, 1fr\) 300px; \}/);
+  assert.match(lcss, /@container \(min-width: 640px\)/, "mail list and reading pane side by side when there is room");
+  assert.match(lcss, /prefers-reduced-motion/);
+  assert.match(lcss, /forced-colors/);
+});
+
+test("the client lead workspace groups chat and email the way the design shows them", () => {
+  const vm = require("node:vm");
+  const box = {};
+  vm.runInNewContext(read("client-lead.js"), box);
+  const t = box.FDELeadWorkspace._test;
+  assert.equal(t.threadKey("Re: RE:  Surge mornings"), "surge mornings");
+  assert.equal(t.threadKey("Fwd: Surge Mornings"), "surge mornings");
+  assert.equal(t.initials("Dana Whitfield"), "DW");
+  assert.equal(t.initials(""), "?");
+  const now = Date.UTC(2026, 11, 4, 18);
+  const msgs = [
+    { channel: "email", sender: "lead", subject: "Surge mornings", body: "a", at: now - 9e6 },
+    { channel: "email", sender: "learner", subject: "Re: Surge mornings", body: "b", at: now - 8e6 },
+    { channel: "email", sender: "learner", subject: "Quick question", body: "c", at: now - 7e6 },
+    { channel: "chat", sender: "learner", body: "hi", at: now - 6e5 },
+    { channel: "chat", sender: "learner", body: "one more", at: now - 5e5 },
+    { channel: "chat", sender: "lead", body: "hello", at: now - 4e5 },
+  ];
+  const threads = t.groupThreads(msgs);
+  assert.equal(threads.length, 2);
+  assert.equal(threads[0].subject, "Quick question", "newest thread first");
+  assert.equal(threads[1].msgs.length, 2, "a reply joins its thread");
+  assert.ok(threads[1].fromLead && threads[1].fromMe && !threads[0].fromLead, "only threads with the lead's mail are in the inbox");
+  const items = t.groupChat(msgs.filter((m) => m.channel === "chat"), now);
+  assert.deepEqual(JSON.parse(JSON.stringify(items.map((i) => i.type))), ["day", "group", "group"], "same sender within five minutes is one group");
+  assert.equal(items[1].msgs.length, 2);
+  // the unread mark from the server's count: with one unread lead email, the mark sits before it
+  assert.equal(t.markFromCount(msgs, "email", 0), now - 9e6);
+  assert.equal(t.markFromCount(msgs, "email", 1), 0);
+  assert.equal(t.usageWord({ chatToday: 3, chatCap: 40 }), "37 of 40 chat messages left today.");
+  assert.equal(t.canAppeal([{ decision: "changes_requested", at: 2 }, { decision: "approved", at: 1 }]), true);
+  assert.equal(t.decisionOf("approved_with_conditions").w, "Approved with conditions");
 });
 
 test("Client links in next/ stay in next/: the lead page, its chat and email, and the client brief", () => {
