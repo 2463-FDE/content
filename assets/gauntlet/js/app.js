@@ -243,7 +243,7 @@
     return !!(state.session && state.session.practice);
   }
 
-  // Shared 2463 identity, written by the program site's auth.js as
+  // Shared FDE program identity, written by the program site's auth.js as
   // localStorage["fde_identity"] = {code, name, role}. The `code` doubles as the
   // gauntlet passcode, so a learner who signed in on the program site never sees
   // a second login.
@@ -283,7 +283,7 @@
 
   // ---- Header / TTS toggle ------------------------------------------------
   // Mirrors the content site's .topbar (index.html / client-delivery.html) so the
-  // navbar is identical across the whole program: 2463·FDE brand + crumb + the
+  // navbar is identical across the whole program: FDE program brand + crumb + the
   // shared nav links. App-specific controls (TTS, whoami) sit on the right.
   function renderHeader() {
     var head = $("#appHeader");
@@ -333,7 +333,7 @@
     var root = app();
     clear(root);
 
-    // Identity comes from the shared 2463 access code. If the learner already
+    // Identity comes from the shared FDE program access code. If the learner already
     // signed in on the program site (auth.js wrote localStorage.fde_identity),
     // boot() auto-logs them in and this gate never shows. This is the fallback
     // for a direct visit with no prior identity: one access-code box. The code
@@ -1665,7 +1665,7 @@
         else state.deepLinkScenario = sd;
       }
     } catch (e) { /* no-op */ }
-    // Prefer the shared 2463 identity (entered on the program site). If present,
+    // Prefer the shared FDE program identity (entered on the program site). If present,
     // sign in silently and land on the hub. Otherwise show the access-code gate.
     var pid = readFdeIdentity();
     if (pid && pid.code) {
