@@ -5,7 +5,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const check = require("../next/tools/content-check.cjs");
 
-test("content check runs on every lesson page", () => {
+test("AC-CHECK-1: content check runs on every lesson page", () => {
   for (const id of check.lessonIds()) {
     const r = check.checkDay(id);
     assert.ok(r.stats.chapters > 0, id + ": no required chapters found");
@@ -13,13 +13,13 @@ test("content check runs on every lesson page", () => {
 });
 
 for (const id of check.REWRITTEN) {
-  test(id + ": rewritten text fits the new design", () => {
+  test("AC-CHECK-2: " + id + " (rewritten) has 0 content-check errors: chapter size, one click to go deeper, quiz counts", () => {
     const r = check.checkDay(id);
     assert.deepStrictEqual(r.errors, [], id + " has content errors:\n" + r.errors.join("\n"));
   });
 }
 
-test("one click to go deeper: a chapter's deep dives and collapsed blocks become one Go deeper, open inside", () => {
+test("AC-CHECK-3: one click to go deeper: a chapter's deep dives and collapsed blocks become one Go deeper, open inside", () => {
   const lib = require("../next/tools/lesson-lib.cjs");
   const dd = (id, t) => '<details class="deep-dive" id="' + id + '" data-fig="1.2"><summary><span class="dd-t">' + t +
     '</span><span class="dd-m">Go deeper, <span class="num">about 2 min</span></span></summary><div class="dd-body"><div class="prose"><p>' + t +

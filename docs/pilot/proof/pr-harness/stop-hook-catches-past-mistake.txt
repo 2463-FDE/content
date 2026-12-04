@@ -1,0 +1,28 @@
+# Stop hook on the real past mistake from #103: auth.js brand line set back to '<b>2463</b>·FDE' (sed), then
+$ echo '{"stop_hook_active":false}' | python3 .claude/hooks/stop_tests.py   # tail of output
+  type: 'test'
+  ...
+# Subtest: cost widget exposes locale-independent arithmetic in de-DE
+ok 200 - cost widget exposes locale-independent arithmetic in de-DE
+  ---
+  duration_ms: 2.508789
+  type: 'test'
+  ...
+# Subtest: cost widget exposes locale-independent arithmetic in fr-FR
+ok 201 - cost widget exposes locale-independent arithmetic in fr-FR
+  ---
+  duration_ms: 1.258033
+  type: 'test'
+  ...
+1..201
+# tests 201
+# suites 0
+# pass 200
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1579.738454
+Fix the change, not the test. Never skip or delete a test to get green.
+exit=2
+# auth.js restored afterwards; git diff on assets/ is empty.

@@ -1,0 +1,5 @@
+# branch claude/lesson-fill-width at 4079591
+$ node next/tools/build-w01d1.cjs --check
+exit 0
+$ node next/tools/build-lessons.cjs --check
+exit 0

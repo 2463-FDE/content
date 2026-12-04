@@ -487,3 +487,9 @@ test("the top bar never stacks the signed-in badge over the links, and the lesso
   assert.match(lesson, /\.step-nav \{ display: grid; grid-template-columns: minmax\(0, 1fr\);/, "the step nav column can shrink to the screen");
   assert.match(lesson, /\.nav-row \.btn span \{ min-width: 0; overflow: hidden; text-overflow: ellipsis;/, "a long Next title ends in an ellipsis");
 });
+
+test("the step count read to screen readers matches the stepper's numbered dots", () => {
+  const js = read("lesson.js");
+  assert.match(js, /el\.textContent = n < 0 \? "Introduction, before step 1 of " \+ total : "Step " \+ \(n \+ 1\) \+ " of " \+ total;/);
+  assert.doesNotMatch(js, /"Step " \+ \(pathSteps\.indexOf/, "the opening section is not counted as a step");
+});
