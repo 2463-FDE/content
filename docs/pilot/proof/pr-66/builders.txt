@@ -1,0 +1,6 @@
+$ node docs/workflows/render-week-static-fallbacks.js --check
+Static lesson fallbacks are current.
+exit 0
+$ node next/tools/build-lessons.cjs --check
+
+exit 0
