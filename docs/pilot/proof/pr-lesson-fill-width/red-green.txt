@@ -1,0 +1,17 @@
+# tests/next-lesson-layout.test.cjs was added after the change (the change predates the pilot), so it is run here against main 1c377c1's next/ files to show it catches the old layout, then against this branch
+$ git checkout 1c377c1 -- next; node --test tests/next-lesson-layout.test.cjs   # old next/
+not ok 1 - AC-LAYOUT-1: from 1024px the reading column is at most 58rem and the side panel takes the rest
+not ok 2 - AC-LAYOUT-2: a Notes ring shows its count on one line and an empty ring shows no dot
+not ok 3 - AC-LAYOUT-3: the Notes panel holds Finish (summary or Mark done) between the day's notes and its checks
+not ok 4 - AC-LAYOUT-4: every lesson's last chapter is checks (notes) and sources, with goals and deliverable for no-JS only
+not ok 5 - AC-LAYOUT-5: Mindset Atlas pointers in a chapter sit side by side
+# pass 0
+# fail 5
+$ node --test tests/next-lesson-layout.test.cjs   # this branch
+ok 1 - AC-LAYOUT-1: from 1024px the reading column is at most 58rem and the side panel takes the rest
+ok 2 - AC-LAYOUT-2: a Notes ring shows its count on one line and an empty ring shows no dot
+ok 3 - AC-LAYOUT-3: the Notes panel holds Finish (summary or Mark done) between the day's notes and its checks
+ok 4 - AC-LAYOUT-4: every lesson's last chapter is checks (notes) and sources, with goals and deliverable for no-JS only
+ok 5 - AC-LAYOUT-5: Mindset Atlas pointers in a chapter sit side by side
+# pass 5
+# fail 0

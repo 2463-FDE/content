@@ -800,3 +800,31 @@ body[data-sheet-open] .dv-fab { opacity: 0; pointer-events: none; }
 .sources li { margin: 0 0 8px; }
 .sources a { color: var(--text); text-underline-offset: 3px; text-decoration-color: var(--control-line); }
 .step > .part-brief { margin-top: 4px; }
+
+/* ---------- The reading fills its column (Charles, Dec 3, 5:30 PM) ----------
+   On wide screens the text stopped at 40 to 50rem and left a wide empty strip before the side panel. From 1024px the
+   reading column is at most 58rem and the side panel takes everything beyond it, so text, checks and Go deeper run
+   right up to the panel. Below 1024px nothing changes. */
+@media (min-width: 1024px) {
+  .lesson { grid-template-columns: minmax(0, 58rem) minmax(var(--wb-w), 1fr); }
+  .read { --measure: none; }
+  .step .prose, .step-sub, .summary, .intro figcaption, .sources, .checks, .q, .draft-note, .deeper,
+  .goal-list, .deliv, .atlas-link { max-width: none; }
+}
+
+/* ---------- Notes rings read as one figure (Charles, Dec 3, 5:31 PM) ----------
+   The count and its total sat on two lines inside the ring and ran into the stroke, and an empty ring showed a stray
+   dot at the top. Now "4/5" sits on one line in the middle, and an empty ring shows the track only. */
+.ring-n { display: flex; align-items: center; justify-content: center; }
+.ring-n small { margin-left: 1px; }
+.ring-fg[stroke-dasharray^="0.0 "] { display: none; }
+
+/* ---------- Notes is the day's home (Charles, Dec 3, 5:36 PM) ----------
+   Goals, the deliverable and Finish (the day summary with Dictate, or Mark done) sit in the Notes panel; the last
+   chapter keeps the checks, notes and sources. Without JavaScript, and in print, the chapter still lists goals and deliverable. */
+.notes-finish { margin: 24px 0; padding-top: 16px; border-top: 1px solid var(--hairline); }
+.notes-finish .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.notes-finish .lsum .panel-h3 { display: none; }   /* "Finish Day N" already heads it */
+html.js .finish-grid.nojs-only { display: none; }
+/* Mindset Atlas pointers in a chapter sit side by side and wrap when there is no room (Charles, Dec 3, 5:36 PM). */
+.step .atlas-link { display: inline-block; vertical-align: top; margin-right: 12px; }
