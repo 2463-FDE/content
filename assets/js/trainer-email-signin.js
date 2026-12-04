@@ -1,0 +1,172 @@
+/* trainer-email-signin.js: the trainer desk's side of email sign-in (Logins tab).
+   - "Email sign-in" card: paste "Name, email" lines, send one-time invite links,
+     and see invites not used yet with Resend and Cancel.
+   - Existing logins: each learner's email (a hint like a…@example.com) with
+     Remove email, or Add email for someone whose invite can't be used.
+   Everything stays hidden while the backend has email sign-in switched off.
+   The desk never sees a full address after it is sent, or any link. */
+(function () {
+  "use strict";
+
+  // "Ada Lovelace, ada@example.com", "ada@example.com, Ada Lovelace",
+  // "Ada Lovelace <ada@example.com>" or tab-separated (pasted from a sheet).
+  function parseInviteList(text) {
+    const entries = [], bad = [];
+    String(text || "").split(/\r?\n/).forEach(raw => {
+      const line = raw.trim();
+      if (!line) return;
+      const angle = /^(.*)<([^<>\s]+@[^<>\s]+)>\s*$/.exec(line);
+      let name = "", email = "";
+      if (angle) { name = angle[1]; email = angle[2]; }
+      else {
+        const parts = line.split(/[,\t;]+/).map(p => p.trim()).filter(Boolean);
+        const at = parts.findIndex(p => /^[^\s@]+@[^\s@]+$/.test(p));
+        if (at >= 0) { email = parts[at]; name = parts.filter((_, i) => i !== at).join(" "); }
+      }
+      name = name.replace(/["']/g, "").replace(/\s+/g, " ").trim();
+      email = email.trim();
+      if (!email || !name) bad.push(line); else entries.push({ name, email });
+    });
+    return { entries, bad };
+  }
+
+  const RESULT_TEXT = {
+    bad_email: "not an email address",
+    no_name: "no name",
+    duplicate: "listed twice",
+    already_linked: "already set up; they can sign in with their email",
+    send_failed: "the email didn't send; try again",
+    daily_cap: "today's email limit is reached; try tomorrow",
+  };
+  const STATE_TEXT = { pending: "Waiting", expired: "Expired", locked: "Locked (5 wrong codes)" };
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c])); }
+
+  let OPTS = null;
+  let ON = false;
+
+  async function api(path, body) {
+    const init = { headers: OPTS.headers() };
+    if (body !== undefined) { init.method = "POST"; init.body = JSON.stringify(body); }
+    try {
+      const r = await fetch(OPTS.run + path, init);
+      let data = null; try { data = await r.json(); } catch (e) { data = null; }
+      return { ok: !!(r.ok && data && data.ok), status: r.status, data };
+    } catch (e) { return { ok: false, status: 0, data: null }; }
+  }
+
+  function card() { return document.getElementById("ei-card"); }
+
+  async function sendInvites() {
+    const area = document.getElementById("ei-list");
+    const err = document.getElementById("ei-err");
+    const out = document.getElementById("ei-results");
+    const go = document.getElementById("ei-go");
+    const parsed = parseInviteList(area.value);
+    err.textContent = ""; out.innerHTML = "";
+    if (parsed.bad.length) { err.textContent = "Each line needs a name and an email. Check: " + parsed.bad.slice(0, 3).join(" | "); return; }
+    if (!parsed.entries.length) { err.textContent = "Paste at least one line: Name, email."; return; }
+    if (parsed.entries.length > 40) { err.textContent = "Up to 40 at a time. Split the list."; return; }
+    go.disabled = true;
+    const r = await api("/auth/email/invite", { entries: parsed.entries });
+    go.disabled = false;
+    if (!r.ok) {
+      err.textContent = r.status === 403 ? "Your trainer session has expired. Sign in again."
+        : r.data && r.data.error === "site_url_not_set" ? "The site address isn't set on the backend yet (SIGNIN_SITE_URL), so links can't be made."
+        : r.status === 0 ? "Roster service is temporarily unavailable. Nothing was sent." : "Could not send invites (" + ((r.data && r.data.error) || r.status) + ").";
+      return;
+    }
+    const rows = r.data.results || [];
+    out.innerHTML = rows.map((x, i) => {
+      const who = esc(parsed.entries[i] ? parsed.entries[i].name : "");
+      return "<li>" + who + (x.email ? " · " + esc(x.email) : "") + ": " + (x.ok ? "invite sent" : esc(RESULT_TEXT[x.error] || x.error || "not sent")) + "</li>";
+    }).join("");
+    if (r.data.sent) area.value = parsed.entries.filter((_, i) => rows[i] && !rows[i].ok).map(e => e.name + ", " + e.email).join("\n");
+    loadInvites();
+  }
+
+  async function loadInvites() {
+    const msg = document.getElementById("ei-msg"), tbl = document.getElementById("ei-tbl"), body = document.getElementById("ei-body");
+    const r = await api("/auth/email/invites");
+    if (!r.ok) { msg.textContent = "Couldn't load invites."; msg.style.display = ""; tbl.style.display = "none"; return; }
+    const list = r.data.invites || [];
+    if (!list.length) { msg.textContent = "No invites waiting."; msg.style.display = ""; tbl.style.display = "none"; return; }
+    body.innerHTML = list.map(v =>
+      "<tr><td class=\"who\">" + esc(v.name) + "</td><td>" + esc(v.email || "") + "</td>" +
+      "<td>" + esc((v.sentAt || "").slice(0, 10)) + "</td>" +
+      "<td><span class=\"tr-pill role\">" + esc(STATE_TEXT[v.state] || v.state) + "</span></td>" +
+      "<td style=\"text-align:right\"><button class=\"tr-reset\" type=\"button\" data-resend=\"" + esc(v.ref) + "\">Resend</button>" +
+      "<button class=\"tr-revoke\" type=\"button\" data-cancel=\"" + esc(v.ref) + "\">Cancel</button></td></tr>").join("");
+    msg.style.display = "none"; tbl.style.display = "table";
+    body.querySelectorAll("[data-resend]").forEach(b => b.addEventListener("click", () => act("resend", b)));
+    body.querySelectorAll("[data-cancel]").forEach(b => b.addEventListener("click", () => act("cancel", b)));
+  }
+
+  async function act(kind, btn) {
+    const row = btn.closest("tr");
+    const name = row ? row.querySelector(".who").textContent : "this learner";
+    const ask = kind === "resend"
+      ? "Send " + name + " a new invite link? The old link stops working."
+      : "Cancel " + name + "'s invite? The link stops working.";
+    if (!window.confirm(ask)) return;
+    btn.disabled = true;
+    const r = await api("/auth/email/invite/" + kind, { ref: btn.getAttribute(kind === "resend" ? "data-resend" : "data-cancel") });
+    if (!r.ok) window.alert((kind === "resend" ? "Could not resend" : "Could not cancel") + " (" + ((r.data && r.data.error) || r.status) + ").");
+    loadInvites();
+  }
+
+  // ---- Existing logins: the email cell ----
+  function emailCell(l) {
+    if (!ON || !l || l.role === "trainer") return "";
+    if (l.email) {
+      return "<span class=\"ei-hint\">" + esc(l.email) + "</span> " +
+        "<button class=\"tr-revoke\" type=\"button\" data-email-remove=\"" + esc(l.id) + "\">Remove email</button>";
+    }
+    return "<button class=\"tr-reset\" type=\"button\" data-email-add=\"" + esc(l.id) + "\">Add email</button>";
+  }
+
+  function bindRows(tbody, nameOf) {
+    if (!ON || !tbody) return;
+    tbody.querySelectorAll("[data-email-remove]").forEach(b => b.addEventListener("click", async () => {
+      const id = b.getAttribute("data-email-remove");
+      if (!window.confirm("Remove " + nameOf(id) + "'s email? Email sign-in stops for them at once, including any sign-in link already sent. Their access code keeps working.\n\nIf you think their inbox was taken over, also use Reset code, or Revoke to end every session.")) return;
+      b.disabled = true;
+      const r = await api("/auth/set-email", { id, email: "" });
+      if (!r.ok) window.alert("Could not remove the email (" + ((r.data && r.data.error) || r.status) + ").");
+      OPTS.reload();
+    }));
+    tbody.querySelectorAll("[data-email-add]").forEach(b => b.addEventListener("click", async () => {
+      const id = b.getAttribute("data-email-add");
+      const email = window.prompt("Email for " + nameOf(id) + ". Use this when an invite can't be used (for example two learners share a name). They can sign in with it straight away.");
+      if (!email || !email.trim()) return;
+      b.disabled = true;
+      const r = await api("/auth/set-email", { id, email: email.trim() });
+      if (!r.ok) {
+        const why = { bad_email: "That isn't an email address.", email_in_use: "That email is already on another login." }[r.data && r.data.error];
+        window.alert(why || "Could not add the email (" + ((r.data && r.data.error) || r.status) + ").");
+      }
+      OPTS.reload();
+    }));
+  }
+
+  // opts: { run, headers(), reload() }. Resolves true when email sign-in is on.
+  async function mount(opts) {
+    OPTS = opts;
+    try {
+      const r = await fetch(opts.run + "/auth/email/status");
+      const d = r.ok ? await r.json() : null;
+      ON = !!(d && d.on);
+    } catch (e) { ON = false; }
+    const c = card();
+    if (!c) return ON;
+    c.hidden = !ON;
+    if (!ON) return ON;
+    document.getElementById("ei-go").addEventListener("click", sendInvites);
+    loadInvites();
+    return ON;
+  }
+
+  const api_ = { parseInviteList, mount, emailCell, bindRows, isOn: () => ON };
+  if (typeof window !== "undefined") window.FDETrainerEmail = api_;
+  if (typeof module !== "undefined" && module.exports) module.exports = api_;
+})();

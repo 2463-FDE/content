@@ -1,0 +1,11 @@
+$ claude --version
+2.1.336 (Claude Code)
+$ claude plugin install pstack@cursor-plugins --scope project   # after: claude plugin marketplace add cursor/plugins
+Installing plugin "pstack@cursor-plugins"...√ Successfully installed plugin: pstack@cursor-plugins (scope: project)
+$ claude plugin list   # pstack entry
+  > pstack@cursor-plugins
+    Version: 0.15.51
+    Scope: project
+    Status: √ enabled
+$ git ls-remote https://github.com/cursor/plugins HEAD
+aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb	HEAD

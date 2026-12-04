@@ -325,17 +325,19 @@ function build(id) {
 
   const deep = R.deepDives.map((d) => '<details class="more"><summary>' + d.title + (d.meta ? ' <span class="more-meta">' + lib.escText(d.meta.replace(/\.$/, "")) + "</span>" : "") +
     '</summary><div class="more-body">' + d.html + "</div></details>").join("");
+  // The last chapter is checks, notes and sources. Goals, the deliverable and Finish (the day summary) live in the
+  // Notes panel beside it (Charles, Dec 3, 5:36 PM); the grid below shows only without JavaScript and in print.
+  const finishT = R.closures.length || deep ? "Checks, notes and sources" : "Checks and sources";
   html += '<section class="step" id="finish" data-zone="notes" data-core="' + (boardN + 1) + '" data-path aria-labelledby="finish-h">' +
-    '<h2 id="finish-h" class="step-h">Check, goals and deliverable</h2>' +
+    '<h2 id="finish-h" class="step-h">' + finishT + '</h2>' +
     '<h3 class="sub-h">Check your understanding</h3>' + checksHtml(R.quiz.questions) +
-    '<div class="finish-grid"><div><h3 class="sub-h">By the end of today you can</h3><ul class="goal-list">' + R.goals.map((g) => "<li>" + g + "</li>").join("") + "</ul></div>" +
+    '<div class="finish-grid nojs-only"><div><h3 class="sub-h">By the end of today you can</h3><ul class="goal-list">' + R.goals.map((g) => "<li>" + g + "</li>").join("") + "</ul></div>" +
     '<div><h3 class="sub-h">Today’s deliverable</h3><p>Commit this to your project repo.</p><ul class="deliv">' + R.deliverable.map((d) => "<li>" + d + "</li>").join("") + "</ul></div></div>" +
     R.closures.map((c) => '<h3 class="sub-h">' + c.h + '</h3><div class="prose">' + c.html + "</div>").join("") +
     (deep ? '<h3 class="sub-h">Deep dives, optional</h3>' + deep : "") +
     (R.sources.length ? '<h3 class="sub-h">Sources and further reading</h3><ul class="sources">' + R.sources.map((x) => "<li>" + x + "</li>").join("") + "</ul>" : "") +
-    '<div class="finish js-only"><h3 class="sub-h">Finish Day ' + D.day + '</h3><ul class="status-list" id="finish-list"></ul><div class="row" id="finish-row"></div></div>' +
     '<a class="next" href="' + D.next.href + '"><span class="next-label">Next</span><b>' + lib.escText(D.next.label.replace(/^(.*Day \d+):\s*/, "$1, ")) + "</b><span>" + lib.escText(D.next.note) + "</span></a></section>";
-  items.push({ href: "#finish", t: "Check, goals and deliverable", m: "Wrap up", n: boardN + 1 });
+  items.push({ href: "#finish", t: finishT, m: "Wrap up", n: boardN + 1 });
 
   const stepper = "<ol>" + items.map((it) =>
     '<li><a class="step-a" href="' + it.href + '" data-step="' + it.n + '"><span class="step-dot" aria-hidden="true">' + (it.n + 1) + "</span>" +
