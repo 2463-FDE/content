@@ -1,0 +1,17 @@
+# branch claude/rewrite-w01d3 at 85e6150, on top of main 1c377c1
+$ python3 -m unittest discover -s tests -v   # tail
+----------------------------------------------------------------------
+Ran 193 tests in 7.633s
+
+OK (skipped=19)
+exit 0
+$ node --test tests/*.test.cjs   # tail
+# tests 209
+# suites 0
+# pass 209
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1072.185621
+exit 0
