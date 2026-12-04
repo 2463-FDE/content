@@ -1,0 +1,5 @@
+# branch claude/video-no-trap at 0687464
+$ node next/tools/build-w01d1.cjs --check
+exit 0
+$ node next/tools/build-lessons.cjs --check
+exit 0
