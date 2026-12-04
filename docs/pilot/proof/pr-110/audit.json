@@ -1,0 +1,28 @@
+{
+  "pr": null,
+  "audited": "2026-12-04",
+  "size": "feature",
+  "files": 17,
+  "lines": 521,
+  "criteria": [
+    "AC-CHECK-1",
+    "AC-CHECK-2",
+    "AC-CHECK-3"
+  ],
+  "claims": 7,
+  "claims_without_proof": 0,
+  "unproven": [],
+  "principles": {
+    "checks-before-prompts": "followed",
+    "intent-you-can-run": "followed",
+    "small-slices": "skipped: 17 files, 521 lines, no slim spec linked",
+    "proof-not-reading": "followed",
+    "short-judgment-review": "check by hand",
+    "people-own-the-gates": "followed",
+    "shared-skills": "followed"
+  },
+  "skipped": [
+    "small-slices"
+  ],
+  "ref": "claude/content-check@de1c275"
+}
