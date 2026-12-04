@@ -323,20 +323,20 @@ test("lessons carry one position marker: the step row, with no clashing counters
   assert.doesNotMatch(lcss, /\.read \{ max-width: 54rem; margin-inline: auto; \}/);
 });
 
-test("the client lead page is the Dec 2 chat and email workspace, wired to the lead service", () => {
+test("the client lead page is the direction D client workspace (d/client.html), wired to the lead service", () => {
   const html = read("client-lead.html");
-  const ids = ["cl-gate", "cl-gate-title", "cl-gate-body", "cl-gate-practice", "cl-gate-signin", "cl-app", "cl-week", "cl-client", "cl-lead-name", "cl-lead-title",
-    "cl-ask", "cl-tasks-empty", "cl-tasks", "cl-tasks-status", "cl-signoff-note", "cl-signoff-go", "cl-appeal", "cl-signoff-cap", "cl-signoff-status",
-    "cl-signoff-result", "cl-signoffs-empty", "cl-signoffs", "cl-log-empty", "cl-log", "cl-form", "cl-msg", "cl-send", "cl-send-hint", "cl-usage",
-    "cl-send-status", "cl-flag-note", "cl-flag-go", "cl-flag-status",
-    // the workspace from the design: rail with the Chat and Email switch, pinned ask, typing, prompts, mail panes, compose window, notes column
-    "cl-ws", "cl-badge-chat", "cl-badge-email", "cl-conv", "cl-pin", "cl-typing", "cl-prompts", "cl-mail", "cl-mrows", "cl-read", "cl-reply",
-    "cl-mform", "cl-mto", "cl-subject", "sim-body", "cl-msend", "cl-mdiscard", "cl-newmail"];
+  // the mockup's app bar, tabs, workspace host, requirements, architecture, toasts and starter sheet (d/client.html lines 37-572)
+  const ids = ["cl-switch", "cl-sw-p", "cl-sw-w", "cl-due", "cl-t-work", "cl-t-req", "cl-t-arch", "cl-bar-r", "cl-starter-open", "cl-bell", "cl-bell-n",
+    "cl-menu", "cl-npanel", "cl-p-work", "cl-p-req", "cl-p-arch", "sim", "sim-ws", "sim-live", "cl-toasts", "cl-starter", "cl-starter-h", "cl-starter-sub",
+    "cl-starter-t", "cl-starter-copy", "cl-starter-msg", "client-arch",
+    // this page's own sign-in and not-open-yet gate, over the workspace only
+    "cl-gate", "cl-gate-title", "cl-gate-body", "cl-gate-practice", "cl-gate-signin", "cl-gate-signin-btn"];
   for (const id of ids) assert.ok(html.includes(`id="${id}"`), "client-lead.html must keep #" + id);
-  for (const v of ["chat", "email"]) assert.match(html, new RegExp(`data-cw-view="${v}"`));
-  for (const p of ["list", "main", "side"]) assert.match(html, new RegExp(`data-cw-pane="${p}"`));
-  assert.match(html, /class="sim-ws" id="cl-ws" data-view="chat" data-pane="main"/);
-  assert.match(html, /Here they arrive in 30 to 60 minutes/, "the email view says when replies land");
+  assert.match(html, /<div class="sim-ws" id="sim-ws" data-pane="list" data-view="chat">/, "the workspace host is the mockup's");
+  assert.match(html, /<body data-page="client-lead"/);
+  for (let w = 1; w <= 10; w++) assert.ok(html.includes(`<article class="cl-week" id="cl-w${w}" data-week="${w}"`), "requirements for Week " + w);
+  const built = require(path.join(dir, "tools", "build-client-lead.cjs")).build();
+  assert.ok(html.includes(built), "the requirements are what tools/build-client-lead.cjs writes from client-delivery-data.js (run it after editing the data)");
   const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
   assert.ok(scripts.indexOf("../assets/js/auth.js") < scripts.indexOf("../assets/js/ai-kit.js"));
   assert.ok(scripts.indexOf("../assets/js/ai-kit.js") < scripts.indexOf("client-lead.js"));
@@ -345,10 +345,12 @@ test("the client lead page is the Dec 2 chat and email workspace, wired to the l
   assert.deepEqual((js.match(/fetch\(([^)]*)\)/g) || []).map((c) => c.slice(0, 11)), ["fetch(run()"], "one fetch, to the program's service");
   assert.match(js, /String\(root\.FDE_RUN_URL \|\| ""\)/, "the service address comes from roster.js");
   assert.doesNotMatch(js, /innerHTML|insertAdjacentHTML|outerHTML/, "lead and learner words are set as text only");
+  assert.match(js, /Here they arrive in 30 to 60 minutes/, "the email view says when replies land");
+  for (const route of ["/leads/state", "/leads/unread", "/leads/chat", "/leads/email", "/leads/tasks/tick", "/leads/signoff", "/leads/show-trainer", "/leads/seen"]) assert.ok(js.includes('"' + route + '"'), route);
   const lcss = read("client-lead.css");
   assert.doesNotMatch(lcss, /#[0-9a-f]{3,8}\b/i, "colours come from shell tokens only");
   for (const tok of new Set(lcss.match(/var\(--[a-z0-9-]+/g).map((v) => v.slice(4)))) {
-    if (["--cw-compose-h", "--header-h", "--ask-lift"].includes(tok)) continue;
+    if (["--cl-compose-h", "--cl-top", "--cl-bar", "--cl-tabbar", "--cl-tabbar-lift", "--header-h", "--ask-lift"].includes(tok)) continue; // set by the page itself
     assert.ok(css.includes(tok + ":"), "client-lead.css uses a shell token: " + tok);
   }
   // the design's three layouts: one pane on phones, rail and main from 768px, three columns from 1100px
@@ -391,6 +393,15 @@ test("the client lead workspace groups chat and email the way the design shows t
   assert.equal(t.usageWord({ chatToday: 3, chatCap: 40 }), "37 of 40 chat messages left today.");
   assert.equal(t.canAppeal([{ decision: "changes_requested", at: 2 }, { decision: "approved", at: 1 }]), true);
   assert.equal(t.decisionOf("approved_with_conditions").w, "Approved with conditions");
+  // the mockup's own helpers (d/sim.js): question detection, reply-time words, the Monday-Wednesday-Monday rhythm
+  assert.ok(t.isQuestion("what does done look like") && t.isQuestion("Is that ok?") && !t.isQuestion("Sounds good."));
+  assert.equal(t.span(45), "about 45 min");
+  assert.equal(t.span(20 * 60), "about a day");
+  const r = t.rhythm(new Date(2026, 11, 2, 12).getTime()); // a Wednesday, noon
+  assert.equal(new Date(r.ask).getDay(), 1);
+  assert.equal(r.step, "check");
+  // a quoted reply travels as plain text and comes back as a quote
+  assert.deepEqual(JSON.parse(JSON.stringify(t.splitQuote("> Dana Whitfield: the ask\n\nGot it"))), { quote: { who: "Dana Whitfield", text: "the ask" }, text: "Got it" });
 });
 
 test("Client links in next/ stay in next/: the lead page, its chat and email, and the client brief", () => {
