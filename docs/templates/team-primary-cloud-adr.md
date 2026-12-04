@@ -6,7 +6,7 @@
 
 ## Context
 
-- Inherited from Project 1: the ADRs, eval baselines, knowledge graph, and services each member brings. List the inherited decisions this ADR depends on.
+- Project 2 is a separate codebase: no Project 1 code, data, or services carry over, only each member's practice. List the Morrowfield decisions this ADR depends on.
 - The client constraints in the Project 2 request cards (the client's written Project 2 asks — requested feature, constraints, and acceptance criteria) that bear on cloud choice (stated constraints vs negotiable preferences).
 - What each member's Project 1 build ran on, and what porting it would cost.
 
@@ -28,7 +28,7 @@ appears in cross-cloud judgement work and optional depth only.
 ## Consequences
 
 - Members whose personal view is the other cloud (or Both) keep that view for reading; their team work follows the team-primary cloud.
-- What gets re-platformed from Project 1, and in which week.
+- What gets re-platformed in the Morrowfield services, and in which week.
 - What would make the team revisit this decision (the condition, not a date).
 
 ## Negotiation record
