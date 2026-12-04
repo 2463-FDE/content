@@ -1,4 +1,5 @@
 import pathlib
+import re
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -22,7 +23,7 @@ class ModelAccessPageTest(unittest.TestCase):
         # AC-MA-1
         for route in ('"/gateway/key"', '"/gateway/key/revoke"'):
             self.assertIn(route, self.page)
-        self.assertIn('Authorization: "Bearer " + t', self.page)
+        self.assertRegex(self.page, r'Authorization:\s*"Bearer "\s*\+\s*\w+')
 
     def test_key_is_shown_once_and_never_stored_in_the_browser(self) -> None:
         # AC-MA-1
@@ -52,8 +53,8 @@ class ModelAccessPageTest(unittest.TestCase):
         # AC-W3W6-1
         for page in ("w03/w03d5.html", "w04/w04d5.html", "w05/w05d5.html", "w06/w06d5.html"):
             text = (ROOT / "weeks" / page).read_text()
-            self.assertNotIn("inert agent", text)
-            self.assertNotIn("contains no provider call", text)
+            for phrase in ("inert agent", "inert enterprise-tool integration", "no provider call"):
+                self.assertFalse(phrase in text, f"{page} still says {phrase!r}")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,30 @@
+# pstack pass on PR 66, Dec 4 2026
+
+pstack 0.15.51, cursor-plugins marketplace at aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb, project scope.
+.claude/settings.json restored after install: git diff --stat .claude/settings.json printed nothing.
+
+## Criteria tests on this branch (python3 -m unittest tests.test_model_access_page)
+----------------------------------------------------------------------
+Ran 6 tests in 0.002s
+
+OK
+
+## Same tests on origin/main d946583, with only tests/ and model-access.html copied in
+FAIL: test_week_one_friday_deliverable_links_the_page (tests.test_model_access_page.ModelAccessPageTest.test_week_one_friday_deliverable_links_the_page)
+FAIL: test_weeks_three_to_six_no_longer_ask_for_inert_agents (tests.test_model_access_page.ModelAccessPageTest.test_weeks_three_to_six_no_longer_ask_for_inert_agents)
+    self.assertFalse(phrase in text, f"{page} still says {phrase!r}")
+AssertionError: True is not false : w03/w03d5.html still says 'inert agent'
+Ran 6 tests in 0.003s
+FAILED (failures=2)
+
+## Banned phrases present on main, per week (what AC-W3W6-1 must catch)
+main w03d5: ['inert agent', 'no provider call']
+main w04d5: ['inert enterprise-tool integration', 'no provider call']
+main w05d5: none (nothing to remove)
+main w06d5: none (nothing to remove)
+Branch: none of the three phrases in w03-w06 Day 5.
+
+## Full suites after the test change
+python: Ran 199 tests, OK (skipped=19)
+node: tests 218, pass 218, fail 0
+render-week-static-fallbacks --check exit 0; build-lessons --check exit 0
