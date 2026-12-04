@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model access | FDE program</title>
+<link rel="stylesheet" href="assets/css/style.css?v=20261202-2">
+<script src="assets/js/theme.js"></script>
+<style>
+  .ma-wrap { max-width: 760px; margin: 0 auto; padding: 0 24px 70px; }
+  .ma-hero { padding: 40px 0 10px; }
+  .ma-hero h1 { font-size: 36px; margin: 0 0 8px; letter-spacing: -.5px; }
+  .ma-hero p { color: var(--ink-soft); font-size: 17px; margin: 0; max-width: 620px; }
+  .ma-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px; box-shadow: 0 6px 24px var(--shadow); margin: 18px 0; }
+  .ma-card h2 { font-size: 18px; margin: 0 0 12px; }
+  .ma-card p { margin: 0 0 10px; }
+  .ma-status { color: var(--ink-soft); }
+  .ma-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .ma-actions button { min-height: 44px; padding: 8px 16px; border-radius: 9px; font: inherit; font-weight: 700; cursor: pointer; border: 1px solid var(--accent); }
+  .ma-primary { background: var(--accent-fill); border-color: var(--accent-fill); color: #fff; }
+  .ma-quiet { background: var(--surface); color: var(--accent-ink); }
+  .ma-actions button[disabled] { opacity: .55; cursor: not-allowed; }
+  .ma-key { display: none; margin-top: 14px; border: 1px solid var(--accent-line); background: var(--accent-soft); border-radius: 12px; padding: 14px 16px; }
+  .ma-key code { display: block; font-family: var(--mono); font-size: 15px; word-break: break-all; user-select: all; margin: 6px 0 8px; color: var(--ink); }
+  .ma-warn { font-size: 14px; color: var(--ink-soft); margin: 0; }
+  .ma-list { margin: 0; padding-left: 20px; }
+  .ma-list li { margin: 4px 0; }
+  pre.ma-code { background: var(--surface-2, var(--accent-soft)); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; overflow-x: auto; font-family: var(--mono); font-size: 13px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <span class="brand"><a href="index.html"><b>FDE</b>·program</a></span>
+    <a class="topnav" href="index.html">Home</a>
+  </div>
+  <div class="topbar-right"></div>
+</div>
+
+<main class="ma-wrap" id="main">
+  <header class="ma-hero">
+    <h1>Model access</h1>
+    <p>Your project apps call Claude Haiku through the FDE program gateway with a personal key. Use it for the Juniper Vale and Morrowfield work, starting with JVM-101 in Week 1.</p>
+  </header>
+
+  <section class="ma-card" aria-labelledby="ma-key-title">
+    <h2 id="ma-key-title">Your gateway key</h2>
+    <p class="ma-status" id="ma-status" role="status">Checking your key…</p>
+    <div class="ma-actions">
+      <button class="ma-primary" type="button" id="ma-issue" disabled>Get my key</button>
+      <button class="ma-quiet" type="button" id="ma-revoke" disabled>Turn off my key</button>
+    </div>
+    <div class="ma-key" id="ma-key" aria-live="polite">
+      <strong>Copy it now. It won't be shown again.</strong>
+      <code id="ma-key-value"></code>
+      <div class="ma-actions"><button class="ma-quiet" type="button" id="ma-copy">Copy key</button></div>
+      <p class="ma-warn">Paste it into the <code>.env</code> file in your fork as <code>FDE_GATEWAY_KEY</code>. Never commit it, log it, or paste it into chat, issues, or pull requests. If it leaks, get a new key here; the old one stops working.</p>
+    </div>
+  </section>
+
+  <section class="ma-card" aria-labelledby="ma-use-title">
+    <h2 id="ma-use-title">Use it</h2>
+    <p>The gateway speaks the Anthropic Messages API, so the official SDK works with a different base URL. Your fork's <code>.env.example</code> already has the base URL.</p>
+<pre class="ma-code">import os
+import anthropic
+
+client = anthropic.Anthropic(
+    base_url=os.environ["FDE_GATEWAY_BASE_URL"],
+    api_key=os.environ["FDE_GATEWAY_KEY"],
+)
+reply = client.messages.create(
+    model="claude-haiku-5-5",
+    max_tokens=512,
+    messages=[{"role": "user", "content": "Summarize this synthetic note: ..."}],
+)</pre>
+    <ul class="ma-list">
+      <li>Model: Claude Haiku 5.5, <code>claude-haiku-5-5</code>, only. Output up to <span id="ma-max">1024</span> tokens, no streaming.</li>
+      <li>Images and PDFs: send them as base64, up to five per request.</li>
+      <li>Daily spend cap: about $<span id="ma-day">0.30</span>. When you reach it the gateway answers <code>429</code> until the next day, so keep your local fallback working.</li>
+      <li>Tests must pass with no key and no network. Use the local provider or a scripted fake model there.</li>
+      <li>Only synthetic project data goes to the model.</li>
+    </ul>
+  </section>
+</main>
+
+<script src="assets/js/roster.js?v=20260706"></script>
+<script src="assets/js/auth.js"></script>
+<script>
+(function () {
+  var RUN = (window.FDE_RUN_URL || "https://fde-backend.jestercharles.workers.dev").replace(/\/$/, "");
+  var statusEl = document.getElementById("ma-status");
+  var issueBtn = document.getElementById("ma-issue");
+  var revokeBtn = document.getElementById("ma-revoke");
+  var keyBox = document.getElementById("ma-key");
+  var keyVal = document.getElementById("ma-key-value");
+  var copyBtn = document.getElementById("ma-copy");
+
+  function token() { try { return localStorage.getItem("fde_session") || ""; } catch (e) { return ""; } }
+  function say(text) { statusEl.textContent = text; }
+  function fmtDate(iso) { try { return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }); } catch (e) { return ""; } }
+
+  var ERRORS = {
+    gateway_off: "Model access isn't switched on yet. Your trainer will tell you when it is.",
+    unauthorized: "Sign in with your access code first, then reload this page.",
+    identity_store_unavailable: "Sign-in can't be checked right now. Try again in a minute.",
+    key_store_unavailable: "Keys can't be reached right now. Try again in a minute."
+  };
+
+  function call(method, path) {
+    var t = token();
+    if (!t) return Promise.resolve({ ok: false, error: "unauthorized" });
+    return fetch(RUN + path, { method: method, headers: { Authorization: "Bearer " + t } })
+      .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
+      .catch(function () { return { ok: false, error: "key_store_unavailable" }; });
+  }
+
+  function showLimits(d) {
+    if (d && d.limits) {
+      if (d.limits.maxTokens) document.getElementById("ma-max").textContent = String(d.limits.maxTokens);
+      if (d.limits.dayUsd != null) document.getElementById("ma-day").textContent = Number(d.limits.dayUsd).toFixed(2);
+    }
+  }
+
+  function render(d) {
+    if (!d || !d.ok) {
+      say(ERRORS[d && d.error] || "Something went wrong. Try again in a minute.");
+      issueBtn.disabled = !(d && d.error === "key_store_unavailable");
+      revokeBtn.disabled = true;
+      return;
+    }
+    showLimits(d);
+    if (d.active) {
+      say("You have an active key until " + fmtDate(d.expiresAt) + ". Getting a new key turns the old one off.");
+      issueBtn.textContent = "Get a new key";
+      revokeBtn.disabled = false;
+    } else {
+      say("You don't have an active key yet.");
+      issueBtn.textContent = "Get my key";
+      revokeBtn.disabled = true;
+    }
+    issueBtn.disabled = false;
+  }
+
+  function refresh() { return call("GET", "/gateway/key").then(render); }
+
+  issueBtn.addEventListener("click", function () {
+    issueBtn.disabled = true;
+    call("POST", "/gateway/key").then(function (d) {
+      if (!d || !d.ok || typeof d.key !== "string") { render(d); return; }
+      keyVal.textContent = d.key;
+      keyBox.style.display = "block";
+      showLimits(d);
+      say("New key issued. It works until " + fmtDate(d.expiresAt) + ".");
+      issueBtn.textContent = "Get a new key";
+      issueBtn.disabled = false;
+      revokeBtn.disabled = false;
+    });
+  });
+
+  revokeBtn.addEventListener("click", function () {
+    revokeBtn.disabled = true;
+    call("POST", "/gateway/key/revoke").then(function (d) {
+      keyVal.textContent = "";
+      keyBox.style.display = "none";
+      if (d && d.ok) say("Your key is off. Apps using it will stop working until you get a new one.");
+      else render(d);
+      issueBtn.textContent = "Get my key";
+      issueBtn.disabled = false;
+    });
+  });
+
+  copyBtn.addEventListener("click", function () {
+    var v = keyVal.textContent;
+    if (!v || !navigator.clipboard) return;
+    navigator.clipboard.writeText(v).then(function () { copyBtn.textContent = "Copied"; }, function () { copyBtn.textContent = "Select and copy the key above"; });
+  });
+
+  refresh();
+})();
+</script>
+</body>
+</html>

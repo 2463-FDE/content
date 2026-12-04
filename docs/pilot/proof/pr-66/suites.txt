@@ -1,0 +1,19 @@
+$ python3 -m unittest discover -s tests
+Ran 199 tests in 8.291s
+
+OK (skipped=19)
+
+$ node --test tests/*.test.cjs
+# tests 218
+# pass 218
+# fail 0
+
+$ python3 -m unittest tests.test_model_access_page -v
+test_key_is_shown_once_and_never_stored_in_the_browser (tests.test_model_access_page.ModelAccessPageTest.test_key_is_shown_once_and_never_stored_in_the_browser) ... ok
+test_page_names_haiku_five_five (tests.test_model_access_page.ModelAccessPageTest.test_page_names_haiku_five_five) ... ok
+test_page_uses_the_gateway_key_routes_with_the_session_bearer (tests.test_model_access_page.ModelAccessPageTest.test_page_uses_the_gateway_key_routes_with_the_session_bearer) ... ok
+test_week_one_friday_deliverable_links_the_page (tests.test_model_access_page.ModelAccessPageTest.test_week_one_friday_deliverable_links_the_page) ... ok
+test_week_one_friday_keeps_the_rewritten_lesson_names (tests.test_model_access_page.ModelAccessPageTest.test_week_one_friday_keeps_the_rewritten_lesson_names) ... ok
+test_weeks_three_to_six_no_longer_ask_for_inert_agents (tests.test_model_access_page.ModelAccessPageTest.test_weeks_three_to_six_no_longer_ask_for_inert_agents) ... ok
+Ran 6 tests in 0.001s
+OK

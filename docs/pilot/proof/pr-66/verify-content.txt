@@ -1,0 +1,22 @@
+$ node .claude/skills/verify-content/control.mjs serve
+READY http://127.0.0.1:41093/ pid=307 root=/home/claude/fde-program/content
+
+$ node .claude/skills/verify-content/control.mjs doctor
+{
+  "ok": true,
+  "url": "http://127.0.0.1:41093/",
+  "pid": 307,
+  "root": "/home/claude/fde-program/content",
+  "rev": "b42b87b",
+  "served_rev": "b42b87b",
+  "title": "FDE program · Forward Deployed Engineer Program"
+}
+
+$ node .claude/skills/verify-content/control.mjs drive --path weeks/w01/d5.html --step 'expect text="Project milestone: LLM API Client (JVM-101)."' --step 'shot name=w01d5'
+browserType.launch: Executable doesn't exist at /opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell
+
+drive did not run: this cloud session has the playwright package but no Chromium binary.
+Nothing learner-facing in this PR is proven in a browser. It is unverified.
+
+$ node .claude/skills/verify-content/control.mjs stop
+stopped pid 307

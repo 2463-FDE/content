@@ -392,7 +392,7 @@ agent = create_agent(model, tools)         # drop them straight in</p>
         </div>
       </section>
 
-      <section class="source-bridge" aria-labelledby="w03-delivery-close"><div class="tag">Source milestone · traced delivery</div><h2 id="w03-delivery-close">Submit the completed agent and prove where it fails</h2><p>Define an eval suite before the walkthrough: task success, tool-selection accuracy, schema-valid output, approval compliance, escalation rate, latency, and token use. Each synthetic run carries one trace ID through agent, model, and tool spans plus structured logs with run, step, tool, outcome, and error category. Replay the fixture from recorded inputs; attribute failure to retrieval, planning, model, tool, policy, or transport instead of writing “agent failed.”</p><p>Close the Claude Code <strong>hooks retro</strong>: show which repository event the hook guarded, the evidence it produced, and one false positive or missed case. The selected cloud remains primary for OTLP placement—ADOT to CloudWatch/X-Ray on AWS or OTLP to Cloud Trace on GCP—while the other path is comparison depth.</p><p>Submit the completed inert agent, walkthrough checklist, eval results, trace/log evidence, failure-attribution table, and a live-demo script that contains no provider call. The executive readout states the synthetic outcome, confidence, risk, and decision needed; the technical readout shows loop, tools, memory, controls, traces, and known limits. Record feedback and one revision. Never claim deployment or client validation.</p></section>
+      <section class="source-bridge" aria-labelledby="w03-delivery-close"><div class="tag">Source milestone · traced delivery</div><h2 id="w03-delivery-close">Submit the completed agent and prove where it fails</h2><p>Define an eval suite before the walkthrough. Four metrics are required: task success, right tool, approval followed, and correct refusal; schema validity, escalation rate, latency, and token use are stretch. Each synthetic run carries one trace ID through agent, model, and tool spans plus structured logs with run, step, tool, outcome, and error category. Replay the fixture from recorded inputs; attribute failure to retrieval, planning, model, tool, policy, or transport instead of writing “agent failed.”</p><p>Stretch: a Claude Code <strong>hooks retro</strong> (which repository event the hook guarded, the evidence it produced, and one false positive or missed case) and OTLP placement on your selected cloud—ADOT to CloudWatch/X-Ray on AWS or OTLP to Cloud Trace on GCP.</p><p>Submit the completed JVM-303 adjuster helper running on Claude Haiku through the FDE program gateway, with the walkthrough checklist, eval results, one replayed trace, the failure-attribution table, and a live-demo script. Tests keep a scripted fake model so they run without a key. The executive readout states the synthetic outcome, confidence, risk, and decision needed; the technical readout shows loop, tools, memory, controls, traces, and known limits. Record feedback and one revision. Never claim deployment or client validation.</p></section>
 
       <section class="reading-sources" data-core="optional" aria-label="Sources and deeper dive">
         <h2>Sources &amp; deeper dive</h2>
@@ -504,15 +504,15 @@ agent = create_agent(model, tools)         # drop them straight in</p>
       <li>Return typed output via <code>response_format</code>, and bridge real tools in with <code>MCPAdapter</code> over the right transport</li>
       <li>Define success metrics, replay evidence, structured logs, and failure attribution for the walkthrough</li>
     </ul>
-    <div class="ma-k">Deliverable — solo insurance brownfield</div>
-    <ul class="deliv-list check">
-      <li>Add a <code>PRODUCTION_AGENT.md</code></li>
-      <li><b>①</b> a <code>create_agent</code> sketch for your project's use case (model, tools, system prompt)</li>
-      <li><b>②</b> the middleware stack you'd attach, with one sentence per piece on the risk it covers</li>
-      <li><b>③</b> the Pydantic <code>response_format</code> your agent returns, and which MCP transport each tool server would use and why</li>
-      <li><b>④</b> eval suite, trace/log sample, failure-attribution table, Claude Code hooks retro, walkthrough, and executive/technical readouts</li>
-      <li><b>⑤</b> feedback plus one revision; state explicitly that no provider call or deployment occurred</li>
-    </ul>
+    <div class="ma-k">Deliverable — JVM-303 in your Juniper Vale fork</div>
+      <ul class="deliv-list check">
+        <li>A Loss Desk helper an adjuster chats with, built with <code>create_agent</code> on Claude Haiku through the FDE program gateway</li>
+        <li><b>①</b> navigation tools that find and open the right claim, evidence item, or work queue, the Week 2 retrieval as a tool, and a drafting tool</li>
+        <li><b>②</b> the middleware stack, with one sentence per piece on the risk it covers, including human approval before any drafted request becomes a claim event</li>
+        <li><b>③</b> refusals with a hand-off to a person for coverage or claim decisions and out-of-scope asks; unmigrated limits stated as gaps</li>
+        <li><b>④</b> four metrics (task success, right tool, approval followed, correct refusal), one replayed trace, and the failure-attribution table</li>
+        <li><b>⑤</b> executive and technical readouts, feedback, and one revision; state that nothing was deployed</li>
+      </ul>
     <p class="goals-foot">This closes Week 3. You've gone from "what is an agent" to "here is a governed single agent I'd
     put in front of a client." Next week the loop becomes the building block for multi-agent systems — but the governance
     instincts you just built carry all the way up.</p>

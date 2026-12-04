@@ -38,7 +38,7 @@
         <div class="meta">
           <span><b>Week 1</b> · Day 5</span>
           <span>Build &amp; Assessment Day</span>
-          <span class="core30-meta" data-core-words="1421" title="Required path: measured reading, essential diagram, one objective-aligned interaction with feedback, and the six-question check. Optional details are outside the cap."><b>Core 30</b> · ~9 min read · 1 interaction · 6-Q check · ~21 min required</span>
+          <span class="core30-meta" data-core-words="1424" title="Required path: measured reading, essential diagram, one objective-aligned interaction with feedback, and the six-question check. Optional details are outside the cap."><b>Core 30</b> · ~9 min read · 1 interaction · 6-Q check · ~21 min required</span>
         </div>
         <p class="summary">Four days of ideas come together today in one piece of code: the <strong>LLM API
         client</strong>, the part of your application that talks to a model and behaves itself in production. Building
@@ -51,7 +51,7 @@
       <section class="w1-core-brief" data-source-anchor="PDF p.1 · FRI" aria-labelledby="w1-core-d5">
         <p class="w1-source-anchor">Authoritative v3 · PDF p.1 · Friday</p>
         <h2 id="w1-core-d5">Close Delivery 1 with parity evidence</h2>
-        <p>Review the client as a system, not a demo. Compare the same model contract on Amazon Bedrock and Google’s managed Gemini/Model Garden surface: access boundary, request/response contract, streaming behavior, quota/error shape, observability, and data location. “Parity” means the same acceptance fixtures and explainable differences, not identical prose. A static tabletop is valid; no paid provider call is required.</p>
+        <p>Review the client as a system, not a demo. Compare the same model contract on Amazon Bedrock and Google’s managed Gemini/Model Garden surface: access boundary, request/response contract, streaming behavior, quota/error shape, observability, and data location. “Parity” means the same acceptance fixtures and explainable differences, not identical prose. A static tabletop is valid; live calls go only through the FDE program gateway.</p>
         <p>For the Claude Code retro, share one workflow choice you kept and one you rejected with evidence. Submit the versioned prompt library, complete the code-review assessment, and prepare two readout layers: an executive outcome and the technical evidence that supports it. Finish with the Week 1 feedback form.</p>
       </section>
 
@@ -404,9 +404,11 @@ def ask(prompt):
     </ul>
     <div class="ma-k">Friday deliverables — hand in / commit to your repo</div>
     <ul class="deliv-list check">
-      <li><b>①</b> <b>Project milestone: LLM API Client.</b> A working client with config, model adapter, request builder + token budget, resilient transport, output validation, and safe logging.</li>
-      <li><b>②</b> <b>Code review, done.</b> Reviewed against the Friday reference checklist (your own client and your partner's), with comments tagged by layer.</li>
-      <li><b>③</b> <b>Prompt library, submitted.</b> Your best prompts pulled into named, documented, reusable templates.</li>
+      <li><b>①</b> <b>Project milestone: LLM API Client (JVM-101).</b> Built in your Juniper Vale fork: config, model adapter, request builder + token budget, resilient transport, output validation, and safe logging. It makes a real call to Claude Haiku 5.5 through the FDE program gateway, with your key read from <code>FDE_GATEWAY_KEY</code> (<a href="../../model-access.html">get your key</a>), and keeps the local fallback so tests pass with no key and no network.</li>
+      <li><b>②</b> <b>Spec first.</b> A one-page spec in your fork, written before you build: goal, acceptance checks, out of scope, and a plan in small steps. Update it every week.</li>
+      <li><b>③</b> <b>Code review, done.</b> Reviewed against the Friday reference checklist (your own client and your partner's), with comments tagged by layer.</li>
+      <li><b>④</b> <b>Prompt library, submitted.</b> Your best prompts pulled into named, versioned, documented templates someone else could pick up.</li>
+      <li><b>⑤</b> <b>Usage note.</b> One line in your PR, every Friday: how much of the week's Claude Code limit you used and where context got too big.</li>
     </ul>
     <p class="goals-foot">Last day of Week&nbsp;1. Once you've shipped, please complete the <a href="survey.html">Week&nbsp;1
     survey</a>. It takes two minutes and keeps the next four weeks aimed at where the cohort actually is.</p>

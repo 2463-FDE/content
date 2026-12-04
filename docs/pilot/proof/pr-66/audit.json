@@ -1,0 +1,27 @@
+{
+  "pr": 66,
+  "audited": "2026-12-04",
+  "size": "feature + slim spec",
+  "files": 26,
+  "lines": 447,
+  "criteria": [
+    "AC-MA-1",
+    "AC-MA-2",
+    "AC-W1D5-1",
+    "AC-W1D5-2",
+    "AC-W3W6-1"
+  ],
+  "claims": 11,
+  "claims_without_proof": 0,
+  "unproven": [],
+  "principles": {
+    "checks-before-prompts": "followed",
+    "intent-you-can-run": "followed",
+    "small-slices": "followed",
+    "proof-not-reading": "followed",
+    "short-judgment-review": "check by hand",
+    "people-own-the-gates": "followed",
+    "shared-skills": "followed"
+  },
+  "skipped": []
+}
