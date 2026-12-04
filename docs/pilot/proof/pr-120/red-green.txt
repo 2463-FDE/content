@@ -1,0 +1,17 @@
+# tests/next-dayvideo.test.cjs was added after the fix (the fix predates the pilot), so it is run here against the old next/dayvideo.js from main 1c377c1 to show it catches the bug, then against this branch
+$ git show 1c377c1:next/dayvideo.js > next/dayvideo.js; node --test tests/next-dayvideo.test.cjs   # old script
+not ok 1 - AC-VIDEO-1: the video opens by itself on a first visit, and not again on the next visit in a new session
+not ok 2 - AC-VIDEO-2: inside a frame (a preview) it never opens by itself
+not ok 3 - AC-VIDEO-3: when the browser keeps no storage it never opens by itself
+not ok 4 - AC-VIDEO-4: in a window too short for the whole player it never opens by itself
+ok 5 - AC-VIDEO-5: a deep link to a section still lands on that section
+# pass 1
+# fail 4
+$ node --test tests/next-dayvideo.test.cjs   # this branch
+ok 1 - AC-VIDEO-1: the video opens by itself on a first visit, and not again on the next visit in a new session
+ok 2 - AC-VIDEO-2: inside a frame (a preview) it never opens by itself
+ok 3 - AC-VIDEO-3: when the browser keeps no storage it never opens by itself
+ok 4 - AC-VIDEO-4: in a window too short for the whole player it never opens by itself
+ok 5 - AC-VIDEO-5: a deep link to a section still lands on that section
+# pass 5
+# fail 0
