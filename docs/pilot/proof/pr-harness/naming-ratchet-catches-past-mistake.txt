@@ -1,0 +1,10 @@
+# Naming ratchet on the same past mistake (#103 brand line restored in auth.js), then
+$ python3 -m unittest tests.test_naming_ratchet -v   # tail
+    )
+    ^
+AssertionError: 231 not less than or equal to 230 : 231 uses of "2463" in learner-facing files, baseline 230. Say "FDE program" instead. Most uses: assets/gauntlet/js/app.js (8), coding-prep.html (3), system-design.html (3), system-blueprint.html (3), alt-research-example.html (3)
+
+----------------------------------------------------------------------
+Ran 1 test in 0.050s
+
+FAILED (failures=1)

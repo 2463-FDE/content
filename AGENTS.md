@@ -16,6 +16,21 @@ This file is the project's committed home for project-intrinsic agent knowledge:
 - Archify source/tool/output provenance and drift rules live in each scope's visual plan/manifest (`docs/research/w06/archify-*`, `docs/research/w07-w08-archify-*`, and `docs/research/system-blueprint/`); keep authoring inputs, raw viewers, caches, source checkouts, and all Archify runtime files disposable.
 - `system-blueprint.html` is a standalone optional-depth program map (two Archify figures + local drills, provider-neutral, outside Core 30); its week copy is keyword-coupled to `index.html`'s `window.WEEKS` by `tests/test_system_blueprint.py`, so a week retheme fails that suite and demands a copy review there, never a silent baseline update.
 
+## Pilot rules (Dec 2026, 30 PRs; plan and stop line in `docs/pilot/README.md`)
+
+- **Proof rule.** No claim without proof that it exists and works: a path and line, a test name with its output, a command with its output, or a `verify-content` run (`run.json` plus screenshot). Every PR body follows `.github/pull_request_template.md`, and `docs/pilot/audit_pr.py` counts claims made without proof.
+- **pstack is the workflow.** Installed per clone with `claude plugin install pstack@cursor-plugins --scope project` (marketplace pinned in `.claude/settings.json`). Its skills run as `/pstack:<name>`; Cursor-only steps (Automations, Bugbot, the Benny automations) are skipped with pstack's own `Skipped in Claude Code:` line. Never copy a pstack skill into this repo to edit it.
+- **Rules and what enforces them** (pstack `/correct` table; add a row when the program owner corrects an agent, and fix it at the highest level that works):
+
+| Rule | Enforced by |
+| --- | --- |
+| Both suites pass before an agent stops with changes | Stop hook `.claude/hooks/stop_tests.py` |
+| Say "FDE program", never add "2463" to learner-facing files | `tests/test_naming_ratchet.py` (ratchet; lower `BASELINE` when you remove uses) and `tests/signin-brand.test.cjs` |
+| Never hand-edit `brief-pipeline/data/index.json` | PreToolUse hook `.claude/hooks/guard_generated.py` |
+| Run `./bump-css.sh` after editing `style.css` | PostToolUse hook `.claude/hooks/css_cache_bust.py` (a reminder; nothing fails yet) |
+| Learner-facing changes are proven in a browser | `verify-content` skill and feature map, cited in the PR's Proof; audit counts missing proof |
+| Fix the change, not the test; no skips or raised baselines to get green | `docs/pilot/audit_pr.py` flags them on every PR |
+
 ## Maintaining this file
 
 Keep this file for knowledge useful to almost every future agent session in this project.
