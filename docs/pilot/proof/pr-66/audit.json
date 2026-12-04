@@ -2,8 +2,8 @@
   "pr": 66,
   "audited": "2026-12-04",
   "size": "feature + slim spec",
-  "files": 25,
-  "lines": 402,
+  "files": 26,
+  "lines": 447,
   "criteria": [
     "AC-MA-1",
     "AC-MA-2",
@@ -11,7 +11,7 @@
     "AC-W1D5-2",
     "AC-W3W6-1"
   ],
-  "claims": 10,
+  "claims": 11,
   "claims_without_proof": 0,
   "unproven": [],
   "principles": {

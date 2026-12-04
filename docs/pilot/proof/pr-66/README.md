@@ -5,7 +5,7 @@ Captured Dec 4 2026 in a cloud Claude Code session. Suites and builders first ra
 - `suites.txt`: both suites, plus the PR's own criteria tests by name.
 - `builders.txt`: both builders' `--check`.
 - `verify-content.txt`: the verify-content skill's serve and doctor ran; drive did not, because this session has no Chromium. Nothing learner-facing is proven in a browser.
-- `audit.json`: `docs/pilot/audit_pr.py --pr 66`, run with the fix from PR 136 (`REPO = "fde-program/content"`), on the PR as it stood at commit dfbcae8. It replaces an earlier run that had to use `--body` and `--diff` and recorded `"pr": null`.
+- `audit.json`: `docs/pilot/audit_pr.py --pr 66`, run with the fix from PR 136 (`REPO = "fde-program/content"`), on the PR as it stood at commit 28d0408, after the pstack pass. It replaces an earlier run that had to use `--body` and `--diff` and recorded `"pr": null`.
 
 - `pstack.txt`: the pstack pass (installed at the reviewed commit aa9d1df, Charles's yes Dec 4). It holds the criteria tests passing here and failing on main, which old phrases each week had, and the full suites after the test change.
 
