@@ -1,0 +1,34 @@
+# branch claude/rewrite-w01d3 at 85e6150
+$ node next/tools/build-w01d1.cjs --check
+exit 0
+$ node next/tools/build-lessons.cjs --check
+exit 0
+$ node next/tools/content-check.cjs w01d1
+  warn  hallucination: long sentence (42 words): "Each question points at a fix you can ship — tighten retriev…"
+  warn  hallucination: long sentence (43 words): "You're on a $20 Claude Pro plan for this program, so spend t…"
+  warn  hallucination: long sentence (47 words): "When an FDE lands at a client, the first real question is ne…"
+  warn  finish: 10 em dashes in about 321 words
+exit 0
+$ node next/tools/content-check.cjs w01d2
+  warn  same-pattern-different-surface: 9 em dashes in about 654 words
+  warn  same-pattern-different-surface: long sentence (47 words): "AWS's fix for both 429 and 503 is exponential backoff with r…"
+  warn  finish: 71 em dashes in about 1995 words
+  warn  finish: long sentence (82 words): "Five things make it production-grade: it retries only transi…"
+exit 0
+$ node next/tools/content-check.cjs w01d3
+
+w01d3 (rewritten): 6 chapters, 5 deep dives, required text 1336 words AWS / 1336 GCP, longest chapter 236
+  0 errors, 0 warnings
+exit 0
+$ node next/tools/content-check.cjs w01d4
+  warn  the-managed-guardrail-layer: 9 em dashes in about 505 words
+  warn  the-managed-guardrail-layer: long sentence (45 words): "Cost engineering and reliability engineering are the same di…"
+  warn  finish: 45 em dashes in about 1632 words
+  warn  finish: long sentence (57 words): "Three things make it production-grade: the retry feeds the s…"
+exit 0
+$ node next/tools/content-check.cjs w01d5
+  warn  how-to-review-llm: 11 em dashes in about 594 words
+  warn  how-to-review-llm: long sentence (54 words): "A prompt library is just prompts pulled into named, reusable…"
+  warn  how-to-review-llm: long sentence (45 words): "The benefits compound: prompts get reused instead of re-inve…"
+  warn  finish: 39 em dashes in about 1094 words
+exit 0

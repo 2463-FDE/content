@@ -1,0 +1,34 @@
+# branch claude/rewrite-w01d2 at 5cb014c
+$ node next/tools/build-w01d1.cjs --check
+exit 0
+$ node next/tools/build-lessons.cjs --check
+exit 0
+$ node next/tools/content-check.cjs w01d1
+  warn  hallucination: long sentence (42 words): "Each question points at a fix you can ship — tighten retriev…"
+  warn  hallucination: long sentence (43 words): "You're on a $20 Claude Pro plan for this program, so spend t…"
+  warn  hallucination: long sentence (47 words): "When an FDE lands at a client, the first real question is ne…"
+  warn  finish: 10 em dashes in about 321 words
+exit 0
+$ node next/tools/content-check.cjs w01d2
+
+w01d2 (rewritten): 9 chapters, 7 deep dives, required text 1554 words AWS / 1567 GCP, longest chapter 257
+  0 errors, 0 warnings
+exit 0
+$ node next/tools/content-check.cjs w01d3
+  warn  synthesize-the-answers-into: long sentence (72 words): "Run those three questions and the vague sentence has become …"
+  warn  synthesize-the-answers-into: long sentence (39 words): "The requirements-synthesis move saves tokens, not just makes…"
+  warn  finish: 59 em dashes in about 2019 words
+  warn  finish: long sentence (41 words): "Respond with JSON matching the schema and nothing else." Pai…"
+exit 0
+$ node next/tools/content-check.cjs w01d4
+  warn  the-managed-guardrail-layer: 9 em dashes in about 505 words
+  warn  the-managed-guardrail-layer: long sentence (45 words): "Cost engineering and reliability engineering are the same di…"
+  warn  finish: 45 em dashes in about 1632 words
+  warn  finish: long sentence (57 words): "Three things make it production-grade: the retry feeds the s…"
+exit 0
+$ node next/tools/content-check.cjs w01d5
+  warn  how-to-review-llm: 11 em dashes in about 594 words
+  warn  how-to-review-llm: long sentence (54 words): "A prompt library is just prompts pulled into named, reusable…"
+  warn  how-to-review-llm: long sentence (45 words): "The benefits compound: prompts get reused instead of re-inve…"
+  warn  finish: 39 em dashes in about 1094 words
+exit 0
