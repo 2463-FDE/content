@@ -303,6 +303,8 @@ function build(id) {
     }
   }
   if (partBrief) throw new Error(id + ": a part brief has no required step after it");
+  // a rewritten day: one click to go deeper under each chapter (lesson-lib oneClick)
+  if (lib.isRewritten(id)) html = lib.oneClick(html);
   items.forEach((it, n) => { it.n = n; });
 
   // the flow board: one step, with a picker when the day has two flows

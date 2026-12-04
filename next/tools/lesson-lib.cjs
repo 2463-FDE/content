@@ -237,8 +237,10 @@ function xf(n, ctx) {
   if (has(n, "ix-checkpoint")) return soon("The crash-and-resume simulator");
   const later = Object.keys(LATER_DEMOS).find((d) => c.includes(d));
   if (later) return soon(escText(LATER_DEMOS[later]));
-  // MAP: div.ix-run is the live call, which needs the signed-in backend the new site doesn't have yet
-  if (has(n, "ix-run")) return soon("The live try-it, which runs a real call once you are signed in,");
+  // MAP: div.ix-run is the live call, which needs the signed-in backend the new site doesn't have yet. It is left out
+  // with no placeholder note (Charles, Dec 3: no "coming to this page" notes on weeks learners open), so the sentence
+  // before it in the lesson must read on its own, not introduce the call with a colon.
+  if (has(n, "ix-run")) return "";
   if (has(n, "ix-cloud")) {
     return '<div class="ix-cloud">' + kids(n, ctx) + "</div>";
   }
@@ -419,4 +421,88 @@ function addDeepDive(html, d) {
   return html.slice(0, -END.length) + '<div class="deeper"><h3 class="deeper-h">Go deeper, optional</h3>' + dd + "</div>" + END;
 }
 
-module.exports = { addDeepDive, sources, parse, all, first, has, textOf, decode, escText, escAttr, xf, clean, inlineClean, readLesson };
+/* ---------- one click to go deeper (Charles, Dec 3, 5:10 PM) ----------
+   "If they want a deeper dive, it should be a single click and then it gives them the information to dive into."
+   For a rewritten day, each chapter ends with at most ONE expander: a single "Go deeper" that opens in place and
+   holds everything optional for that chapter. oneClick(html) rewrites the built steps to that shape:
+   - the chapter's deep dives become topics of one details.deep-dive (a heading per topic, ids kept on the headings,
+     so a link to a topic still lands and opens it);
+   - a collapsed block inside the chapter's text (a Deeper practice, a production code sample) moves into that Go
+     deeper as a topic of its own, shown open;
+   - a block that was collapsed inside a deep dive is shown open there too (no expander inside an expander).
+   Answer reveals (details.reveal, details.ix-cloud-answer) are part of an exercise, not a way to go deeper, and stay. */
+function serialize(n) {
+  if (n.text !== undefined) return n.text;
+  if (n.tag === "#root") return n.children.map(serialize).join("");
+  const at = Object.keys(n.attrs).map((k) => n.attrs[k] === "" && /^(data-path|hidden|open|controls|playsinline|autofocus|checked|disabled)$/.test(k) ? " " + k : " " + k + '="' + escAttr(n.attrs[k]) + '"').join("");
+  if (VOID.has(n.tag)) return "<" + n.tag + at + ">";
+  return "<" + n.tag + at + ">" + n.children.map(serialize).join("") + "</" + n.tag + ">";
+}
+const isReveal = (n) => has(n, "reveal") || has(n, "ix-cloud-answer");
+const isExpander = (n) => n.tag === "details" && !isReveal(n);
+function parentOf(root, node) {
+  for (const c of root.children || []) { if (c === node) return root; const p = c.tag && parentOf(c, node); if (p) return p; }
+  return null;
+}
+// a collapsed block shown open: its summary becomes a small heading
+function opened(d, level) {
+  const sum = d.children.find((x) => x.tag === "summary");
+  const body = d.children.filter((x) => x !== sum);
+  const inner = body.length === 1 && body[0].tag === "div" && (has(body[0], "more-body") || has(body[0], "dd-body")) ? body[0].children : body;
+  return { tag: "div", attrs: { class: "dd-inset" + (has(d, "code-more") ? " dd-code" : "") }, children:
+    (sum ? [{ tag: "h" + level, attrs: { class: "dd-inset-h" }, children: sum.children }] : []).concat(inner) };
+}
+function flattenInside(n) {
+  for (let i = 0; i < (n.children || []).length; i++) {
+    const c = n.children[i];
+    if (!c.tag) continue;
+    if (isExpander(c)) { n.children[i] = opened(c, 4); flattenInside(n.children[i]); } else flattenInside(c);
+  }
+}
+const MINS = (t) => Math.max(1, Math.round(t.split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length / 150));
+/* a day is rewritten for the new design when it has a note in next/tools/rewritten/ (see content-check.cjs) */
+const isRewritten = (id) => require("fs").existsSync(path.join(__dirname, "rewritten", id + ".md"));
+function oneClick(html) {
+  const root = parse(html);
+  for (const sec of all(root, (x) => x.tag === "section" && has(x, "step"))) {
+    const deeper = sec.children.find((x) => x.tag === "div" && has(x, "deeper"));
+    const dds = deeper ? deeper.children.filter((x) => x.tag === "details" && has(x, "deep-dive")) : [];
+    // collapsed blocks in the chapter's own text, outside the Go deeper
+    const lifted = has(sec, "core") ? all({ children: sec.children.filter((x) => x !== deeper) }, isExpander).filter((d) =>
+      !all({ children: sec.children.filter((x) => x !== deeper) }, isExpander).some((o) => o !== d && all(o, (y) => y === d).length)) : [];
+    if (!dds.length && !lifted.length) continue;
+    const topics = dds.map((d) => {
+      const sum = d.children.find((x) => x.tag === "summary");
+      const t = sum && first(sum, (x) => has(x, "dd-t"));
+      const m = sum && first(sum, (x) => has(x, "dd-m"));
+      const body = d.children.find((x) => has(x, "dd-body"));
+      return { id: d.attrs.id, fig: d.attrs["data-fig"], title: t ? t.children : [], kind: m && /^\s*Reference/.test(textOf(m)) ? "Reference" : "Go deeper",
+        mins: m ? +(textOf(m).match(/about (\d+) min/) || [0, 1])[1] : 1, body: body ? body.children : [] };
+    });
+    for (const d of lifted) {
+      const par = parentOf(sec, d);
+      par.children.splice(par.children.indexOf(d), 1);
+      const o = opened(d, 4);
+      const head = o.children[0] && o.children[0].tag === "h4" ? o.children.shift() : null;
+      topics.push({ id: "", fig: "", title: head ? head.children : [{ text: "More" }], kind: "Go deeper",
+        mins: MINS(textOf(o)), body: [{ tag: "div", attrs: { class: "prose" + (has(d, "code-more") ? " dd-code" : "") }, children: o.children }] });
+    }
+    for (const t of topics) t.body.forEach((b) => b.tag && flattenInside(b));
+    const many = topics.length > 1;
+    const head = topics.map((t) => serialize({ tag: "#root", children: t.title }).trim()).join(' <span class="dd-sep" aria-hidden="true">·</span> ');
+    const mins = topics.reduce((a, t) => a + (t.mins || 1), 0);
+    const kind = topics.every((t) => t.kind === "Reference") ? "Reference" : "Go deeper";
+    const firstWithId = topics.find((t) => t.id) || topics[0];
+    const body = topics.map((t, k) => (many ? '<h3 class="dd-sub"' + (t.id && t !== firstWithId ? ' id="' + escAttr(t.id) + '"' : "") + ">" +
+      serialize({ tag: "#root", children: t.title }).trim() + "</h3>" : "") + t.body.map(serialize).join("")).join("");
+    const one = '<div class="deeper"><h3 class="deeper-h">Go deeper, optional</h3><details class="deep-dive" id="' +
+      escAttr(firstWithId.id || sec.attrs.id + "-deeper") + '" data-fig="' + escAttr(firstWithId.fig || sec.attrs["data-fig"] || "") + '"><summary><span class="dd-t">' + head +
+      '</span><span class="dd-m">' + kind + (many ? ", " + topics.length + " topics" : "") + ', <span class="num">about ' + mins + " min</span></span></summary>" +
+      '<div class="dd-body">' + body + "</div></details></div>";
+    const node = parse(one).children[0];
+    if (deeper) sec.children[sec.children.indexOf(deeper)] = node; else sec.children.push(node);
+  }
+  return serialize(root);
+}
+
+module.exports = { isRewritten, oneClick, serialize, addDeepDive, sources, parse, all, first, has, textOf, decode, escText, escAttr, xf, clean, inlineClean, readLesson };

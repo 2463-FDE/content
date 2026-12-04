@@ -133,7 +133,8 @@ test("the Day 1 page keeps its demos native and its live call honest", () => {
   assert.match(s, /src="demos\.js"/);
   assert.match(s, /href="demos\.css"/);
   assert.doesNotMatch(s, /interactive\.js|class="ix-run"/, "the live call needs the signed-in backend");
-  assert.match(read("w01d1-data.js"), /class=\\"slot-note\\"/);
+  // the live call is left out with no "coming to this page" note (Charles, Dec 3); the text around it must stand alone
+  assert.doesNotMatch(read("w01d1-data.js"), /class=\\"slot-note\\"/);
   const media = JSON.parse(read(path.join("tools", "media.json")));
   if (!media.base) assert.doesNotMatch(s, /dayvideo\.js|<dialog class="dv"/, "no video player until media.json names where the videos are");
   else {
@@ -462,12 +463,13 @@ test("Go deeper reading opens in place under its chapter, and required chapters 
     for (const c of s.split("<section ").slice(1)) {
       const k = (c.match(/<details class="deep-dive"/g) || []).length;
       if (!k) continue;
-      n += k;
+      // a rewritten day's one Go deeper holds several topics, each under an h3.dd-sub heading
+      n += Math.max(k, k - 1 + (c.match(/<h3 class="dd-sub"/g) || []).length);
       assert.match(c, /^class="step core/, f + ": a deep dive sits inside a required chapter");
       assert.match(c, /<div class="deeper"><h3 class="deeper-h">Go deeper, optional<\/h3><details class="deep-dive"/, f + ": deep dives sit under one Go deeper heading");
     }
   }
-  assert.ok(n >= 60, "the lessons' deep dives were all moved in place (" + n + ")");
+  assert.ok(n >= 60, "the lessons' deep dives (topics, on a rewritten day) were all moved in place (" + n + ")");
   const js = read("lesson.js"), css = read("lesson.css");
   assert.doesNotMatch(js, /more-btn|data-collapsed|isDeep|deeper-list/, "no cut chapters and no Go deeper steps in the script");
   assert.match(js, /var dd = target\.closest && target\.closest\("details\.deep-dive"\);\s*if \(dd\) dd\.open = true;/, "a link into a deep dive opens it");
